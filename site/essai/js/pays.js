@@ -15,7 +15,8 @@ const RAD = Math.PI / 180;
 /** Ce qui se passait, dit au moment où le sol le montre. */
 const REPERES = [
   [semaineDe(2009, 0), semaineDe(2010, 7), "La crise financière arrive au tribunal."],
-  [semaineDe(2013, 0), semaineDe(2015, 9), "Quatre ans plus tard, le sol ne s'est pas calmé."],
+  [semaineDe(2013, 0), semaineDe(2014, 3), "Quatre ans plus tard, le sol ne s'est pas calmé."],
+  [semaineDe(2015, 0), semaineDe(2015, 11), "Toujours 60 000 par an."],
   [semaineDe(2018, 5), semaineDe(2020, 1, 15), "Enfin, ça se calme."],
   [semaineDe(2020, 2, 10), semaineDe(2020, 11), "Confinement. Les tribunaux ferment, puis l'État aide les entreprises."],
   [semaineDe(2020, 11), semaineDe(2021, 11), "Le grand silence, le plus bas depuis 2008."],
@@ -44,7 +45,9 @@ export class Pays {
 
   camera({ l, h, etroit }) {
     this.terrain ??= this.monde.ondes.lister(this.sol.terre);
-    const b = this.cadre.getBoundingClientRect(), angle = etroit ? 21 : 30, pente = etroit ? 46 : 37;
+    const b = this.cadre.getBoundingClientRect(), angle = etroit ? 21 : 30;
+    // un cadre large et bas : on regarde le pays de plus bas ; un cadre haut : de plus haut
+    const pente = Math.asin(borner(((b.height / b.width) * 2.04 - (etroit ? 0.2 : 0.12)) / 1.98, Math.sin((etroit ? 32 : 35) * RAD), Math.sin(50 * RAD))) / RAD;
     // assez loin pour que tout le pays tienne dans son cadre
     const champ = 2 * Math.tan((angle * RAD) / 2), pris = Math.sin(pente * RAD) * 1.98 + (etroit ? 0.2 : 0.12);
     const distance = Math.max(((etroit ? 2.04 : 1.98) * h) / b.width / champ, (pris * h) / b.height / champ) + (etroit ? 0.45 : 0.62);
@@ -129,9 +132,11 @@ export class Pays {
     if (!part && !this.nomsVus) return;
     this.nomsVus = part > 0;
     const haut = $("#noms").getBoundingClientRect().top;
+    // un nom ne passe jamais sur le titre ni sur la phrase dessous
+    const textes = [$("#titre"), $(".chapeau")].map((e) => e.getBoundingClientRect());
     for (const x of this.noms) {
       const [X, ecranY] = monde.projeter(x.u, x.v, x.bas ? 0 : this.hauteurEn(x.u, x.v) * 0.94), Y = ecranY - haut, large = x.nom.length * 7.5;
-      const libre = part > 0 && (x.bas ? !monde.etroit && monde.ecran > 760 : x.rang < garde) && X > 8 && X < monde.l - 30 && !pose.some(([a, b, c]) => Math.abs(a - X) < (c + large) / 2 + 6 && Math.abs(b - Y) < 17);
+      const libre = part > 0 && (x.bas ? !monde.etroit && monde.ecran > 760 : x.rang < garde) && X > 8 && X < monde.l - 30 && !textes.some((b) => X - large / 2 < b.right && ecranY - 28 < b.bottom && ecranY > b.top) && !pose.some(([a, b, c]) => Math.abs(a - X) < (c + large) / 2 + 6 && Math.abs(b - Y) < 17);
       x.e.style.opacity = libre ? part : 0;
       x.e.style.transform = `translate(${X.toFixed(1)}px, ${Y.toFixed(1)}px) translate(-50%, ${x.bas ? "-15%" : "-105%"})`;
       if (libre) pose.push([X, Y, large]);

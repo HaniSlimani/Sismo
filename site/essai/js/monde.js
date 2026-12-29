@@ -10,6 +10,7 @@ import { calme } from "./outils.js";
 const RAD = Math.PI / 180, LARGE = 340;         // LARGE : assez pour que la terre recouvre toute la mer
 // La toile dépasse un peu de l'écran, en haut et en bas, et suit la page : quand on défile vite, le relief reste collé au texte.
 const MARGE = 130;
+const ETROIT = matchMedia("(max-width: 759px), (max-width: 1100px) and (orientation: portrait)");   // la même condition que dans style.css
 
 export class Monde {
   constructor(toile, rivage) {
@@ -35,7 +36,7 @@ export class Monde {
     this.l = this.toile.clientWidth; this.h = this.toile.clientHeight;
     this.ecran = this.h - 2 * MARGE;
     if (!this.l) return;
-    this.etroit = this.l < 760;
+    this.etroit = ETROIT.matches;
     this.lignes.mesurer(this.l, this.h, Math.min(devicePixelRatio || 1, this.etroit ? 2 : 1.75) * (this.finesse ?? 1));
     for (const p of this.poses) p.cam = p.camera(this);
     this.reveiller();

@@ -247,7 +247,8 @@ export async function montrer(entreprise) {
     creer("div", { class: "deux" },
       creer("div", {}, creer("h3", {}, "Ce que disent les annonces"), creer("ul", { class: "faits" }, ...faits(s, liste, entreprise).map((f) => creer("li", {}, f)))),
       groupe && !s.procedure && !cessee ? comparer(groupe) : null),
-    creer("details", { class: "annonces" }, creer("summary", {}, `Toutes les annonces (${nombre(liste.length)})`), tableau(liste))));
+    creer("details", { class: "annonces" }, creer("summary", {}, `Toutes les annonces (${nombre(liste.length)})`), tableau(liste)),
+    creer("button", { type: "button", class: "autre", onclick: () => { scrollTo({ top: 0 }); $("#champ").value = ""; $("#champ").focus({ preventScroll: true }); } }, "Vérifier une autre société")));
 
   const dire = `Tracé des ${liste.length} annonces légales de ${entreprise.nom_complet}`;
   const lireAnnonce = (a) => { legende.textContent = a ? `${dateLongue(a.date)} : ${a.texte}` : AIDE; };
@@ -355,7 +356,11 @@ export function brancherRecherche() {
   }
 
   champ.addEventListener("input", () => { clearTimeout(minuterie); minuterie = setTimeout(() => proposer(champ.value, false), 280); });
-  $("#recherche").addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(minuterie); proposer(champ.value, true); });
+  $("#recherche").addEventListener("submit", (e) => {
+    e.preventDefault(); clearTimeout(minuterie);
+    if (champ.value.trim()) { proposer(champ.value, true); return; }
+    champ.value = "Camaïeu"; proposer("345086177", true); // rien d'écrit : on montre un exemple
+  });
   const demandee = /^#(\d{9})$/.exec(location.hash)?.[1];
   if (demandee) { champ.value = demandee; proposer(demandee, true); }
   for (const b of document.querySelectorAll("[data-siren]")) b.addEventListener("click", () => { champ.value = b.textContent; clearTimeout(minuterie); proposer(b.dataset.siren, true); });
