@@ -1,0 +1,5 @@
+expression Adresse = "https://hanislimani.github.io/Sismo/donnees/powerbi/" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: 6776c90c-a577-53e4-bd91-85144b10d60d
+
+	annotation PBI_ResultType = Text
+

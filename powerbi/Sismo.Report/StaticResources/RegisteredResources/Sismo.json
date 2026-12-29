@@ -1,0 +1,28 @@
+{
+  "name": "Sismo",
+  "dataColors": [
+    "#14213A",
+    "#C8101E",
+    "#6B8F84",
+    "#A9BDB4",
+    "#8A5A12",
+    "#4B6CA8",
+    "#7A3E8E",
+    "#B08C00"
+  ],
+  "foreground": "#14213A",
+  "background": "#FFFFFF",
+  "tableAccent": "#14213A",
+  "textClasses": {
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 11,
+      "color": "#14213A"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 10,
+      "color": "#55627A"
+    }
+  }
+}

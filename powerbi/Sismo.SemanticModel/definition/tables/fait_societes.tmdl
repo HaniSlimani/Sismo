@@ -1,0 +1,38 @@
+table fait_societes
+	lineageTag: 47e6fba5-a541-5b2e-908a-67e3ce1afa42
+
+	column annee
+		dataType: int64
+		lineageTag: 83a723ee-d8f4-50a0-825b-e0aa78c374b3
+		summarizeBy: none
+		sourceColumn: annee
+
+	column code_secteur
+		dataType: string
+		lineageTag: 4cfb9106-94f4-5126-bee0-6dd2c760fe94
+		summarizeBy: none
+		sourceColumn: code_secteur
+
+	column code_departement
+		dataType: string
+		lineageTag: d2c4c39e-9ee6-5864-b4cd-c6772adfade6
+		summarizeBy: none
+		sourceColumn: code_departement
+
+	column societes
+		dataType: int64
+		lineageTag: 00793aa2-f6a7-51fc-b7e7-e12c87255c71
+		summarizeBy: none
+		sourceColumn: societes
+
+	partition fait_societes = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(Adresse, [RelativePath = "fait_societes.csv"]), [Delimiter = ",", Columns = 4, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Entetes = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Types = Table.TransformColumnTypes(Entetes, {{"annee", Int64.Type}, {"code_secteur", type text}, {"code_departement", type text}, {"societes", Int64.Type}}, "en-US")
+				in
+				    Types
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,24 @@
+model Model
+	culture: fr-FR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: fr-FR
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["Adresse", "dim_date", "dim_secteur", "dim_departement", "fait_chutes", "fait_societes", "modele_gain", "modele_annees"]
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table dim_date
+ref table dim_secteur
+ref table dim_departement
+ref table fait_chutes
+ref table fait_societes
+ref table modele_gain
+ref table modele_annees
+
+ref cultureInfo fr-FR
+

@@ -6,7 +6,7 @@ et ajoute la réponse quand on la connaît : la société est-elle tombée dans 
 """
 
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import duckdb
@@ -38,10 +38,11 @@ RETARDS = {"ratios": 117, "liasses": 330, "sirene": 90}
 
 def photographier(con, jour, **retards):
     """Crée la table temporaire "photo" : une ligne par société vivante ce jour-là."""
-    requete = REQUETE
-    for nom, jours in (RETARDS | retards).items():
-        requete = requete.replace(f"$retard_{nom}", str(jours))
-    con.execute("CREATE OR REPLACE TEMP TABLE photo AS " + requete.replace("$photo", f"DATE '{jour}'"))
+    retards = RETARDS | retards
+    registre = jour - timedelta(days=retards["sirene"])
+    script = REQUETE.replace("$photo", f"DATE '{jour}'").replace("$registre", f"DATE '{registre}'")
+    script = script.replace("$retard_ratios", str(retards["ratios"])).replace("$retard_liasses", str(retards["liasses"]))
+    con.execute(script)
     return con.execute("SELECT count(*) FROM photo").fetchone()[0]
 
 
@@ -63,6 +64,6 @@ def ouvrir_base(chemin=BASE, memoire="11GB"):
 
 
 if __name__ == "__main__":
-    con = ouvrir_base()
     for jour in sys.argv[1:]:
-        enregistrer(con, date.fromisoformat(jour))
+        with ouvrir_base() as con:  # une connexion par photo, pour rendre la mémoire à chaque fois
+            enregistrer(con, date.fromisoformat(jour))

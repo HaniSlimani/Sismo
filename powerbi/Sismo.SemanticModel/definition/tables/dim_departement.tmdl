@@ -1,0 +1,32 @@
+table dim_departement
+	lineageTag: ba840cfc-e75b-51bf-b40b-e7c57d107f27
+
+	column code_departement
+		dataType: string
+		lineageTag: 72ab20b2-f691-5bd8-aa4b-d8476e29bfd0
+		summarizeBy: none
+		sourceColumn: code_departement
+
+	column departement
+		dataType: string
+		lineageTag: 8ed42af7-2b53-59b1-9dd0-aa9e691ca940
+		summarizeBy: none
+		sourceColumn: departement
+
+	column region
+		dataType: string
+		lineageTag: 32e91c52-5bb6-5690-bba0-0925cba5af07
+		summarizeBy: none
+		sourceColumn: region
+
+	partition dim_departement = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(Adresse, [RelativePath = "dim_departement.csv"]), [Delimiter = ",", Columns = 3, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Entetes = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Types = Table.TransformColumnTypes(Entetes, {{"code_departement", type text}, {"departement", type text}, {"region", type text}}, "en-US")
+				in
+				    Types
+
+	annotation PBI_ResultType = Table
