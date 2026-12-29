@@ -32,6 +32,7 @@ jobs:
           avant=$(python -c "from modele.evaluer import DERNIERE; print(DERNIERE - 1)")
           python -u -m modele.photographier $(for a in $(seq 2016 "$avant"); do echo "$a-12-31"; done) "$avant-05-31"
       - run: python -u -m modele.evaluer
+      - run: python -u -m modele.ville
       - uses: actions/upload-artifact@v4
         with: { name: resultats, path: resultats, retention-days: 90 }
       - name: mettre le site à jour
@@ -39,4 +40,5 @@ jobs:
           git fetch -q --depth 1 origin gh-pages && git archive FETCH_HEAD donnees | tar -x -C site
           python -u -m publier.site
           python -u -m publier.powerbi
+          cp resultats/ville.json resultats/duels.json resultats/questions.json site/donnees/
           bash publier/deposer.sh "Étude refaite"

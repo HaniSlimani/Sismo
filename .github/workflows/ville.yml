@@ -1,0 +1,33 @@
+name: ville
+# Refait la ville de 1 000 entreprises et les duels du site, pour la dernière année finie. À la main ; l'étude de janvier le fait aussi.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  DBT_PROFILES_DIR: ${{ github.workspace }}/entrepot
+  SISMO_FICHIERS: ${{ github.workspace }}/donnees/final
+  SISMO_BASE: ${{ github.workspace }}/donnees/sismo.duckdb
+  PYTHONPATH: ${{ github.workspace }}
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  ville:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -q -r requirements.txt
+      - run: gh release download donnees -p "*.parquet" -D donnees/final
+      - run: cd entrepot && dbt build
+      - name: prendre les photos
+        run: |
+          avant=$(python -c "from modele.evaluer import DERNIERE; print(DERNIERE - 1)")
+          python -u -m modele.photographier $(for a in $(seq 2016 "$avant"); do echo "$a-12-31"; done)
+      - run: python -u -m modele.ville
+      - name: ranger les fichiers avec les données du site
+        run: |
+          git fetch -q --depth 1 origin gh-pages && git archive FETCH_HEAD donnees | tar -x -C site
+          cp resultats/ville.json resultats/duels.json resultats/questions.json site/donnees/
+          bash publier/deposer.sh "La ville de 1 000 entreprises"
