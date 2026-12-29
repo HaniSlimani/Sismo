@@ -26,7 +26,7 @@ def telecharger(url, chemin, params=None, essais=5):
             with requests.get(url, params=params, stream=True, timeout=(30, 600)) as reponse:
                 reponse.raise_for_status()
                 attendu = int(reponse.headers.get("content-length") or 0)
-                with open(provisoire, "wb") as fichier:
+                with provisoire.open("wb") as fichier:
                     for morceau in reponse.iter_content(1 << 20):
                         fichier.write(morceau)
             recu = provisoire.stat().st_size
@@ -40,6 +40,7 @@ def telecharger(url, chemin, params=None, essais=5):
             attente = 10 * 2 ** (essai - 1)
             dire(f"essai {essai} raté ({erreur}), nouvel essai dans {attente} s")
             time.sleep(attente)
+    return chemin
 
 
 def ouvrir(memoire="6GB"):

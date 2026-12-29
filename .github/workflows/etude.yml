@@ -1,0 +1,73 @@
+name: etude
+# Monte l'entrepôt, prend les photos de fin d'année, note le modèle et prépare les fichiers du site.
+on:
+  workflow_dispatch:
+  push:
+    branches: [atelier]
+    paths: [".github/workflows/etude.yml"]
+permissions:
+  contents: write
+  actions: read
+env:
+  DBT_PROFILES_DIR: ${{ github.workspace }}/entrepot
+  SISMO_FICHIERS: ${{ github.workspace }}/donnees/final
+  SISMO_BASE: ${{ github.workspace }}/donnees/sismo.duckdb
+  PYTHONPATH: ${{ github.workspace }}
+  COLLECTE: 52551579812
+jobs:
+  entrepot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -q -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { path: donnees/final, name: final, run-id: "${{ env.COLLECTE }}", github-token: "${{ github.token }}" }
+      - run: ls -la donnees/final && df -h / && free -g
+      - name: monter l'entrepôt et le tester
+        run: cd entrepot && dbt build 2>&1 | tee /tmp/journal_dbt.txt | tail -60; exit ${PIPESTATUS[0]}
+      - name: prendre les photos
+        if: always()
+        run: python -u -m modele.photographier 2016-12-31 2017-12-31 2018-12-31 2019-12-31 2020-12-31 2021-12-31 2022-12-31 2023-12-31 2024-12-31 2025-12-31 2025-05-31 2>&1 | tee /tmp/journal_photos.txt
+      - name: préparer les fichiers du site
+        if: always()
+        run: python -u -m publier.site 2>&1 | tee /tmp/journal_site.txt
+      - run: ls -la donnees donnees/photos; df -h /
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: base, path: donnees/sismo.duckdb, retention-days: 30, compression-level: 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: photos, path: donnees/photos, retention-days: 30, compression-level: 0 }
+      - name: envoyer le journal et les fichiers du site
+        if: always()
+        run: |
+          mkdir -p /tmp/envoi && cp /tmp/journal_*.txt /tmp/envoi/ && cp -r site/donnees /tmp/envoi/site_donnees
+          cd /tmp/envoi && git init -q -b journal-entrepot && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "journal" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" journal-entrepot
+  modele:
+    needs: entrepot
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -q -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { path: donnees, name: base }
+      - uses: actions/download-artifact@v4
+        with: { path: donnees/photos, name: photos }
+      - run: python -u -m modele.evaluer 2>&1 | tee /tmp/journal_modele.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: resultats, path: resultats, retention-days: 90 }
+      - name: envoyer le journal et les résultats
+        if: always()
+        run: |
+          mkdir -p /tmp/envoi && cp /tmp/journal_modele.txt /tmp/envoi/ && cp -r resultats /tmp/envoi/ || true
+          cd /tmp/envoi && git init -q -b journal-modele && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "journal" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" journal-modele

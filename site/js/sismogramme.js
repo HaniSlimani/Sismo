@@ -5,6 +5,7 @@ import { calme, couleur, crayon, nombre, suivreLargeur, versDate, JOUR } from ".
 
 const JOUR_ECRIT = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const MOIS_COURTS = { 0: "janv.", 3: "avril", 6: "juil.", 9: "oct." };
 
 export class Sismogramme {
   constructor(canevas, lecture, { debut, jours, reperes = [] }) {
@@ -104,9 +105,10 @@ export class Sismogramme {
       c.strokeStyle = couleur("trame");
       c.lineWidth = 1;
       c.beginPath(); c.moveTo(x, this.haut - 6); c.lineTo(x, h - 8); c.stroke();
-      if (m < 12 && (!this.etroit || m % 3 === 0)) {
+      const nom = this.etroit ? MOIS_COURTS[m] : MOIS[m];
+      if (nom) {
         c.fillStyle = couleur("encre-2");
-        c.fillText(this.etroit ? MOIS[m].slice(0, 4) : MOIS[m], x + 5, 12);
+        c.fillText(nom, x + 5, 12);
       }
     }
 

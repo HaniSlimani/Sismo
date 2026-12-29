@@ -30,16 +30,18 @@ WHERE d.date_jugement IS NULL OR d.date_jugement > p.photo
 """
 
 
-# Les fichiers de bilans ne sont pas mis à jour tous les jours. Fin 2026, le fichier des ratios s'arrêtait aux dépôts
-# parus 117 jours plus tôt, celui des liasses 330 jours plus tôt. On impose le même retard aux photos du passé :
+# Les fichiers ne sont pas mis à jour tous les jours. Fin 2026, celui des ratios s'arrêtait aux dépôts parus
+# 117 jours plus tôt, celui des liasses 330 jours plus tôt. On impose le même retard aux photos du passé :
 # sans ça, le modèle apprendrait avec des bilans plus frais que ceux qu'il aura le jour de la vraie prévision.
-RETARD_RATIOS, RETARD_LIASSES = 117, 330
+RETARDS = {"ratios": 117, "liasses": 330, "sirene": 90}
 
 
-def photographier(con, jour, retard_ratios=RETARD_RATIOS, retard_liasses=RETARD_LIASSES):
+def photographier(con, jour, **retards):
     """Crée la table temporaire "photo" : une ligne par société vivante ce jour-là."""
-    requete = REQUETE.replace("$photo", f"DATE '{jour}'").replace("$retard_ratios", str(retard_ratios)).replace("$retard_liasses", str(retard_liasses))
-    con.execute("CREATE OR REPLACE TEMP TABLE photo AS " + requete)
+    requete = REQUETE
+    for nom, jours in (RETARDS | retards).items():
+        requete = requete.replace(f"$retard_{nom}", str(jours))
+    con.execute("CREATE OR REPLACE TEMP TABLE photo AS " + requete.replace("$photo", f"DATE '{jour}'"))
     return con.execute("SELECT count(*) FROM photo").fetchone()[0]
 
 

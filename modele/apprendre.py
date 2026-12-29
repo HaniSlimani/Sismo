@@ -34,20 +34,24 @@ REGLAGES = {
 }
 
 
-def charger(jours, reponse="tombe_12m", part_saines=1.0, dossier=PHOTOS):
+def charger(jours, reponse="tombe_12m", part_saines=1.0, dossier=PHOTOS, filtre="true"):
     """
     Charge des photos. Pour apprendre, on peut ne garder qu'une partie des sociétés saines :
-    elles sont 50 fois plus nombreuses. Celles qui restent comptent alors plus, pour ne pas fausser les probabilités.
+    elles sont 80 fois plus nombreuses. Celles qui restent comptent alors plus, pour ne pas fausser les probabilités.
     """
     fichiers = ", ".join(f"'{Path(dossier) / f'photo_{jour}.parquet'}'" for jour in jours)
+    colonnes = duckdb.sql(f"DESCRIBE SELECT * FROM read_parquet([{fichiers}], union_by_name=true)").fetchall()
+    # quatre octets par nombre suffisent, et la mémoire tient
+    nombres = [nom for nom, genre, *_ in colonnes if nom not in PAS_DES_INDICES + CATEGORIES and genre != "VARCHAR"]
+    autres = [nom for nom, *_ in colonnes if nom not in nombres]
     seuil = int(part_saines * 1000)
-    table = duckdb.sql(f"""
-        SELECT *, CASE WHEN {reponse} THEN 1.0 ELSE 1000.0 / {seuil} END AS poids
-        FROM read_parquet([{fichiers}])
-        WHERE {reponse} OR hash(siren, photo) % 1000 < {seuil}
+    return duckdb.sql(f"""
+        SELECT {", ".join(autres)}, {", ".join(f"{n}::FLOAT AS {n}" for n in nombres)},
+               CASE WHEN {reponse} THEN 1.0 ELSE 1000.0 / {seuil} END::FLOAT AS poids
+        FROM read_parquet([{fichiers}], union_by_name=true)
+        WHERE ({reponse} OR hash(siren, photo) % 1000 < {seuil}) AND {filtre}
         ORDER BY photo, siren
     """).df()
-    return table
 
 
 def indices(table, categories=None):

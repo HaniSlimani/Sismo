@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sismo, le sismographe des faillites d'entreprises en France</title>
+<meta name="description" content="Chaque jour depuis 2008, les entreprises jugées en faillite en France. Cherchez une société, lisez son histoire légale et le risque des sociétés comparables.">
+<meta property="og:title" content="Sismo, le sismographe des faillites d'entreprises en France">
+<meta property="og:description" content="19 ans de jugements, 4 millions de sociétés, et une prévision 2027 sous scellé.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://hanislimani.github.io/sismo/apercu.png">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="preload" href="polices/b612-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="sauter" href="#entreprise">Aller à la recherche</a>
+
+<header class="tete">
+  <a class="marque" href="#haut">Sismo</a>
+  <nav aria-label="Sections">
+    <a href="#entreprise">Entreprise</a>
+    <a href="#france">France</a>
+    <a href="#signes">Signes</a>
+    <a href="#prevision">Prévision</a>
+    <a href="#scelle">2027</a>
+    <a href="#methode">Méthode</a>
+  </nav>
+</header>
+
+<main id="haut">
+  <section class="ouverture">
+    <h1 id="titre">En France, une entreprise tombe toutes les 7 minutes.</h1>
+    <p class="chapeau"><span id="total-an">71 000</span> redressements et liquidations judiciaires en un an. Sismo relit chaque jour les jugements publiés au journal officiel des entreprises, le BODACC. Une ligne par année, une secousse par jour.</p>
+    <figure class="tambour">
+      <canvas id="tambour" role="img" aria-label="Tracé de sismographe : une ligne par année depuis 2008, l'amplitude est le nombre d'entreprises jugées chaque jour. Le tracé se calme en 2020 et 2021, puis dépasse tous ses niveaux passés."></canvas>
+      <figcaption id="lecture" aria-live="polite">Posez le doigt ou la souris sur le tracé pour lire une journée.</figcaption>
+    </figure>
+  </section>
+
+  <section id="entreprise">
+    <h2>Cherchez une société, lisez sa trace.</h2>
+    <p>Un client vous doit de l'argent, un employeur vous fait une offre, un fournisseur demande un acompte. Son histoire légale est publique, mais éparpillée. La voici en une ligne.</p>
+    <form id="recherche" role="search">
+      <label for="champ">Nom ou SIREN</label>
+      <div class="champ">
+        <input id="champ" name="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-controls="propositions">
+        <button type="submit">Chercher</button>
+      </div>
+      <p class="exemples">Par exemple <button type="button" data-siren="489710459">Camaïeu</button>, <button type="button" data-siren="389389545">Habitat</button> ou <button type="button" data-siren="306138900">Decathlon</button>.</p>
+    </form>
+    <ul id="propositions" class="propositions" aria-label="Sociétés trouvées"></ul>
+    <div id="fiche" aria-live="polite"></div>
+
+    <details id="portefeuille" class="portefeuille">
+      <summary>Vérifier toute une liste de clients ou de fournisseurs</summary>
+      <p>Collez jusqu'à 60 SIREN ou SIRET, dans n'importe quel format. La liste reste dans votre navigateur : seuls les numéros partent vers les deux services publics qui répondent.</p>
+      <form id="liste">
+        <label for="numeros">Vos numéros</label>
+        <textarea id="numeros" rows="5" spellcheck="false"></textarea>
+        <button type="submit">Vérifier la liste</button>
+        <span id="avancement" role="status"></span>
+      </form>
+      <div id="resultat-liste"></div>
+    </details>
+  </section>
+
+  <section id="france">
+    <h2 id="titre-france">Le risque change du simple au triple selon l'endroit.</h2>
+    <p id="phrase-france"></p>
+    <div class="france">
+      <figure>
+        <svg id="carte" role="group" aria-label="Carte des départements"></svg>
+        <div id="legende" class="legende"></div>
+      </figure>
+      <div>
+        <h3 id="titre-secteurs">Par secteur, toute la France</h3>
+        <ol id="secteurs" class="barres"></ol>
+        <p id="lecture-secteurs" class="note"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="signes">
+    <h2>Avant la chute, la société laisse des traces.</h2>
+    <p id="phrase-signes"></p>
+    <ol id="liste-signes" class="signes"></ol>
+    <p id="note-signes" class="note"></p>
+  </section>
+
+  <section id="prevision">
+    <h2 id="titre-prevision"></h2>
+    <p id="phrase-prevision"></p>
+    <figure>
+      <div class="curseur">
+        <label for="part">Vous surveillez <output id="part-dite" for="part"></output> des sociétés, les plus à risque d'après le modèle</label>
+        <input id="part" type="range" min="0" max="100" value="40" step="1">
+      </div>
+      <p id="reponse" class="reponse" aria-live="polite"></p>
+      <canvas id="gain" role="img" aria-label="Part des chutes de 2026 trouvées selon la part de sociétés surveillées"></canvas>
+    </figure>
+    <div id="juges"></div>
+  </section>
+
+  <section id="scelle">
+    <h2>La prévision 2027 est déjà faite, et personne ne peut la retoucher.</h2>
+    <div id="corps-scelle"></div>
+  </section>
+
+  <section id="methode">
+    <h2>Comment ça marche, et ce que ça ne sait pas faire.</h2>
+    <div id="corps-methode"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Sismo est un projet de <a href="https://hanislimani.github.io">Hani Slimani</a>, étudiant en M1 MIAGE à Université Paris Cité. Tout le code est sur <a href="https://github.com/HaniSlimani/sismo">GitHub</a>.</p>
+  <p id="maj"></p>
+</footer>
+<script type="module" src="js/page.js"></script>
+</body>
+</html>

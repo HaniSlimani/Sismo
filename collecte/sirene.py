@@ -50,7 +50,7 @@ SELECT
     dateFin                                      AS date_fin,
     etatAdministratifUniteLegale                 AS etat,
     TRY_CAST(categorieJuridiqueUniteLegale AS SMALLINT) AS categorie_juridique,
-    CASE WHEN nomenclatureActivitePrincipaleUniteLegale = 'NAFRev2' THEN activitePrincipaleUniteLegale END AS naf,
+    CASE WHEN nomenclatureActivitePrincipaleUniteLegale NOT IN ('NAP', 'NAFRev1', 'NAF1993') THEN activitePrincipaleUniteLegale END AS naf,
     nicSiegeUniteLegale::INTEGER                 AS nic_siege,
     changementNicSiegeUniteLegale                AS change_siege,
     changementDenominationUniteLegale            AS change_nom,

@@ -1,6 +1,8 @@
 """Un dixième des sociétés, pour travailler vite, et quelques comptages sur tout."""
 from pathlib import Path
-from collecte.outils import ouvrir, ecrire_parquet, dire
+
+from collecte.outils import ecrire_parquet, ouvrir
+
 con = ouvrir("11GB")
 F = Path("donnees/final"); S = Path("echantillon"); S.mkdir(exist_ok=True)
 for f in sorted(F.glob("*.parquet")):

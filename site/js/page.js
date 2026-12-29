@@ -1,0 +1,30 @@
+// Assemble la page. Chaque partie est indépendante : si l'une échoue, les autres s'affichent quand même.
+
+import { $, dateLongue, lire, nombre } from "./outils.js";
+import { Sismogramme } from "./sismogramme.js";
+import { brancherRecherche } from "./entreprise.js";
+import { brancherListe } from "./portefeuille.js";
+import { dessinerFrance } from "./france.js";
+import { dessinerSignes } from "./signes.js";
+import { dessinerPrevision } from "./prevision.js";
+import { dessinerScelle } from "./scelle.js";
+
+const REPERES = [
+  { date: "2009-06-15", texte: "crise financière" },
+  { date: "2020-03-17", texte: "confinement, puis aides de l'État" },
+];
+
+async function ouvrirPage() {
+  const [battements, france] = await Promise.all([lire("donnees/battements.json"), lire("donnees/france.json")]);
+  const minutes = (365.25 * 24 * 60) / france.total;
+  $("#titre").textContent = `En France, une entreprise tombe toutes les ${Math.floor(minutes)} minutes.`;
+  $("#total-an").textContent = nombre(france.total);
+  $("#maj").textContent = `Jugements lus jusqu'au journal du ${dateLongue(battements.fin)}.`;
+  new Sismogramme($("#tambour"), $("#lecture"), { ...battements, reperes: REPERES });
+}
+
+brancherRecherche();
+brancherListe();
+document.fonts.load("12px B612").finally(() => {
+  for (const partie of [ouvrirPage, dessinerFrance, dessinerSignes, dessinerPrevision, dessinerScelle]) partie().catch((e) => console.error(partie.name, e));
+});

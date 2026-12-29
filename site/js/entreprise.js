@@ -1,7 +1,7 @@
 // Chercher une entreprise et dessiner sa vie : chaque annonce légale est une secousse.
 // Rien n'est stocké ici : les données viennent en direct de l'annuaire de l'État et du BODACC.
 
-import { $, annees, couleur, crayon, creer, dateCourte, dateLongue, decimal, lire, mois, nombre, pourcent, suivreLargeur, versDate } from "./outils.js";
+import { $, annees, couleur, crayon, creer, dateCourte, dateLongue, decimal, lire, mois, nombre, suivreLargeur, versDate } from "./outils.js";
 
 const ANNUAIRE = "https://recherche-entreprises.api.gouv.fr/search";
 const BODACC = "https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records";
@@ -17,13 +17,19 @@ export async function chercher(texte, combien = 6) {
 }
 
 export async function annonces(siren) {
-  const p = new URLSearchParams({
-    where: `registre="${siren}"`, order_by: "dateparution", limit: 100,
-    select: "id,dateparution,parution,familleavis,typeavis,jugement,modificationsgenerales,depot,acte",
-  });
-  const r = await fetch(`${BODACC}?${p}`);
-  if (!r.ok) throw new Error(`BODACC : ${r.status}`);
-  return (await r.json()).results.map(traduire).filter(Boolean).sort((a, b) => a.date - b.date);
+  const page = async (offset) => {
+    const p = new URLSearchParams({
+      where: `registre="${siren}"`, order_by: "dateparution desc", limit: 100, offset,
+      select: "id,dateparution,parution,familleavis,typeavis,jugement,modificationsgenerales,depot,acte,url_complete",
+    });
+    const r = await fetch(`${BODACC}?${p}`);
+    if (!r.ok) throw new Error(`BODACC : ${r.status}`);
+    return r.json();
+  };
+  const premiere = await page(0);
+  // les très grandes sociétés ont des centaines d'annonces : on lit les 500 dernières
+  const suites = await Promise.all([100, 200, 300, 400].filter((o) => o < premiere.total_count).map(page));
+  return [premiere, ...suites].flatMap((x) => x.results).map(traduire).filter(Boolean).sort((a, b) => a.date - b.date);
 }
 
 /** Le jour et le mois sont inversés dans une partie des vieilles annonces : le numéro du journal permet de corriger. */
@@ -44,7 +50,7 @@ const lireBloc = (t) => { try { return JSON.parse(t) ?? {}; } catch { return {};
 export function traduire(a) {
   if (!a.dateparution || a.typeavis === "annulation") return null;
   const date = remettreALEndroit(a.dateparution, a.parution);
-  const base = { date, id: a.id, sorte: a.familleavis };
+  const base = { date, id: a.id, sorte: a.familleavis, lien: a.url_complete };
   if (a.familleavis === "dpc") {
     const d = lireBloc(a.depot);
     const cachee = /confidentialit/i.test(d.descriptif ?? "");
@@ -132,5 +138,147 @@ export function signes(evenements, entreprise, jour = new Date()) {
   };
 }
 
-export const TRANCHES_AGE = [[0, 1], [1, 2], [2, 3], [3, 5], [5, 7], [7, 10], [10, 15], [15, 25], [25, Infinity]];
-export const trancheAge = (age) => TRANCHES_AGE.findIndex(([a, b]) => age >= a && age < b);
+const DIRE_COMPTES = {
+  jeune: "trop jeunes pour avoir déposé des comptes",
+  absents: "sans comptes publiés depuis deux ans",
+  caches: "avec des comptes déposés mais confidentiels",
+  publics: "avec des comptes publics et à jour",
+};
+
+/** Les sociétés du même secteur, du même âge et dans le même état de comptes : combien sont tombées en un an ? */
+export async function comparables(entreprise, s) {
+  const [d, france] = await Promise.all([lire("donnees/comparables.json"), lire("donnees/france.json")]);
+  const secteur = france.divisions[(entreprise.activite_principale ?? "").slice(0, 2)]?.[0] ?? "XX";
+  const comptes = s.sansComptes ? "absents" : !s.dernier ? "jeune" : s.comptesCaches ? "caches" : "publics";
+  const bornes = d.tranches_age;
+  const rang = bornes.findLastIndex((b) => s.age >= b);
+  const case_ = d.groupes[secteur]?.[comptes]?.[rang];
+  if (!case_ || s.age < 0) return null;
+  const age = rang === bornes.length - 1 ? `de plus de ${bornes[rang]} ans` : rang === 0 ? "de moins d'un an" : `de ${bornes[rang]} à ${bornes[rang + 1]} ans`;
+  return {
+    taux: case_[1], observees: case_[0], moyenne: d.moyenne,
+    nom: `${france.secteurs.find((x) => x.code === secteur)?.nom ?? "Tous secteurs"}, ${age}, ${DIRE_COMPTES[comptes]}`,
+  };
+}
+
+// ---------- la fiche
+
+const titre = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+export async function montrer(entreprise) {
+  const zone = $("#fiche");
+  const nom = creer("h3", { tabindex: -1 }, entreprise.nom_complet);
+  zone.replaceChildren(creer("article", { class: "fiche" }, nom, creer("p", { class: "etat" }, "Lecture des annonces légales…")));
+  nom.focus({ preventScroll: true });
+  zone.scrollIntoView({ block: "start" });
+
+  let liste;
+  try { liste = await annonces(entreprise.siren); } catch {
+    zone.firstChild.lastChild.textContent = "Le BODACC ne répond pas pour le moment. Réessayez dans une minute.";
+    return;
+  }
+  const france = await lire("donnees/france.json");
+  const s = signes(liste, entreprise);
+  const groupe = await comparables(entreprise, s);
+  const metier = france.divisions[(entreprise.activite_principale ?? "").slice(0, 2)]?.[1];
+  const ville = entreprise.siege?.libelle_commune;
+  const cessee = entreprise.etat_administratif === "C";
+
+  const canevas = creer("canvas", { role: "img", "aria-label": `Tracé des ${liste.length} annonces légales de ${entreprise.nom_complet}` });
+  const legende = creer("p", { class: "note" }, "Chaque secousse est une annonce. Touchez-en une pour la lire.");
+
+  const debut = new Date(Math.max(Date.UTC(2008, 0, 1), Math.min(versDate(entreprise.date_creation ?? "2008-01-01"), liste[0]?.date ?? Infinity)));
+  const fin = new Date();
+
+  zone.replaceChildren(creer("article", { class: "fiche" },
+    nom,
+    creer("p", { class: "etat" }, [
+      `SIREN ${entreprise.siren.replace(/(\d{3})(?=\d)/g, "$1 ")}`,
+      metier?.toLowerCase(), ville && titre(ville.toLowerCase()),
+      entreprise.date_creation && `créée le ${dateLongue(entreprise.date_creation)}`,
+    ].filter(Boolean).join(", ")),
+    creer("figure", {}, canevas, legende),
+    verdict(s, cessee, entreprise),
+    creer("div", { class: "deux" },
+      creer("div", {}, creer("h4", {}, "Ce que disent les annonces"), creer("ul", { class: "faits" }, ...faits(s, liste, entreprise).map((f) => creer("li", {}, f)))),
+      groupe && !s.procedure && !cessee ? comparer(groupe) : null),
+    creer("details", { class: "annonces" }, creer("summary", {}, `Toutes les annonces (${nombre(liste.length)})`), tableau(liste))));
+
+  const viser = {};
+  suivreLargeur(canevas.parentElement, (l) => dessinerVie(canevas, liste, debut, fin, l, viser));
+  const lireSecousse = (e) => {
+    const x = e.clientX - canevas.getBoundingClientRect().left;
+    const proche = viser.places.reduce((a, p) => (Math.abs(p.px - x) < Math.abs((a?.px ?? 1e9) - x) ? p : a), null);
+    if (proche && Math.abs(proche.px - x) < 24) legende.textContent = `${dateLongue(proche.e.date)} : ${proche.e.texte}`;
+  };
+  canevas.addEventListener("pointermove", lireSecousse);
+  canevas.addEventListener("pointerdown", lireSecousse);
+}
+
+function verdict(s, cessee, entreprise) {
+  if (s.procedure) {
+    const quand = dateLongue(s.procedure.jugement ?? s.procedure.date);
+    const t = s.procedure.texte.toLowerCase();
+    const quoi = /liquidation/.test(t) ? "Mise en liquidation judiciaire" : /redressement/.test(t) ? "Placée en redressement judiciaire" : /sauvegarde/.test(t) ? "Placée en sauvegarde" : "Procédure collective ouverte";
+    return creer("p", { class: "verdict grave" }, `${quoi} le ${quand}.`);
+  }
+  if (cessee) return creer("p", { class: "verdict" }, `Cette société a cessé son activité${entreprise.date_fermeture ? ` le ${dateLongue(entreprise.date_fermeture)}` : ""}, sans jugement de faillite publié.`);
+  return creer("p", { class: "verdict" }, "Aucun redressement et aucune liquidation judiciaire publiés depuis 2008.");
+}
+
+function faits(s, liste, entreprise) {
+  const f = [];
+  if (s.dernier) f.push(`Derniers comptes connus : exercice clos le ${dateLongue(s.dernier.cloture)}, publiés le ${dateLongue(s.dernier.date)}${s.comptesCaches ? ", confidentiels" : ""}.`);
+  else f.push(s.age < 2.5 ? "Pas encore de comptes déposés, c'est normal à cet âge." : "Aucun dépôt de comptes trouvé. La loi l'impose chaque année à presque toutes les sociétés commerciales.");
+  if (s.dernier && s.procedure) {
+    const silence = Math.floor(mois(s.dernier.cloture, s.procedure.jugement ?? s.procedure.date));
+    if (silence >= 18) f.push(`Le jour du jugement, ces comptes avaient déjà ${silence} mois.`);
+  }
+  if (s.dernier && s.sansComptes && !s.procedure) f.push(`Plus aucun exercice publié depuis ${Math.floor(mois(s.dernier.cloture, new Date()) / 12)} ans.`);
+  if (s.direction) f.push(`${s.direction === 1 ? "Un changement" : `${s.direction} changements`} de direction dans les douze derniers mois.`);
+  if (s.siege) f.push(`Siège déménagé ${s.siege === 1 ? "une fois" : `${s.siege} fois`} depuis deux ans.`);
+  const exercices = Object.entries(entreprise.finances ?? {}).sort().at(-1);
+  if (exercices?.[1]?.ca) f.push(`Chiffre d'affaires public ${exercices[0]} : ${nombre(exercices[1].ca)} €${exercices[1].resultat_net == null ? "" : `, résultat ${nombre(exercices[1].resultat_net)} €`}.`);
+  if (!liste.length) f.push("Aucune annonce au BODACC depuis 2008.");
+  return f;
+}
+
+function comparer(g) {
+  const max = Math.max(g.taux, g.moyenne);
+  const barre = (t, classe) => creer("span", { class: "barre" }, creer("i", { class: classe, style: `width:${(t / max) * 60}%` }), creer("b", {}, `${decimal(t * 1000)} sur 1 000`));
+  return creer("div", {},
+    creer("h4", {}, "Les sociétés comparables"),
+    creer("p", {}, `${g.nom}. Voici combien sont tombées dans l'année qui a suivi, observé sur ${nombre(g.observees)} cas.`),
+    creer("div", { class: "comparaison" }, creer("span", {}, "Ce groupe"), barre(g.taux, "rouge"), creer("span", {}, "Toutes"), barre(g.moyenne)),
+    creer("p", { class: "note" }, "Ce chiffre décrit un groupe, pas cette société. Il ne dit pas si elle va bien ou mal."));
+}
+
+const tableau = (liste) => creer("div", { class: "defile" }, creer("table", {},
+  creer("tbody", {}, ...[...liste].reverse().map((e) => creer("tr", {},
+    creer("td", { class: "jour" }, e.lien ? creer("a", { href: e.lien, rel: "noopener" }, dateCourte(e.date)) : dateCourte(e.date)),
+    creer("td", { class: e.grave ? "rouge-texte" : null }, titre(e.texte)))))));
+
+// ---------- la recherche
+
+export function brancherRecherche() {
+  const [champ, propositions] = [$("#champ"), $("#propositions")];
+  let demande = 0, minuterie;
+
+  async function proposer(texte, ouvrirSeul) {
+    const moi = ++demande;
+    if (texte.trim().length < 3) { propositions.replaceChildren(); return; }
+    let trouvees;
+    try { trouvees = await chercher(texte.trim()); } catch { trouvees = null; }
+    if (moi !== demande) return;
+    if (!trouvees) { propositions.replaceChildren(creer("li", {}, "L'annuaire des entreprises ne répond pas. Réessayez dans quelques secondes.")); return; }
+    if (!trouvees.length) { propositions.replaceChildren(creer("li", {}, "Aucune société trouvée. Essayez avec le SIREN, les 9 premiers chiffres du SIRET.")); return; }
+    if (ouvrirSeul && trouvees.length === 1) { propositions.replaceChildren(); montrer(trouvees[0]); return; }
+    propositions.replaceChildren(...trouvees.map((e) => creer("li", {}, creer("button", {
+      type: "button", onclick: () => { propositions.replaceChildren(); champ.value = e.nom_complet; montrer(e); },
+    }, creer("strong", {}, e.nom_complet), creer("span", {}, [e.siren, e.siege?.libelle_commune && titre(e.siege.libelle_commune.toLowerCase()), e.etat_administratif === "C" && "activité cessée"].filter(Boolean).join(", "))))));
+  }
+
+  champ.addEventListener("input", () => { clearTimeout(minuterie); minuterie = setTimeout(() => proposer(champ.value, false), 280); });
+  $("#recherche").addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(minuterie); proposer(champ.value, true); });
+  for (const b of document.querySelectorAll("[data-siren]")) b.addEventListener("click", () => { champ.value = b.textContent; clearTimeout(minuterie); proposer(b.dataset.siren, true); });
+}
