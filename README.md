@@ -1,6 +1,6 @@
 # Sismo
 
-Un sismographe des faillites d'entreprises en France : 19 ans de jugements, 4 millions de sociétés, une prévision 2027 sous scellé.
+Un sismographe des faillites d'entreprises en France : 19 ans de jugements, 7 millions de sociétés, une prévision 2027 sous scellé.
 
 **[Voir le site](https://hanislimani.github.io/Sismo/)**
 
