@@ -15,7 +15,7 @@ Chaque ligne est une année, chaque secousse un jour d'audience. On voit les sem
 | Chercher une société | Son histoire légale en une ligne, et combien de sociétés comparables sont tombées en un an |
 | Vérifier une liste de clients | On colle jusqu'à 60 SIREN, Sismo dit lesquels regarder en premier. La liste reste dans le navigateur |
 | Ouvrir le [rapport Power BI](powerbi) | Les défaillances par mois, secteur et département, à jour en un clic |
-| Poser ses questions en français | Un [connecteur MCP](connecteur/serveur.py) branche l'entrepôt sur un assistant |
+| Poser ses questions en français | Un [connecteur MCP](connecteur) branche l'entrepôt sur un assistant |
 | Suivre la prévision 2027 | Une liste chiffrée avant le premier jugement de l'année, et un relevé chaque matin |
 
 ## Ce que valent les prévisions
