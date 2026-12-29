@@ -4,7 +4,7 @@
 import { $, annees, couleur, crayon, creer, dateCourte, dateLongue, decimal, lire, mois, nomDeVille, nombre, suivreLargeur, titre, versDate } from "./outils.js";
 
 const ANNUAIRE = "https://recherche-entreprises.api.gouv.fr/search";
-const BODACC = "https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records";
+const BODACC = "https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales";
 
 // ---------- les deux sources publiques
 
@@ -17,25 +17,19 @@ export async function chercher(texte, combien = 6) {
 }
 
 export async function annonces(siren) {
-  const page = async (offset, filtre = "") => {
+  const demander = async (forme, limite) => {
     const p = new URLSearchParams({
-      where: `registre="${siren}"${filtre}`, order_by: "dateparution desc", limit: 100, offset,
+      where: `registre="${siren}"`, order_by: "dateparution desc", limit: limite,
       select: "id,dateparution,parution,familleavis,typeavis,jugement,modificationsgenerales,depot,acte,url_complete",
     });
-    const r = await fetch(`${BODACC}?${p}`);
+    const r = await fetch(`${BODACC}/${forme}?${p}`);
     if (!r.ok) throw new Error(`BODACC : ${r.status}`);
     return r.json();
   };
-  const premiere = await page(0);
-  const total = premiere.total_count;
-  // les très grandes sociétés ont des milliers d'annonces : on lit les 500 dernières, et tous les jugements et les comptes même plus anciens
-  const suites = await Promise.all([
-    ...[100, 200, 300, 400].filter((o) => o < total).map((o) => page(o)),
-    ...(total > 500 ? [page(0, ' and familleavis="collective"'), page(0, ' and familleavis="dpc"')] : []),
-  ]);
-  const uniques = new Map([premiere, ...suites].flatMap((x) => x.results).map((a) => [a.id, a]));
-  const liste = [...uniques.values()].map(traduire).filter(Boolean).sort((a, b) => a.date - b.date);
-  return Object.assign(liste, { total });
+  // une page suffit presque toujours ; une grande enseigne a des milliers d'annonces, on demande alors le fichier entier
+  const page = await demander("records", 100);
+  const brutes = page.total_count > 100 ? await demander("exports/json", -1) : page.results;
+  return brutes.map(traduire).filter(Boolean).sort((a, b) => a.date - b.date);
 }
 
 /** Le jour et le mois sont inversés dans une partie des vieilles annonces : le numéro du journal permet de corriger. */
@@ -148,8 +142,10 @@ export function dessinerVie(canevas, evenements, debut, fin, largeur, viser) {
     c.lineJoin = "round";
     c.beginPath();
     for (let px = de; px <= a; px += 0.5) {
-      let [vie, crise] = [Math.sin(px * 0.9) * 0.012 + Math.sin(px * 0.37) * 0.01, 0];
-      for (const p of places) if (px >= p.px && px < p.px + 60) { if (p.e.grave) crise += secousse(px - p.px, p.e.force); else vie += secousse(px - p.px, p.e.force); }
+      let [vie, crise, ensemble] = [0, 0, 0];
+      for (const p of places) if (px >= p.px && px < p.px + 60) { if (p.e.grave) crise += secousse(px - p.px, p.e.force); else { vie += secousse(px - p.px, p.e.force); ensemble++; } }
+      // une grande enseigne publie sans arrêt : au-delà de quatre annonces à la fois, on calme le tracé pour qu'il reste lisible
+      vie = vie / Math.sqrt(Math.max(1, ensemble / 4)) + Math.sin(px * 0.9) * 0.012 + Math.sin(px * 0.37) * 0.01;
       // dix annonces ordinaires le même mois ne doivent jamais secouer plus fort qu'un jugement
       const y = 0.62 * Math.tanh(vie / 0.62) + 1.05 * Math.tanh(crise / 0.95);
       c.lineTo(px, milieu - y * ampleur);
@@ -248,7 +244,7 @@ export async function montrer(entreprise) {
     creer("div", { class: "deux" },
       creer("div", {}, creer("h4", {}, "Ce que disent les annonces"), creer("ul", { class: "faits" }, ...faits(s, liste, entreprise).map((f) => creer("li", {}, f)))),
       groupe && !s.procedure && !cessee ? comparer(groupe) : null),
-    creer("details", { class: "annonces" }, creer("summary", {}, liste.total > 500 ? `Annonces lues (${nombre(liste.length)} sur ${nombre(liste.total)})` : `Toutes les annonces (${nombre(liste.length)})`), tableau(liste))));
+    creer("details", { class: "annonces" }, creer("summary", {}, `Toutes les annonces (${nombre(liste.length)})`), tableau(liste))));
 
   const viser = {};
   suivreLargeur(canevas.parentElement, (l) => dessinerVie(canevas, liste, debut, fin, l, viser));
