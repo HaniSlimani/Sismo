@@ -1,7 +1,7 @@
 // Chercher une entreprise et dessiner sa vie : chaque annonce légale est une secousse.
 // Rien n'est stocké ici : les données viennent en direct de l'annuaire de l'État et du BODACC.
 
-import { $, annees, couleur, crayon, creer, dateCourte, dateLongue, decimal, lire, mois, nombre, suivreLargeur, titre, versDate } from "./outils.js";
+import { $, annees, couleur, crayon, creer, dateCourte, dateLongue, decimal, lire, mois, nomDeVille, nombre, suivreLargeur, titre, versDate } from "./outils.js";
 
 const ANNUAIRE = "https://recherche-entreprises.api.gouv.fr/search";
 const BODACC = "https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records";
@@ -17,9 +17,9 @@ export async function chercher(texte, combien = 6) {
 }
 
 export async function annonces(siren) {
-  const page = async (offset) => {
+  const page = async (offset, filtre = "") => {
     const p = new URLSearchParams({
-      where: `registre="${siren}"`, order_by: "dateparution desc", limit: 100, offset,
+      where: `registre="${siren}"${filtre}`, order_by: "dateparution desc", limit: 100, offset,
       select: "id,dateparution,parution,familleavis,typeavis,jugement,modificationsgenerales,depot,acte,url_complete",
     });
     const r = await fetch(`${BODACC}?${p}`);
@@ -27,9 +27,15 @@ export async function annonces(siren) {
     return r.json();
   };
   const premiere = await page(0);
-  // les très grandes sociétés ont des centaines d'annonces : on lit les 500 dernières
-  const suites = await Promise.all([100, 200, 300, 400].filter((o) => o < premiere.total_count).map(page));
-  return [premiere, ...suites].flatMap((x) => x.results).map(traduire).filter(Boolean).sort((a, b) => a.date - b.date);
+  const total = premiere.total_count;
+  // les très grandes sociétés ont des milliers d'annonces : on lit les 500 dernières, et tous les jugements et les comptes même plus anciens
+  const suites = await Promise.all([
+    ...[100, 200, 300, 400].filter((o) => o < total).map((o) => page(o)),
+    ...(total > 500 ? [page(0, ' and familleavis="collective"'), page(0, ' and familleavis="dpc"')] : []),
+  ]);
+  const uniques = new Map([premiere, ...suites].flatMap((x) => x.results).map((a) => [a.id, a]));
+  const liste = [...uniques.values()].map(traduire).filter(Boolean).sort((a, b) => a.date - b.date);
+  return Object.assign(liste, { total });
 }
 
 /** Le jour et le mois sont inversés dans une partie des vieilles annonces : le numéro du journal permet de corriger. */
@@ -70,7 +76,14 @@ const DIRE_ETAPE = {
   cloture: "Clôture de la procédure",
 };
 
-const lireBloc = (t) => { try { return JSON.parse(t) ?? {}; } catch { return {}; } };
+/** « procÃ©dure » redevient « procédure » : une partie des annonces de 2016 à 2018 est abîmée à la source. Même chose que entrepot/macros/reparer.sql. */
+const ABIMEES = "€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ";
+export const reparer = (t) => t.replace(/([ÂÃ])(.)/gs, (tout, a, b) => {
+  const rang = ABIMEES.indexOf(b);
+  const octet = rang >= 0 ? 0x80 + rang : b === " " ? 0xa0 : b.charCodeAt(0);
+  return octet >= 0x80 && octet <= 0xbf ? String.fromCharCode((a === "Ã" ? 0xc0 : 0x80) + (octet & 0x3f)) : tout;
+});
+const lireBloc = (t) => { try { return JSON.parse(t, (_, v) => (typeof v === "string" ? reparer(v) : v)) ?? {}; } catch { return {}; } };
 
 /** Une annonce brute devient : quand, quoi, et avec quelle force elle secoue le tracé. */
 export function traduire(a) {
@@ -93,7 +106,8 @@ export function traduire(a) {
     const etape = /^autre.*jugement/i.test(j.nature ?? "") ? etapeLue(j.complementJugement) : null;
     const nature = DIRE_ETAPE[etape] ?? j.nature ?? "Procédure collective";
     const ouverture = /ouverture|conversion|résolution du plan.*(liquidation|redressement)/i.test(nature) && !/extension|réouverture/i.test(nature);
-    return { ...base, force: ouverture ? 1 : 0.6, grave: true, ouverture, jugement, texte: `${nature}${jugement ? `, le ${dateLongue(jugement)}` : ""}` };
+    const suite = /^plan arrêté|plan de (redressement|sauvegarde|continuation)/i.test(nature) && !/résolution|modifi|rejet/i.test(nature) ? "plan" : /clôture/i.test(nature) ? "cloture" : null;
+    return { ...base, force: ouverture ? 1 : 0.6, grave: true, ouverture, suite, jugement, texte: `${nature}${jugement ? `, le ${dateLongue(jugement)}` : ""}` };
   }
   if (a.familleavis === "creation" || a.familleavis === "immatriculation") return { ...base, force: 0.65, texte: "Immatriculation au registre du commerce" };
   if (a.familleavis === "vente") return { ...base, force: 0.55, texte: lireBloc(a.acte).vente?.categorieVente ?? "Vente ou cession de fonds" };
@@ -157,6 +171,7 @@ export function signes(evenements, entreprise, jour = new Date()) {
   const dernier = comptes.at(-1);
   const recents = evenements.filter((e) => mois(e.date, jour) <= 24);
   const age = annees(entreprise.date_creation, jour);
+  const procedure = evenements.filter((e) => e.grave && e.ouverture).at(-1);
   return {
     age,
     dernier,
@@ -164,7 +179,9 @@ export function signes(evenements, entreprise, jour = new Date()) {
     comptesCaches: Boolean(dernier?.cachee),
     direction: recents.filter((e) => e.direction && mois(e.date, jour) <= 12).length,
     siege: recents.filter((e) => e.siege).length,
-    procedure: evenements.filter((e) => e.grave && e.ouverture).at(-1),
+    procedure,
+    // ce que le tribunal a décidé ensuite : un plan (la société continue) ou la clôture
+    suite: procedure && evenements.filter((e) => e.suite && e.date >= procedure.date).at(-1),
   };
 }
 
@@ -223,7 +240,7 @@ export async function montrer(entreprise) {
     nom,
     creer("p", { class: "etat" }, [
       `SIREN ${entreprise.siren.replace(/(\d{3})(?=\d)/g, "$1 ")}`,
-      metier?.toLowerCase(), ville && titre(ville.toLowerCase()),
+      metier?.toLowerCase(), ville && nomDeVille(ville),
       entreprise.date_creation && `créée le ${dateLongue(entreprise.date_creation)}`,
     ].filter(Boolean).join(", ")),
     creer("figure", {}, canevas, legende),
@@ -231,7 +248,7 @@ export async function montrer(entreprise) {
     creer("div", { class: "deux" },
       creer("div", {}, creer("h4", {}, "Ce que disent les annonces"), creer("ul", { class: "faits" }, ...faits(s, liste, entreprise).map((f) => creer("li", {}, f)))),
       groupe && !s.procedure && !cessee ? comparer(groupe) : null),
-    creer("details", { class: "annonces" }, creer("summary", {}, `Toutes les annonces (${nombre(liste.length)})`), tableau(liste))));
+    creer("details", { class: "annonces" }, creer("summary", {}, liste.total > 500 ? `Annonces lues (${nombre(liste.length)} sur ${nombre(liste.total)})` : `Toutes les annonces (${nombre(liste.length)})`), tableau(liste))));
 
   const viser = {};
   suivreLargeur(canevas.parentElement, (l) => dessinerVie(canevas, liste, debut, fin, l, viser));
@@ -244,12 +261,19 @@ export async function montrer(entreprise) {
   canevas.addEventListener("pointerdown", lireSecousse);
 }
 
+/** La suite d'une procédure, pour ne pas laisser croire qu'une société sauvée par un plan est encore devant le tribunal. */
+export function direSuite(s, avant = "") {
+  if (!s.suite) return "";
+  const quand = dateLongue(s.suite.jugement ?? s.suite.date);
+  return avant + (s.suite.suite === "plan" ? `Le tribunal a ensuite arrêté un plan, le ${quand} : l'activité continue.` : `Procédure clôturée le ${quand}.`);
+}
+
 function verdict(s, cessee, entreprise) {
   if (s.procedure) {
     const quand = dateLongue(s.procedure.jugement ?? s.procedure.date);
     const t = s.procedure.texte.toLowerCase();
     const quoi = /liquidation/.test(t) ? "Mise en liquidation judiciaire" : /redressement/.test(t) ? "Placée en redressement judiciaire" : /sauvegarde/.test(t) ? "Placée en sauvegarde" : "Procédure collective ouverte";
-    return creer("p", { class: "verdict grave" }, `${quoi} le ${quand}.`);
+    return creer("p", { class: s.suite?.suite === "plan" ? "verdict" : "verdict grave" }, `${quoi} le ${quand}.${direSuite(s, " ")}`);
   }
   if (cessee) return creer("p", { class: "verdict" }, `Cette société a cessé son activité${entreprise.date_fermeture ? ` le ${dateLongue(entreprise.date_fermeture)}` : ""}, sans jugement de faillite publié.`);
   return creer("p", { class: "verdict" }, "Aucun redressement et aucune liquidation judiciaire publiés depuis 2008.");
@@ -261,7 +285,7 @@ function faits(s, liste, entreprise) {
   else f.push(s.age < 2.5 ? "Pas encore de comptes déposés, c'est normal à cet âge." : "Aucun dépôt de comptes trouvé. La loi l'impose chaque année à presque toutes les sociétés commerciales.");
   if (s.dernier && s.procedure) {
     const silence = Math.floor(mois(s.dernier.cloture, s.procedure.jugement ?? s.procedure.date));
-    if (silence >= 18) f.push(`Le jour du jugement, ces comptes avaient déjà ${silence} mois.`);
+    if (silence >= 18) f.push(`Le jour du jugement, ces comptes avaient déjà ${silence < 36 ? `${silence} mois` : `${Math.floor(silence / 12)} ans`}.`);
   }
   if (s.dernier && s.sansComptes && !s.procedure) f.push(`Plus aucun exercice publié depuis ${Math.floor(mois(s.dernier.cloture, new Date()) / 12)} ans.`);
   if (s.direction) f.push(`${s.direction === 1 ? "Un changement" : `${s.direction} changements`} de direction dans les douze derniers mois.`);
@@ -304,7 +328,7 @@ export function brancherRecherche() {
     if (ouvrirSeul && trouvees.length === 1) { propositions.replaceChildren(); montrer(trouvees[0]); return; }
     propositions.replaceChildren(...trouvees.map((e) => creer("li", {}, creer("button", {
       type: "button", onclick: () => { propositions.replaceChildren(); champ.value = e.nom_complet; montrer(e); },
-    }, creer("strong", {}, e.nom_complet), creer("span", {}, [e.siren, e.siege?.libelle_commune && titre(e.siege.libelle_commune.toLowerCase()), e.etat_administratif === "C" && "activité cessée"].filter(Boolean).join(", "))))));
+    }, creer("strong", {}, e.nom_complet), creer("span", {}, [e.siren, e.siege?.libelle_commune && nomDeVille(e.siege.libelle_commune), e.etat_administratif === "C" && "activité cessée"].filter(Boolean).join(", "))))));
   }
 
   champ.addEventListener("input", () => { clearTimeout(minuterie); minuterie = setTimeout(() => proposer(champ.value, false), 280); });

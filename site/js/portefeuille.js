@@ -1,7 +1,7 @@
 // Vérifier une liste de SIREN : qui regarder en premier ? Tout se passe dans le navigateur.
 
 import { $, creer, dateCourte, nombre, titre } from "./outils.js";
-import { annonces, chercher, comparables, signes } from "./entreprise.js";
+import { annonces, chercher, comparables, direSuite, signes } from "./entreprise.js";
 
 const PAUSE = 160; // l'annuaire de l'État accepte 7 demandes par seconde
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -51,13 +51,13 @@ async function resumer(societe, liste) {
   const s = signes(liste, societe);
   const groupe = await comparables(societe, s);
   const faits = [];
-  if (s.procedure) faits.push(`${s.procedure.texte}`);
+  if (s.procedure) faits.push(`${s.procedure.texte}. ${direSuite(s)}`.trim().replace(/\.$/, ""));
   if (societe.etat_administratif === "C") faits.push("a cessé son activité");
   if (s.sansComptes) faits.push(s.dernier ? `derniers comptes connus : ${dateCourte(s.dernier.cloture)}` : "jamais déposé de comptes");
   if (s.direction) faits.push("changement de direction dans l'année");
   if (s.siege) faits.push("siège déménagé depuis deux ans");
   const ordre = (s.procedure ? 1000 : 0) + (societe.etat_administratif === "C" ? 500 : 0) + (groupe?.taux ?? 0) * 1000 + faits.length;
-  return { siren: societe.siren, nom: societe.nom_complet, ordre, grave: Boolean(s.procedure), groupe, texte: faits.join(" ; ") || "rien à signaler dans les annonces" };
+  return { siren: societe.siren, nom: societe.nom_complet, ordre, grave: Boolean(s.procedure) && s.suite?.suite !== "plan", groupe, texte: faits.join(" ; ") || "rien à signaler dans les annonces" };
 }
 
 function afficher(lignes) {

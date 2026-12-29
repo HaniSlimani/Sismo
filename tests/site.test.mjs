@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { etapeLue, remettreALEndroit, traduire } from "../site/js/entreprise.js";
+import { direSuite, etapeLue, remettreALEndroit, reparer, signes, traduire } from "../site/js/entreprise.js";
 import { lireNumeros, sirenValide } from "../site/js/portefeuille.js";
 
 const jour = (d) => d.toISOString().slice(0, 10);
@@ -33,4 +33,27 @@ test("un jugement devient une secousse grave", () => {
 test("les numéros collés dans la liste", () => {
   assert.ok(sirenValide("389389545") && !sirenValide("389389546") && !sirenValide("000000000"));
   assert.deepEqual(lireNumeros("389 389 545\n30613890001294 ; 123456789"), { bons: ["389389545", "306138900"], faux: ["123456789"] });
+});
+
+test("une société sauvée par un plan n'est pas montrée comme encore au tribunal", () => {
+  const annonce = (id, dateparution, parution, jugement) => traduire({ id, dateparution, parution, familleavis: "collective", typeavis: "annonce", jugement: JSON.stringify(jugement) });
+  const ouverte = annonce("A1", "2023-11-10", "20230217", { nature: "Jugement d'ouverture d'une procédure de sauvegarde", date: "2023-10-25" });
+  const plan = annonce("A2", "2024-02-28", "20240041", { nature: "Autre jugement prononçant", date: "2024-02-26", complementJugement: "Jugement arrêtant le plan de sauvegarde accélérée" });
+  const s = signes([ouverte, plan], { date_creation: "1999-12-08" }, new Date("2026-12-29"));
+  assert.deepEqual([s.procedure.id, s.suite.suite], ["A1", "plan"]);
+  assert.equal(direSuite(s).replaceAll("\u00a0", " "), "Le tribunal a ensuite arrêté un plan, le 26 février 2024 : l'activité continue.");
+  assert.equal(direSuite(signes([ouverte], { date_creation: "1999-12-08" })), "");
+  const rechute = annonce("A3", "2025-05-02", "20250085", { nature: "Jugement prononçant la résolution du plan de redressement et la liquidation judiciaire", date: "2025-04-20" });
+  assert.deepEqual([rechute.ouverture, rechute.suite], [true, null]);
+});
+
+test("les annonces abîmées sont réparées avant d'être lues", () => {
+  const abimer = (t) => [...new TextEncoder().encode(t)].map((o) => new TextDecoder("windows-1252").decode(new Uint8Array([o]))).join("");
+  for (const t of ["Jugement prononçant la résolution du plan", "Clôture à l'été", "ÉTÉ À CÔTÉ", "déjà bon"]) {
+    assert.equal(reparer(abimer(t)), t);
+    assert.equal(reparer(t), t);
+  }
+  const lue = traduire({ id: "A1", dateparution: "2017-05-02", parution: "20170085", familleavis: "collective", typeavis: "annonce",
+    jugement: JSON.stringify({ nature: abimer("Jugement prononçant la résolution du plan de redressement et la liquidation judiciaire"), date: "2017-04-20" }) });
+  assert.deepEqual([lue.ouverture, lue.suite], [true, null]);
 });

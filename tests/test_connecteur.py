@@ -61,11 +61,14 @@ def test_rien_d_autre_que_la_lecture(entrepot, requete):
 
 
 def test_histoire_sans_les_noms(monkeypatch):
-    annonce = {"dateparution": "2024-01-07", "familleavis_lib": "Procédures collectives", "url_complete": "https://www.bodacc.fr/x", "depot": None, "modificationsgenerales": None,
+    annonce = {"id": "A1", "dateparution": "2024-01-07", "familleavis_lib": "Procédures collectives", "url_complete": "https://www.bodacc.fr/x", "depot": None, "modificationsgenerales": None,
                "jugement": json.dumps({"nature": "Jugement de conversion en liquidation judiciaire", "date": "2023-12-28", "complementJugement": "désignant liquidateur Me Untel"})}
-    monkeypatch.setattr(c, "lire_json", lambda *a, **k: {"results": [annonce]})
+    vague = annonce | {"id": "A2", "dateparution": "2026-06-20", "jugement": json.dumps({"nature": "Autre jugement et ordonnance", "date": "2026-06-09", "complementJugement": "Ouvre la procédure de redressement - Mandataire : Me Untel"})}
+    # la même annonce peut revenir dans les deux demandes : elle ne compte qu'une fois
+    monkeypatch.setattr(c, "lire_json", lambda adresse, params: {"results": [annonce, vague] if "collective" in params["where"] else [annonce]})
     reponse = lignes(demander("histoire_legale", siren="389 389 545"))
-    assert reponse[0]["quoi"].startswith("Jugement de conversion") and "Untel" not in json.dumps(reponse)
+    assert [r["quoi"] for r in reponse] == ["Autre jugement et ordonnance (redressement)", "Jugement de conversion en liquidation judiciaire"]
+    assert "Untel" not in json.dumps(reponse)
     assert demander("histoire_legale", siren="389389546").is_error
 
 
@@ -76,3 +79,8 @@ def test_risque_du_groupe(monkeypatch):
     r = demander("risque_du_groupe", activite="56.10A", age=4.2, comptes="absents").structured_content
     r = r.get("result", r)
     assert (r["tombees_pour_1000"], r["moyenne_pour_1000"]) == (48.0, 12.0)
+
+
+def test_annonces_abimees():
+    assert c.reparer("prononÃ§ant la rÃ©solution") == "prononçant la résolution"
+    assert c.reparer("déjà bon, Ã part") == "déjà bon, Ã part"

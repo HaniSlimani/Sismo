@@ -77,24 +77,39 @@ def chercher_societe(nom_ou_numero: str) -> list[dict]:
 
 @serveur.tool()
 def histoire_legale(siren: str) -> list[dict]:
-    """Toutes les annonces légales d'une société depuis 2008, de la plus récente à la plus ancienne : jugements, comptes déposés, changements."""
+    """Tous les jugements d'une société depuis 2008, et ses 100 dernières annonces : comptes déposés, changements. De la plus récente à la plus ancienne."""
     siren = "".join(c for c in siren if c.isdigit())[:9]
     con = duckdb.connect()
     con.execute((DOSSIER_SQL / "macros.sql").read_text())
     if not con.execute("SELECT siren_valide(?)", [siren]).fetchone()[0]:
         raise ValueError("Ce SIREN n'existe pas : sa clé de contrôle est fausse.")
-    annonces = lire_json(BODACC, {
-        "where": f'registre="{siren}"', "order_by": "dateparution desc", "limit": 100,
-        "select": "dateparution,familleavis_lib,jugement,modificationsgenerales,depot,url_complete",
-    })["results"]
-    return [{"parue_le": a["dateparution"], "sorte": a["familleavis_lib"], **resumer(a), "lien": a["url_complete"]} for a in annonces]
+    lues = {}
+    for filtre in ("", ' and familleavis="collective"'):  # une grande société a des milliers d'annonces : ses jugements peuvent être loin
+        for a in lire_json(BODACC, {
+            "where": f'registre="{siren}"{filtre}', "order_by": "dateparution desc", "limit": 100,
+            "select": "id,dateparution,familleavis_lib,jugement,modificationsgenerales,depot,url_complete",
+        })["results"]:
+            lues[a["id"]] = {"parue_le": a["dateparution"], "sorte": a["familleavis_lib"], **resumer(a, con), "lien": a["url_complete"]}
+    return sorted(lues.values(), key=lambda a: a["parue_le"], reverse=True)
 
 
-def resumer(annonce):
+def reparer(texte):
+    """« procÃ©dure » redevient « procédure » : une partie des annonces de 2016 à 2018 est abîmée à la source."""
+    try:
+        return texte.encode("cp1252").decode("utf-8") if "Ã" in texte else texte
+    except UnicodeError:
+        return texte
+
+
+def resumer(annonce, con):
     """Le texte des jugements nomme des juges et des mandataires : on ne garde que la nature et les dates."""
-    jugement, changement, depot = (json.loads(annonce.get(cle) or "{}") or {} for cle in ("jugement", "modificationsgenerales", "depot"))
+    jugement, changement, depot = (json.loads(reparer(annonce.get(cle) or "{}")) or {} for cle in ("jugement", "modificationsgenerales", "depot"))
     if jugement:
-        return {"quoi": jugement.get("nature"), "jugee_le": jugement.get("date")}
+        quoi = jugement.get("nature") or ""
+        if quoi.lower().startswith("autre jugement"):  # une case fourre-tout : le début du texte dit ce qui s'est passé
+            etape = con.execute("SELECT etape_du_texte(lower(strip_accents(?)))", [jugement.get("complementJugement") or ""]).fetchone()[0]
+            quoi += f" ({etape})" if etape else ""
+        return {"quoi": quoi, "jugee_le": jugement.get("date")}
     if depot:
         return {"quoi": "Comptes déposés", "exercice_clos_le": depot.get("dateCloture"), "confidentiels": "confidentialit" in (depot.get("descriptif") or "").lower()}
     return {"quoi": changement.get("descriptif")} if changement else {}

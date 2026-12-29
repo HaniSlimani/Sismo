@@ -15,6 +15,10 @@ export const dateCourte = (d) => DATE_COURTE.format(versDate(d));
 
 export const titre = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
+/** VILLENEUVE-D'ASCQ -> Villeneuve-d'Ascq, VITRY-SUR-SEINE -> Vitry-sur-Seine */
+const PETITS_MOTS = new Set(["sur", "sous", "les", "lès", "le", "la", "de", "du", "des", "en", "et", "aux", "au", "à", "d", "l"]);
+export const nomDeVille = (t) => titre(t.toLowerCase().replace(/[^\s'’-]+/g, (mot) => (PETITS_MOTS.has(mot) ? mot : titre(mot))));
+
 export function versDate(d) {
   return d instanceof Date ? d : new Date(`${String(d).slice(0, 10)}T00:00:00Z`);
 }

@@ -44,3 +44,19 @@ CREATE OR REPLACE MACRO date_a_l_endroit(d, parution) AS
     CASE WHEN regexp_full_match(parution, '20[0-9]{2}0[0-2][0-9]{2}') AND inverser(d) IS NOT NULL
               AND abs(inverser(d) - date_attendue(parution)) + 10 < abs(d - date_attendue(parution))
          THEN inverser(d) ELSE d END;
+
+-- Que s'est-il passé, d'après le texte du jugement (en minuscules, sans accents) ?
+-- Beaucoup d'annonces sont rangées sous « Autre jugement », surtout depuis 2025, quand les tribunaux judiciaires ont changé
+-- de logiciel : c'est le début du texte qui le dit. Verbe d'abord, puis procédure. Le site a les mêmes règles (entreprise.js).
+CREATE OR REPLACE MACRO etape_du_texte(texte) AS (
+    CASE
+        WHEN regexp_matches(left(texte, 300), 'rectifi|reouverture|reprise de la procedure|infirm') THEN 'autre'
+        WHEN regexp_matches(left(texte, 120), '^(jugement |ordonnance )?(de |prononcant (la )?|portant )?(la )?clotur') THEN 'cloture'
+        WHEN regexp_matches(left(texte, 500), 'conversion.{0,120}en liquidation|liquidation judiciaire[a-z ]{0,40}(sur|par|apres) (la )?(conversion|resolution)|resolution du plan.{0,160}liquidation')
+            THEN 'conversion'
+        WHEN regexp_matches(left(texte, 300), 'arret(e|ant|er) (un|le) plan de (redressement|sauvegarde|continuation|traitement)') THEN 'plan'
+        WHEN regexp_matches(left(texte, 500), 'ouvre les operations de la liquidation|(prononc|ouvr|ouvert)[a-z]*[a-z0-9''’ .,/]{0,60}liquidation judiciaire') THEN 'liquidation'
+        WHEN regexp_matches(left(texte, 500), '(prononc|ouvr|ouvert)[a-z]*[a-z0-9''’ .,/]{0,60}redressement') THEN 'redressement'
+        WHEN regexp_matches(left(texte, 500), '(prononc|ouvr|ouvert)[a-z]*[a-z''’ ]{0,45}sauvegarde') THEN 'sauvegarde'
+    END
+);

@@ -23,16 +23,5 @@ SELECT
     -- le jour où l'entreprise a cessé de payer, souvent des mois avant le jugement
     lire_date(regexp_extract(texte,
         'cessation (?:des|de) paiements?.{0,70}?([0-9]{1,2}(?:er)?\s+[a-z]+\s+[12][0-9]{3}|[0-9]{2}/[0-9]{2}/[12][0-9]{3}|[12][0-9]{3}-[0-9]{2}-[0-9]{2})', 1)) AS date_cessation,
-    -- Beaucoup d'annonces sont rangées sous « Autre jugement » (surtout depuis 2025, quand les tribunaux judiciaires
-    -- ont changé de logiciel) : c'est le début du texte qui dit ce qui s'est passé. Verbe d'abord, puis procédure.
-    CASE
-        WHEN regexp_matches(left(texte, 300), 'rectifi|reouverture|reprise de la procedure|infirm') THEN 'autre'
-        WHEN regexp_matches(left(texte, 120), '^(jugement |ordonnance )?(de |prononcant (la )?|portant )?(la )?clotur') THEN 'cloture'
-        WHEN regexp_matches(left(texte, 500), 'conversion.{0,120}en liquidation|liquidation judiciaire[a-z ]{0,40}(sur|par|apres) (la )?(conversion|resolution)|resolution du plan.{0,160}liquidation')
-            THEN 'conversion'
-        WHEN regexp_matches(left(texte, 300), 'arret(e|ant|er) (un|le) plan de (redressement|sauvegarde|continuation|traitement)') THEN 'plan'
-        WHEN regexp_matches(left(texte, 500), 'ouvre les operations de la liquidation|(prononc|ouvr|ouvert)[a-z]*[a-z0-9''’ .,/]{0,60}liquidation judiciaire') THEN 'liquidation'
-        WHEN regexp_matches(left(texte, 500), '(prononc|ouvr|ouvert)[a-z]*[a-z0-9''’ .,/]{0,60}redressement') THEN 'redressement'
-        WHEN regexp_matches(left(texte, 500), '(prononc|ouvr|ouvert)[a-z]*[a-z''’ ]{0,45}sauvegarde') THEN 'sauvegarde'
-    END                                                        AS etape_texte
+    etape_du_texte(texte)                                      AS etape_texte
 FROM lu
