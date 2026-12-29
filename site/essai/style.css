@@ -82,9 +82,9 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .repere.la { opacity: 1; }
 .legende { display: flex; align-items: center; gap: 0.6rem; color: var(--cendre); font-size: 0.88rem; white-space: nowrap; }
 .legende i { width: 5.5rem; height: 3px; background: linear-gradient(90deg, #55514d, #f4ece0 46%, #f4ece0 54%, #ff8a4a, #ff5a26); }
-.ruban { position: relative; margin: 0.9rem calc(var(--bord) * -1) 0; height: clamp(3.6rem, 9vh, 5.4rem); }
+.ruban { position: relative; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; margin: 0.9rem calc(var(--bord) * -1) 0; height: clamp(3.6rem, 9vh, 5.4rem); }
 #trace { position: absolute; inset: 0; width: 100%; height: 100%; }
-#regle { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+#regle { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .ruban:focus-within { outline: 2px solid var(--braise); outline-offset: -2px; }
 .ruban:not(:has(:focus-visible)):focus-within { outline: none; }
 .pied { display: flex; gap: 1.6rem; align-items: baseline; margin-top: 0.4rem; font-size: 0.95rem; }

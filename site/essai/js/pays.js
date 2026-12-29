@@ -149,7 +149,14 @@ export class Pays {
   brancher() {
     const regle = $("#regle");
     regle.min = Math.ceil(DEBUT); regle.max = this.sol.semaines; regle.step = 1; regle.value = this.t;
-    regle.addEventListener("input", () => { this.enMarche = false; this.aller(Number(regle.value)); this.direBouton(); this.monde.reveiller(); });
+    const choisir = (t) => { this.enMarche = false; this.aller(t); regle.value = this.t; this.direBouton(); this.monde.reveiller(); };
+    regle.addEventListener("input", () => choisir(Number(regle.value)));
+    // au doigt ou à la souris, on attrape le tracé n'importe où, pas seulement l'aiguille
+    const ruban = regle.parentElement, lireTemps = (e) => choisir(this.temps.t2(e.clientX - ruban.getBoundingClientRect().left));
+    let tenu = false;
+    ruban.addEventListener("pointerdown", (e) => { tenu = true; if (e.pointerType === "mouse") ruban.setPointerCapture(e.pointerId); lireTemps(e); });
+    ruban.addEventListener("pointermove", (e) => { if (tenu) lireTemps(e); });
+    for (const fin of ["pointerup", "pointercancel"]) ruban.addEventListener(fin, () => { tenu = false; });
     $("#lecture").addEventListener("click", () => this.basculer());
     $("#son").addEventListener("click", () => {
       if (this.son.allume) this.son.eteindre(); else { this.son.allumer(); if (!this.enMarche && this.t >= this.sol.semaines) this.basculer(); }
