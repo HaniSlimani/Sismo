@@ -74,13 +74,16 @@ export async function dessinerPrevision() {
 /** Les vérifications : la même note, regardée sous plusieurs angles. */
 function juger(m) {
   const ligne = (balise, ...cases) => creer("tr", {}, ...cases.map((t, i) => creer(balise, { class: i ? "n" : null }, t)));
-  const tableau = (tete, lignes) => creer("div", { class: "defile" }, creer("table", {}, creer("thead", {}, ligne("th", ...tete)), creer("tbody", {}, ...lignes.map((l) => ligne("td", ...l)))));
-  const annees = tableau(
-    ["Année prévue", "Chutes attendues", "Chutes réelles", "Trouvées dans les 10 % les plus à risque", "Tombées parmi les 10 000 premières", "Bien classées"],
-    m.annees.map((a) => [String(a.annee), nombre(Math.round(a.attendu / 100) * 100), nombre(a.chutes), pourcent(a.dix, 0), pourcent(a.premieres, 0), decimal(a.auc, 3)]));
-  const comparaison = tableau(
-    ["Façon de classer les sociétés", "Trouvées dans les 10 %", "Bien classées"],
-    m.rivaux.map((r) => [r.nom, pourcent(r.dix, 0), decimal(r.auc, 3)]));
+  const tableau = (tete, lignes) => creer("div", { class: "defile" }, creer("table", { class: "notes" }, creer("thead", {}, ligne("th", ...tete)), creer("tbody", {}, ...lignes.map((l) => ligne("td", ...l)))));
+  const parAnnee = (dire) => m.annees.map(dire);
+  const annees = tableau(["Année prévue", ...parAnnee((a) => String(a.annee))], [
+    ["Trouvées dans les 10 % les plus à risque", ...parAnnee((a) => pourcent(a.dix, 0))],
+    ["Tombées parmi les 10 000 premières", ...parAnnee((a) => pourcent(a.premieres, 0))],
+    ["Bien classées", ...parAnnee((a) => decimal(a.auc, 2))],
+    ["Chutes attendues", ...parAnnee((a) => nombre(Math.round(a.attendu / 100) * 100))],
+    ["Chutes réelles", ...parAnnee((a) => nombre(a.chutes))],
+  ]);
+  const comparaison = tableau(["Façon de classer", "Trouvées dans les 10 %", "Bien classées"], m.rivaux.map((r) => [r.nom, pourcent(r.dix, 0), decimal(r.auc, 2)]));
   $("#juges").replaceChildren(
     creer("h3", {}, "Il tient d'une année sur l'autre"),
     creer("p", {}, "Pour chaque année, le modèle réapprend seulement avec ce qui était connu avant. « Bien classées » se lit ainsi : si on tire au hasard une société qui va tomber et une qui va tenir, c'est la chance que le modèle mette la bonne devant. 0,5 serait le hasard, 1 la perfection."),

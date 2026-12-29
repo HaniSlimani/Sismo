@@ -1,6 +1,6 @@
 // Assemble la page. Chaque partie est indépendante : si l'une échoue, les autres s'affichent quand même.
 
-import { $, dateLongue, lire, nombre } from "./outils.js";
+import { $, dateLongue, lire, nombre, souderTout } from "./outils.js";
 import { Sismogramme } from "./sismogramme.js";
 import { brancherRecherche } from "./entreprise.js";
 import { brancherListe } from "./portefeuille.js";
@@ -24,6 +24,7 @@ async function ouvrirPage() {
   new Sismogramme($("#tambour"), $("#lecture"), { ...battements, reperes: REPERES });
 }
 
+souderTout(document.body);
 brancherRecherche();
 brancherListe();
 document.fonts.load("12px B612").finally(() => {
@@ -32,6 +33,6 @@ document.fonts.load("12px B612").finally(() => {
   for (const [id, dessiner] of Object.entries({ france: dessinerFrance, signes: dessinerSignes, prevision: dessinerPrevision, scelle: dessinerScelle })) {
     const section = document.getElementById(id);
     section.hidden = false;
-    dessiner().catch((e) => { section.hidden = true; $(`nav a[href="#${id}"]`).hidden = true; console.error(id, e); });
+    dessiner().then(() => souderTout(section)).catch((e) => { section.hidden = true; $(`nav a[href="#${id}"]`).hidden = true; console.error(id, e); });
   }
 });

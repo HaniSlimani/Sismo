@@ -101,6 +101,10 @@ table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
 th { text-align: left; font-weight: 700; vertical-align: bottom; }
 th, td { padding: 0.5rem 1.2rem 0.5rem 0; border-bottom: 1px solid var(--trame); vertical-align: top; }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.notes { max-width: 44rem; }
+.notes th.n { white-space: normal; }
+.notes th:first-child, .notes td:first-child { min-width: 9.5rem; }
+.notes th:last-child, .notes td:last-child { padding-right: 0; }
 td.jour { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rouge-texte { color: var(--plume); }
 

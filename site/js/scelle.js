@@ -60,9 +60,11 @@ function courbe(releves, attendu) {
     ["janvier", "avril", "juillet", "octobre"].forEach((m, i) => c.fillText(m, x(`${an}-${String(i * 3 + 1).padStart(2, "0")}-01`), h - 8));
     c.setLineDash([4, 4]); c.strokeStyle = couleur("encre-2");
     c.beginPath(); c.moveTo(g, y(attendu)); c.lineTo(d, y(attendu)); c.stroke(); c.setLineDash([]);
-    c.fillText(`attendu : ${pourcent(attendu, 0)}`, g + 6, y(attendu) - 8);
+    const points = releves.filter((r) => r.chutes >= 100);
+    const dessus = points.length > 0 && points[0].trouvees / points[0].chutes >= attendu;
+    c.fillText(`attendu : ${pourcent(attendu, 0)}`, g + 6, y(attendu) + (dessus ? 18 : -8));
     c.strokeStyle = couleur("plume"); c.lineWidth = 2; c.lineJoin = "round"; c.beginPath();
-    releves.filter((r) => r.chutes >= 100).forEach((r, i) => { const [px, py] = [x(r.jour), y(r.trouvees / r.chutes)]; if (i) c.lineTo(px, py); else c.moveTo(px, py); });
+    points.forEach((r, i) => { const [px, py] = [x(r.jour), y(r.trouvees / r.chutes)]; if (i) c.lineTo(px, py); else c.moveTo(px, py); });
     c.stroke();
   });
   return figure;

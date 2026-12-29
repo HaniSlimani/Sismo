@@ -49,7 +49,7 @@
         <input id="champ" name="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-controls="propositions">
         <button type="submit">Chercher</button>
       </div>
-      <p class="exemples">Par exemple <button type="button" data-siren="489710459">Camaïeu</button>, <button type="button" data-siren="389389545">Habitat</button> ou <button type="button" data-siren="306138900">Decathlon</button>.</p>
+      <p class="exemples">Par exemple <button type="button" data-siren="345086177">Camaïeu</button>, <button type="button" data-siren="389389545">Habitat</button> ou <button type="button" data-siren="500569405">Decathlon</button>.</p>
     </form>
     <ul id="propositions" class="propositions" aria-label="Sociétés trouvées"></ul>
     <div id="fiche" aria-live="polite"></div>
@@ -122,6 +122,7 @@
       <h3>Comment le modèle apprend</h3>
       <p>On prend une photo de toutes les sociétés chaque 31 décembre, avec seulement ce qui était déjà publié ce jour-là, et on regarde lesquelles sont tombées l'année suivante. Le modèle, des arbres de décision (LightGBM), apprend sur les années passées et il est jugé sur une année qu'il n'a jamais vue. Un test vérifie qu'effacer tout ce qui a été publié après la photo ne change rien au résultat.</p>
       <p>Il regarde l'âge, le métier, le lieu, les dépôts de comptes (à l'heure ? cachés ?), les changements publiés, les établissements ouverts et fermés, les bilans quand ils sont publics, et ce qui se passe autour : les chutes récentes dans le même métier, la même commune, à la même adresse.</p>
+      <p>Un piège trouvé en route : dans le répertoire SIRENE, « emploie des salariés » est corrigé après la chute d'une société. Vue d'aujourd'hui, une société tombée en 2025 a l'air vide avant même de tomber. Le modèle lisait l'avenir et ses notes étaient trop belles. L'indice est retiré, et toutes les autres familles d'indices ont passé le même test.</p>
 
       <h3>Ce qu'il ne sait pas faire</h3>
       <p>Désigner une société. Même parmi celles qu'il classe tout en haut, la plupart tiennent. Il sert à choisir qui regarder en premier, jamais à refuser un client.</p>

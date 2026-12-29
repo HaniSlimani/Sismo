@@ -9,8 +9,8 @@ corrigée en 2024, parce que la société est tombée. Un tel indice a deux sign
 1. chez les sociétés tombées, il change d'allure quand la chute devient ancienne ;
 2. il aide le modèle sur les années passées, et beaucoup moins sur la dernière.
 
-C'est comme ça que « emploie des salariés » a été retiré : 60 % des sociétés tombées en 2026 en avaient dans la photo,
-contre 36 à 49 % de celles tombées en 2025. Leur situation avait été réécrite entre-temps.
+C'est comme ça que « emploie des salariés » a été retiré : 58 % des sociétés tombées en 2026 en avaient dans la photo,
+contre 42 % de celles tombées en 2025 (mesuré sur un dixième des sociétés). Leur situation avait été réécrite entre-temps.
 """
 
 import pandas as pd

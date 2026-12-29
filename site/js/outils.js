@@ -35,6 +35,16 @@ export function lire(adresse) {
   return lus.get(adresse);
 }
 
+/** Typographie française : « ces signes ? » restent collés à leur mot en fin de ligne. */
+export const souder = (t) => t.replace(/« /g, "«\u00a0").replace(/ (?=[»?!:;%])/g, "\u00a0").replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u202f");
+export function souderTout(element) {
+  const textes = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  while (textes.nextNode()) {
+    const soude = souder(textes.currentNode.data);
+    if (soude !== textes.currentNode.data) textes.currentNode.data = soude;
+  }
+}
+
 /** Crée un élément : creer("p", { class: "note" }, "texte", autreElement) */
 export function creer(nom, attributs = {}, ...enfants) {
   const e = document.createElement(nom);
@@ -43,7 +53,7 @@ export function creer(nom, attributs = {}, ...enfants) {
     if (cle.startsWith("on")) e.addEventListener(cle.slice(2), valeur);
     else e.setAttribute(cle, valeur === true ? "" : valeur);
   }
-  e.append(...enfants.filter((x) => x != null));
+  e.append(...enfants.filter((x) => x != null).map((x) => (typeof x === "string" ? souder(x) : x)));
   return e;
 }
 

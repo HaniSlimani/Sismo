@@ -56,6 +56,7 @@ Ce sont eux qui ont pris le plus de temps.
 | Sociétés fantômes | 440 000 sociétés « actives » n'ont pas bougé depuis avant 2008. Elles flattaient le modèle | Hors de la photo et des taux |
 | Bilans en avance | Le fichier donne la date de clôture, pas la date où le bilan est devenu public | Un bilan n'existe pour le modèle qu'à la parution de son dépôt, plus le retard réel du fichier |
 | Fermetures antidatées | SIRENE enregistre une fermeture des semaines après, avec sa vraie date | On lit le répertoire tel qu'il était trois mois avant |
+| Un passé réécrit | SIRENE corrige « emploie des salariés » après la chute d'une société. Vues d'aujourd'hui, celles tombées en 2025 avaient l'air vides avant de tomber : le modèle lisait l'avenir | L'indice est retiré. [`modele/fuites.py`](modele/fuites.py) cherche la même signature dans tous les autres |
 | Textes abîmés | « procÃ©dure » dans une partie des annonces de 2016 à 2018 | Réparés avant lecture |
 
 À chaque passage, un test compare mes totaux sur douze mois à ceux de la Banque de France : 3 % d'écart au plus, sinon rien n'est publié.

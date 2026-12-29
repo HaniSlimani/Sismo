@@ -9,6 +9,6 @@ FROM {{ ref('procedures') }} p
 LEFT JOIN {{ ref('societes') }} s USING (siren)
 LEFT JOIN {{ ref('ref_departements') }} d ON d.code_departement = p.departement
 WHERE p.etape IN ('redressement', 'liquidation')
--- une société n'ouvre pas deux procédures la même année : la deuxième annonce est une suite de la première
+-- deux ouvertures à moins de deux ans d'écart : la deuxième annonce est la suite de la première, on ne la compte pas
 QUALIFY p.siren IS NULL OR lag(p.date_jugement) OVER (PARTITION BY p.siren ORDER BY p.date_jugement, p.date_parution) IS NULL
         OR p.date_jugement > lag(p.date_jugement) OVER (PARTITION BY p.siren ORDER BY p.date_jugement, p.date_parution) + INTERVAL 24 MONTH
