@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sismo, le sismographe des faillites d'entreprises en France</title>
+<meta name="description" content="Chaque jour depuis 2008, les entreprises jugées en faillite en France. Cherchez une société, lisez son histoire légale et le risque des sociétés comparables.">
+<meta property="og:title" content="Sismo, le sismographe des faillites d'entreprises en France">
+<meta property="og:description" content="19 ans de jugements, 7 millions de sociétés, et une prévision 2027 sous scellé.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://hanislimani.github.io/Sismo/">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://hanislimani.github.io/Sismo/apercu.png">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="preload" href="polices/b612-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="sauter" href="#entreprise">Aller à la recherche</a>
+
+<header class="tete">
+  <a class="marque" href="#haut">Sismo</a>
+  <nav aria-label="Sections">
+    <a href="#entreprise">Entreprise</a>
+    <a href="#france">France</a>
+    <a href="#signes">Signes</a>
+    <a href="#prevision">Prévision</a>
+    <a href="#scelle">2027</a>
+    <a href="#methode">Méthode</a>
+  </nav>
+</header>
+
+<main id="haut">
+  <section class="ouverture">
+    <h1 id="titre">En France, une entreprise tombe toutes les 7 minutes.</h1>
+    <p class="chapeau"><span id="total-an">71 000</span> redressements et liquidations judiciaires en un an. Sismo relit chaque jour les jugements publiés au journal officiel des entreprises, le BODACC. Une ligne par année, une secousse par jour.</p>
+    <figure class="tambour">
+      <canvas id="tambour" role="img" aria-label="Tracé de sismographe : une ligne par année depuis 2008, l'amplitude est le nombre d'entreprises jugées chaque jour. Le tracé se calme en 2020 et 2021, puis dépasse tous ses niveaux passés."></canvas>
+      <figcaption id="lecture" aria-live="polite">Posez le doigt ou la souris sur le tracé pour lire une journée.</figcaption>
+    </figure>
+  </section>
+
+  <section id="entreprise">
+    <h2>Cherchez une société, lisez sa trace.</h2>
+    <p>Un client vous doit de l'argent, un employeur vous fait une offre, un fournisseur demande un acompte. Son histoire légale est publique, mais éparpillée. La voici en une ligne.</p>
+    <form id="recherche" role="search">
+      <label for="champ">Nom ou SIREN</label>
+      <div class="champ">
+        <input id="champ" name="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-controls="propositions">
+        <button type="submit">Chercher</button>
+      </div>
+      <p class="exemples">Par exemple <button type="button" data-siren="489710459">Camaïeu</button>, <button type="button" data-siren="389389545">Habitat</button> ou <button type="button" data-siren="306138900">Decathlon</button>.</p>
+    </form>
+    <ul id="propositions" class="propositions" aria-label="Sociétés trouvées"></ul>
+    <div id="fiche" aria-live="polite"></div>
+
+    <details id="portefeuille" class="portefeuille">
+      <summary>Vérifier toute une liste de clients ou de fournisseurs</summary>
+      <p>Collez jusqu'à 60 SIREN ou SIRET, dans n'importe quel format. La liste reste dans votre navigateur : seuls les numéros partent vers les deux services publics qui répondent.</p>
+      <form id="liste">
+        <label for="numeros">Vos numéros</label>
+        <textarea id="numeros" rows="5" spellcheck="false"></textarea>
+        <button type="submit">Vérifier la liste</button>
+        <span id="avancement" role="status"></span>
+      </form>
+      <div id="resultat-liste"></div>
+    </details>
+  </section>
+
+  <section id="france" hidden>
+    <h2 id="titre-france">Le risque change du simple au triple selon l'endroit.</h2>
+    <p id="phrase-france"></p>
+    <div class="france">
+      <figure>
+        <svg id="carte" role="group" aria-label="Carte des départements"></svg>
+        <div id="legende" class="legende"></div>
+      </figure>
+      <div>
+        <h3 id="titre-secteurs">Par secteur, toute la France</h3>
+        <ol id="secteurs" class="barres"></ol>
+        <p id="lecture-secteurs" class="note"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="signes" hidden>
+    <h2>Avant la chute, la société laisse des traces.</h2>
+    <p id="phrase-signes"></p>
+    <ol id="liste-signes" class="signes"></ol>
+    <p id="note-signes" class="note"></p>
+  </section>
+
+  <section id="prevision" hidden>
+    <h2 id="titre-prevision"></h2>
+    <p id="phrase-prevision"></p>
+    <figure>
+      <div class="curseur">
+        <label for="part">Vous surveillez <output id="part-dite" for="part"></output> des sociétés, les plus à risque d'après le modèle</label>
+        <input id="part" type="range" min="0" max="100" value="40" step="1">
+      </div>
+      <p id="reponse" class="reponse" aria-live="polite"></p>
+      <canvas id="gain" role="img" aria-label="Part des chutes de 2026 trouvées selon la part de sociétés surveillées"></canvas>
+    </figure>
+    <div id="juges"></div>
+  </section>
+
+  <section id="scelle" hidden>
+    <h2 id="titre-scelle">La prévision 2027 est déjà faite, et personne ne peut la retoucher.</h2>
+    <div id="corps-scelle"></div>
+  </section>
+
+  <section id="methode">
+    <h2>Comment ça marche, et ce que ça ne sait pas faire.</h2>
+    <div id="corps-methode">
+      <h3>D'où viennent les données</h3>
+      <p>Uniquement de sources publiques et gratuites. Le <a href="https://bodacc-datadila.opendatasoft.com">BODACC</a>, où toute la vie légale des entreprises est publiée : 42 millions d'annonces gardées depuis 2008. Le <a href="https://www.data.gouv.fr/datasets/base-sirene-des-entreprises-et-de-leurs-etablissements-siren-siret">répertoire SIRENE</a> de l'INSEE : 7,4 millions de sociétés et leur histoire. Et les <a href="https://data.economie.gouv.fr/explore/dataset/ratios_inpi_bce/">bilans déposés</a> qui ne sont pas confidentiels, dont le <a href="https://www.data.gouv.fr/datasets/donnees-financieres-detaillees-des-entreprises-format-parquet">détail</a> est publié par l'équipe de Signaux faibles.</p>
+
+      <h3>Comment je sais que le compte est bon</h3>
+      <p>À chaque mise à jour, mes totaux sur douze mois sont comparés à ceux de la <a href="https://www.banque-france.fr/fr/statistiques/entreprises/defaillances-dentreprises-2026-10">Banque de France</a>, avec 3 % d'écart au plus. Ce contrôle a servi : au premier essai, il manquait plus de 10 % des chutes de 2026. Depuis 2025, des tribunaux rangent leurs ouvertures de procédure sous « Autre jugement et ordonnance ». Il faut lire le texte de l'annonce pour les retrouver.</p>
+      <p>Autre surprise : de 2008 à 2016, une annonce sur trois a le jour et le mois de parution inversés dans les données officielles. Le numéro du journal permet de les remettre à l'endroit.</p>
+
+      <h3>Comment le modèle apprend</h3>
+      <p>On prend une photo de toutes les sociétés chaque 31 décembre, avec seulement ce qui était déjà publié ce jour-là, et on regarde lesquelles sont tombées l'année suivante. Le modèle, des arbres de décision (LightGBM), apprend sur les années passées et il est jugé sur une année qu'il n'a jamais vue. Un test vérifie qu'effacer tout ce qui a été publié après la photo ne change rien au résultat.</p>
+      <p>Il regarde l'âge, le métier, le lieu, les dépôts de comptes (à l'heure ? cachés ?), les changements publiés, les établissements ouverts et fermés, les bilans quand ils sont publics, et ce qui se passe autour : les chutes récentes dans le même métier, la même commune, à la même adresse.</p>
+
+      <h3>Ce qu'il ne sait pas faire</h3>
+      <p>Désigner une société. Même parmi celles qu'il classe tout en haut, la plupart tiennent. Il sert à choisir qui regarder en premier, jamais à refuser un client.</p>
+      <p>Voir ce qui n'est pas public : les impayés d'impôts et de cotisations, le carnet de commandes, un gros client perdu. Beaucoup de petites sociétés déposent des comptes confidentiels, et le modèle ne connaît alors que le fait qu'elles les cachent.</p>
+      <p>Compter tout le monde : la prévision porte sur les sociétés commerciales (SARL, SAS, SA). Les entrepreneurs individuels et les associations sont dans les totaux, pas dans la prévision. Une société qui ferme sans passer par le tribunal n'est pas une chute.</p>
+
+      <h3>Ce que j'ai choisi de ne pas faire</h3>
+      <p>Publier une liste de sociétés fragiles : l'annoncer peut suffire à faire partir clients et fournisseurs. Utiliser le nom des dirigeants, même si leurs faillites passées aideraient sûrement le modèle : ce serait noter des personnes. Garder le texte des jugements, qui cite des gens : on en tire les dates, et on le jette.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Sismo est un projet de <a href="https://hanislimani.github.io">Hani Slimani</a>, étudiant en M1 MIAGE à Université Paris Cité. Tout le code est sur <a href="https://github.com/HaniSlimani/Sismo">GitHub</a>.</p>
+  <p id="maj"></p>
+</footer>
+<script type="module" src="js/page.js"></script>
+</body>
+</html>
