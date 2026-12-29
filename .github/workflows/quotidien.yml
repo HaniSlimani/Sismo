@@ -32,7 +32,7 @@ jobs:
       - name: lire les journaux parus depuis
         run: python -u -m collecte.quotidien
       - name: refaire les totaux et les vérifier
-        run: cd entrepot && dbt build --select +fait_mois +fait_stock +defaillances dim_date dim_secteur dim_departement
+        run: cd entrepot && dbt build --select resource_type:seed +fait_mois +fait_stock +defaillances +dim_date +dim_secteur +dim_departement
       - run: python -u -m publier.site quotidien && python -u -m publier.powerbi
       - name: ouvrir la prévision et compter
         env: { SISMO_CLE: "${{ secrets.SISMO_CLE }}" }

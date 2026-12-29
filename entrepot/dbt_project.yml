@@ -17,11 +17,13 @@ models:
     etoile:
       +materialized: table
 
+# les codes commencent parfois par un zéro : ce sont des textes, pas des nombres
 seeds:
   sismo:
-    +column_types:
-      code_departement: varchar
-      code_division: varchar
+    ref_departements:
+      +column_types: { code_departement: varchar }
+    ref_divisions:
+      +column_types: { code_division: varchar }
 
 flags:
   send_anonymous_usage_stats: false
