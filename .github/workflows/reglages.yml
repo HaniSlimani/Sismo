@@ -14,37 +14,18 @@ env:
   COLLECTE: 52551579812
   JUGEMENTS: 52557913265
 jobs:
-  photos:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with: { python-version: "3.13", cache: pip }
-      - run: pip install -q -r requirements.txt
-      - uses: actions/download-artifact@v4
-        with: { path: donnees/final, name: final, run-id: "${{ env.COLLECTE }}", github-token: "${{ github.token }}" }
-      - uses: actions/download-artifact@v4
-        with: { path: donnees/final, name: procedures, run-id: "${{ env.JUGEMENTS }}", github-token: "${{ github.token }}" }
-      - run: cd entrepot && dbt build | tail -5
-      - run: python -u -m modele.photographier $(for a in $(seq 2016 2025); do echo $a-12-31; done) $(for a in $(seq 2018 2025); do echo $a-06-30; done) 2025-05-31
-      - uses: actions/upload-artifact@v4
-        with: { name: base, path: donnees/sismo.duckdb, retention-days: 30, compression-level: 1 }
-      - uses: actions/upload-artifact@v4
-        with: { name: photos, path: donnees/photos, retention-days: 30, compression-level: 0 }
   essai:
-    needs: photos
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        nom: [2021_63, 2021_63_sans_neufs, 2021_127, demi_127, demi_255_lent, poids_127, demi_poids_127, demi_poids_255, demi_127_saines]
+        nom: [2021_63, poids06_127, poids06_63, poids08_127, poids04_127, poids06_127_lent]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with: { python-version: "3.13", cache: pip }
       - run: pip install -q -r requirements.txt
       - uses: actions/download-artifact@v4
-        with: { path: donnees/photos, name: photos }
+        with: { path: donnees/photos, name: photos, run-id: "52564484901", github-token: "${{ github.token }}" }
       - run: python -u atelier/reglages.py ${{ matrix.nom }}

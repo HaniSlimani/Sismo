@@ -5,6 +5,7 @@
   ["Jugement prononçant la liquidation judiciaire, référencée LJ 23/12, et ordonnant la cessation immédiate de l'activité", "liquidation"],
   ["Jugement constatant l’état d’insolvabilité notoire et prononçant la liquidation judiciaire simplifiée", "liquidation"],
   ["Jugement prononçant l’ouverture de la liquidation judiciaire simplifiée. Date d’insolvabilité notoire : 3 mai 2019", "liquidation"],
+  ["Jugement du tribunal de commerce de Evry prononce en date du 3.4.2026, la liquidation judiciaire sous le numéro 2026J00123", "liquidation"],
   ["Ouvre la procédure de redressement - Date de cessation des paiements : 5 avril 2026 - Mandataire : X", "redressement"],
   ["Ouvre la procédure de redressement après conversion de la procédure de sauvegarde", "redressement"],
   ["Jugement prononçant le redressement judiciaire, référencé RJ 25/3, et fixant à six mois la période d'observation", "redressement"],
@@ -20,6 +21,7 @@
   ["Arrête un plan de redressement - Selon les modalités suivantes : paiement des créances", "plan"],
   ["Jugement prononçant la réouverture de la procédure de la liquidation judiciaire et a nommé X", "autre"],
   ["Jugement du tribunal de commerce de Paris en date du 8 octobre 2019 rectifie le jugement rendu le 3 septembre 2019 prononçant la liquidation judiciaire", "autre"],
+  ["Jugement prononçant la prorogation du délai imparti pour la clôture des opérations de liquidation judiciaire", null],
   ["RLJ prorogation période d'observation - N° RG : 26/00550", null],
   ["Jugement de poursuite de la période d’observation dans le cadre de la procédure de redressement judiciaire", null],
   ["Dépôt de l'état des créances à la chambre commerciale du tribunal judiciaire", null]

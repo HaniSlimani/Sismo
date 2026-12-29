@@ -31,8 +31,8 @@ SELECT
         WHEN regexp_matches(left(texte, 500), 'conversion.{0,120}en liquidation|liquidation judiciaire[a-z ]{0,40}(sur|par|apres) (la )?(conversion|resolution)|resolution du plan.{0,160}liquidation')
             THEN 'conversion'
         WHEN regexp_matches(left(texte, 300), 'arret(e|ant|er) (un|le) plan de (redressement|sauvegarde|continuation|traitement)') THEN 'plan'
-        WHEN regexp_matches(left(texte, 500), 'ouvre les operations de la liquidation|(prononc|ouvr|ouvert)[a-z]*[a-z''’ ]{0,45}liquidation judiciaire') THEN 'liquidation'
-        WHEN regexp_matches(left(texte, 500), '(prononc|ouvr|ouvert)[a-z]*[a-z''’ ]{0,45}redressement') THEN 'redressement'
+        WHEN regexp_matches(left(texte, 500), 'ouvre les operations de la liquidation|(prononc|ouvr|ouvert)[a-z]*[a-z0-9''’ .,/]{0,60}liquidation judiciaire') THEN 'liquidation'
+        WHEN regexp_matches(left(texte, 500), '(prononc|ouvr|ouvert)[a-z]*[a-z0-9''’ .,/]{0,60}redressement') THEN 'redressement'
         WHEN regexp_matches(left(texte, 500), '(prononc|ouvr|ouvert)[a-z]*[a-z''’ ]{0,45}sauvegarde') THEN 'sauvegarde'
     END                                                        AS etape_texte
 FROM lu

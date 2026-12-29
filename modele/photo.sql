@@ -78,13 +78,14 @@ LEFT JOIN (SELECT siren, count(*) AS ventes_24m FROM ventes WHERE date_parution 
 LEFT JOIN (SELECT siren, count(*) AS radiations_24m FROM radiations WHERE date_parution <= $photo AND date_parution > $photo - INTERVAL 24 MONTH GROUP BY siren) r USING (siren)
 LEFT JOIN (SELECT siren, arg_min(capital, date_parution) AS capital_depart, max(seul_associe::INT) AS seul_associe FROM creations WHERE date_parution <= $photo GROUP BY siren) c USING (siren);
 
--- Les établissements ouverts, ceux fermés dans les deux ans, et s'il y a des salariés quelque part.
+-- Les établissements ouverts, et ceux ouverts ou fermés dans les deux ans.
+-- Il manque exprès « emploie des salariés » : SIRENE réécrit cette information après la chute d'une société. Elle améliorait
+-- la note des années passées et abîmait celle de la dernière. Voir modele/fuites.py.
 CREATE OR REPLACE TEMP TABLE signes_etablissements AS
 SELECT siren,
        count(DISTINCT nic) FILTER (etat = 'A' AND (date_fin IS NULL OR date_fin >= $registre))                    AS etablissements,
        count(DISTINCT nic) FILTER (etat = 'F' AND change_etat AND date_debut > $registre - INTERVAL 24 MONTH)     AS fermetures_24m,
-       count(DISTINCT nic) FILTER (etat = 'A' AND change_etat AND date_debut > $registre - INTERVAL 24 MONTH)     AS ouvertures_24m,
-       max((etat = 'A' AND employeur = 'O' AND (date_fin IS NULL OR date_fin >= $registre))::INT)                 AS employeur
+       count(DISTINCT nic) FILTER (etat = 'A' AND change_etat AND date_debut > $registre - INTERVAL 24 MONTH)     AS ouvertures_24m
 FROM etablissements
 WHERE date_debut <= $registre AND siren IN (SELECT siren FROM vivantes)
 GROUP BY siren;

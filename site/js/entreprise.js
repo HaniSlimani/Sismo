@@ -55,8 +55,8 @@ export function etapeLue(texte) {
   if (/^(jugement |ordonnance )?(de |prononcant (la )?|portant )?(la )?clotur/.test(t.slice(0, 120))) return "cloture";
   if (/conversion.{0,120}en liquidation|liquidation judiciaire[a-z ]{0,40}(sur|par|apres) (la )?(conversion|resolution)|resolution du plan.{0,160}liquidation/.test(long)) return "conversion";
   if (/arret(e|ant|er) (un|le) plan de (redressement|sauvegarde|continuation|traitement)/.test(court)) return "plan";
-  if (/ouvre les operations de la liquidation|(prononc|ouvr|ouvert)[a-z]*[a-z'’ ]{0,45}liquidation judiciaire/.test(long)) return "liquidation";
-  if (/(prononc|ouvr|ouvert)[a-z]*[a-z'’ ]{0,45}redressement/.test(long)) return "redressement";
+  if (/ouvre les operations de la liquidation|(prononc|ouvr|ouvert)[a-z]*[a-z0-9'’ .,/]{0,60}liquidation judiciaire/.test(long)) return "liquidation";
+  if (/(prononc|ouvr|ouvert)[a-z]*[a-z0-9'’ .,/]{0,60}redressement/.test(long)) return "redressement";
   if (/(prononc|ouvr|ouvert)[a-z]*[a-z'’ ]{0,45}sauvegarde/.test(long)) return "sauvegarde";
   return null;
 }
