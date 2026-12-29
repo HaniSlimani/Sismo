@@ -1,31 +1,28 @@
-name: reglages
+name: etat
 on:
   push:
     branches: [atelier]
-    paths: [".github/workflows/reglages.yml"]
-permissions:
-  contents: read
-  actions: read
 env:
   DBT_PROFILES_DIR: ${{ github.workspace }}/entrepot
   SISMO_FICHIERS: ${{ github.workspace }}/donnees/final
   SISMO_BASE: ${{ github.workspace }}/donnees/sismo.duckdb
   PYTHONPATH: ${{ github.workspace }}
-  COLLECTE: 52551579812
-  JUGEMENTS: 52557913265
+  GH_TOKEN: ${{ github.token }}
 jobs:
-  essai:
+  etat:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        nom: ["127", "63", "31"]
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+        with: { ref: main }
       - uses: actions/setup-python@v6
         with: { python-version: "3.13", cache: pip }
       - run: pip install -q -r requirements.txt
-      - uses: actions/download-artifact@v4
-        with: { path: donnees/photos, name: photos, run-id: "52564484901", github-token: "${{ github.token }}" }
-      - run: python -u atelier/reglages.py ${{ matrix.nom }}
+      - run: gh release download donnees -p "*.parquet" -D donnees/final
+      - run: cd entrepot && dbt build
+      - run: python -u -m modele.photographier $(for a in $(seq 2016 2022); do echo "$a-12-31"; done) 2025-05-31
+      - run: |
+          python -u -c "
+          import json
+          from modele.evaluer import face_a_l_etat
+          print('ETAT', json.dumps(face_a_l_etat()))"
