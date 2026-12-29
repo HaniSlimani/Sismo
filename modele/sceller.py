@@ -49,14 +49,13 @@ def lire_classement(texte):
 
 def sceller(siren, score, annee, phrase, dossier=DOSSIER):
     texte = ecrire_classement(siren, score)
-    ordonnes = np.sort(np.asarray(score))[::-1]
     fiche = {
         "annee": annee,
         "scelle_le": datetime.now(UTC).isoformat(timespec="seconds"),
         "empreinte": hashlib.sha256(texte).hexdigest(),
-        "societes": int(len(ordonnes)),
-        "attendu": round(float(ordonnes.sum())),
-        "attendu_dix": round(float(ordonnes[: round(len(ordonnes) * 0.1)].sum() / ordonnes.sum()), 4),
+        "societes": len(score),
+        "attendu": round(float(np.sum(score))),
+        "code": os.environ.get("GITHUB_SHA", ""),  # la version du programme qui a fait le classement
     }
     dossier.mkdir(exist_ok=True)
     (dossier / f"classement_{annee}.chiffre").write_bytes(serrure(phrase, annee).encrypt(gzip.compress(texte, mtime=0)))

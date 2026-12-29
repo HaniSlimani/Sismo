@@ -3,44 +3,46 @@
 import { $, couleur, crayon, creer, dateLongue, lire, nombre, pourcent, suivreLargeur } from "./outils.js";
 
 export async function dessinerScelle() {
-  const d = await lire("donnees/scelle.json");
+  const [d, modele] = await Promise.all([lire("donnees/scelle.json"), lire("donnees/modele.json")]);
+  // la barre à atteindre : la note de l'année d'avant
+  const noteDe = (annee) => modele.annees.find((a) => a.annee === annee)?.dix;
   const zone = $("#corps-scelle");
   const relevee = d.releves?.at(-1);
   if (!d.empreinte) $("#titre-scelle").textContent = "La prévision 2027 sera scellée avant le premier jugement de l'année.";
   zone.replaceChildren(
-    ...(d.empreinte ? scelle(d) : [creer("p", {}, "Le modèle classera toutes les sociétés de la plus fragile à la plus solide. Le classement sera chiffré et son empreinte publiée ici. Puis, chaque matin de 2027, Sismo comptera combien de sociétés jugées étaient bien classées fragiles.")]),
-    ...(relevee ? tenir(d, relevee) : []),
-    ...(d.repetition ? repetition(d.repetition) : []),
+    ...(d.empreinte ? scelle(d, noteDe(d.annee - 1)) : [creer("p", {}, "Le modèle classera toutes les sociétés de la plus fragile à la plus solide. Le classement sera chiffré et son empreinte publiée ici. Puis, chaque matin de 2027, Sismo comptera combien de sociétés jugées étaient bien classées fragiles.")]),
+    ...(relevee ? tenir(d, relevee, noteDe(d.annee - 1)) : []),
+    ...(d.repetition ? repetition(d.repetition, noteDe(d.repetition.annee - 1)) : []),
   );
 }
 
-function scelle(d) {
+function scelle(d, note) {
   return [
     creer("p", {}, `Le ${dateLongue(d.scelle_le)}, le modèle a classé ${nombre(d.societes)} sociétés de la plus fragile à la plus solide. Le classement est chiffré, et voici son empreinte : si une seule ligne changeait, elle ne correspondrait plus.`),
     creer("p", { class: "empreinte" }, d.empreinte),
-    creer("p", {}, `Il attend ${nombre(d.attendu)} chutes de sociétés en 2027, dont ${pourcent(d.attendu_dix, 0)} parmi les 10 % classées les plus fragiles. Chaque matin, Sismo lit les nouveaux jugements, ouvre le classement et compte. Seuls les totaux sont publiés : aucune société n'est désignée comme fragile.`),
+    creer("p", {}, `Il attend ${nombre(Math.round(d.attendu / 100) * 100)} chutes de sociétés en 2027.${note ? ` En ${d.annee - 1}, il avait mis ${pourcent(note, 0)} des chutes dans ses 10 % les plus fragiles : c'est la note à tenir.` : ""} Chaque matin, Sismo lit les nouveaux jugements, ouvre le classement et compte. Seuls les totaux sont publiés : aucune société n'est désignée comme fragile.`),
     ...(d.releves?.length ? [] : [creer("p", { class: "verdict" }, "Le premier relevé tombera avec les premiers jugements de janvier 2027.")]),
   ];
 }
 
-function tenir(d, r) {
+function tenir(d, r, note) {
   const dix = r.trouvees / Math.max(1, r.chutes);
   return [
     creer("p", { class: "verdict" }, `Au ${dateLongue(r.jour)} : ${nombre(r.chutes)} chutes jugées en 2027, dont ${nombre(r.trouvees)} (${pourcent(dix, 0)}) étaient dans les 10 % les plus fragiles.`),
-    courbe(d.releves, d.attendu_dix),
+    courbe(d.releves, note),
   ];
 }
 
-function repetition(r) {
+function repetition(r, note) {
   return [
     creer("h3", {}, "La répétition générale, sur 2026"),
     creer("p", {}, `La même chose, rejouée sur l'année passée avec un modèle qui s'arrête au 31 décembre 2025 : sur ${nombre(r.releves.at(-1).chutes)} chutes, ${pourcent(r.releves.at(-1).trouvees / r.releves.at(-1).chutes, 0)} étaient dans les 10 % les plus fragiles. La part reste stable toute l'année, elle baisse un peu quand la photo vieillit.`),
-    courbe(r.releves, r.attendu_dix),
+    courbe(r.releves, note),
   ];
 }
 
 /** La part des chutes qui étaient dans les 10 %, jour après jour. */
-function courbe(releves, attendu) {
+function courbe(releves, note) {
   const canevas = creer("canvas", { role: "img", "aria-label": "Part des chutes trouvées parmi les 10 % les plus fragiles, au fil de l'année" });
   const figure = creer("figure", {}, canevas);
   const h = 240;
@@ -58,11 +60,13 @@ function courbe(releves, attendu) {
     }
     c.textAlign = "left"; c.textBaseline = "alphabetic";
     ["janvier", "avril", "juillet", "octobre"].forEach((m, i) => c.fillText(m, x(`${an}-${String(i * 3 + 1).padStart(2, "0")}-01`), h - 8));
-    c.setLineDash([4, 4]); c.strokeStyle = couleur("encre-2");
-    c.beginPath(); c.moveTo(g, y(attendu)); c.lineTo(d, y(attendu)); c.stroke(); c.setLineDash([]);
     const points = releves.filter((r) => r.chutes >= 100);
-    const dessus = points.length > 0 && points[0].trouvees / points[0].chutes >= attendu;
-    c.fillText(`attendu : ${pourcent(attendu, 0)}`, g + 6, y(attendu) + (dessus ? 18 : -8));
+    if (note) {
+      const dessus = points.length > 0 && points[0].trouvees / points[0].chutes >= note;
+      c.setLineDash([4, 4]); c.strokeStyle = couleur("encre-2");
+      c.beginPath(); c.moveTo(g, y(note)); c.lineTo(d, y(note)); c.stroke(); c.setLineDash([]);
+      c.fillText(`note de ${an - 1} : ${pourcent(note, 0)}`, g + 6, y(note) + (dessus ? 18 : -8));
+    }
     c.strokeStyle = couleur("plume"); c.lineWidth = 2; c.lineJoin = "round"; c.beginPath();
     points.forEach((r, i) => { const [px, py] = [x(r.jour), y(r.trouvees / r.chutes)]; if (i) c.lineTo(px, py); else c.moveTo(px, py); });
     c.stroke();

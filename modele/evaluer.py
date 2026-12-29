@@ -110,12 +110,10 @@ def regles_simples(juge):
 
 def repetition(juge, score, annee, base=BASE):
     """La répétition générale : le relevé quotidien, rejoué sur une année déjà finie."""
-    ordonnes = np.sort(score)[::-1]
     rangs = pd.Series(np.argsort(np.argsort(-score, kind="stable"), kind="stable") + 1, index=juge.siren)
     with duckdb.connect(str(base), read_only=True) as con:
         releves = compter(rangs, chutes_de(con, annee), pas=5)
-    return {"annee": annee, "societes": len(juge), "attendu": round(float(ordonnes.sum())),
-            "attendu_dix": round(float(ordonnes[: round(len(ordonnes) * 0.1)].sum() / ordonnes.sum()), 4), "releves": releves}
+    return {"annee": annee, "societes": len(juge), "attendu": round(float(score.sum())), "releves": releves}
 
 
 def face_a_l_etat(dossier=PHOTOS, base=BASE, photo="2025-05-31"):
