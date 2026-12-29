@@ -1,0 +1,29 @@
+name: atelier
+on:
+  push:
+    branches: [atelier]
+    paths: ["atelier/**", ".github/workflows/atelier.yml"]
+permissions:
+  contents: write
+jobs:
+  sonde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -q duckdb requests pyarrow
+      - run: nproc; free -g; df -h /
+      - run: python -u atelier/sonde.py 2>&1 | tee /tmp/journal.txt
+      - name: garder le journal
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin journaux || true
+          git checkout journaux 2>/dev/null || git checkout --orphan journaux
+          git rm -rfq . || true
+          cp /tmp/journal.txt journal.txt
+          git add journal.txt && git commit -qm "journal" && git push -f origin HEAD:journaux
