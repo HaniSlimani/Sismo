@@ -1,0 +1,10 @@
+16:10:18 site, 2026-12-29
+16:10:18 battements.json : 23 ko
+16:10:18 france.json : 27 ko
+16:10:20 signes.json : 2 ko
+16:10:21 comparables.json : 8 ko
+16:10:21 dim_date.csv : 268 ko
+16:10:21 dim_secteur.csv : 1 ko
+16:10:21 dim_departement.csv : 3 ko
+16:10:21 fait_chutes.csv : 11769 ko
+16:10:21 fait_societes.csv : 357 ko

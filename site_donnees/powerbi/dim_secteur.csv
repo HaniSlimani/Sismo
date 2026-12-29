@@ -1,0 +1,13 @@
+code_secteur,secteur,secteur_court
+AZ,"Agriculture, sylviculture et pêche",Agriculture
+BE,Industrie,Industrie
+FZ,Construction,Construction
+G,"Commerce, réparation automobile",Commerce
+H,Transports et entreposage,Transports
+I,Hébergement et restauration,Hôtels et restaurants
+JZ,Information et communication,Numérique et médias
+KZ,Activités financières et d'assurance,Finance et holdings
+LZ,Activités immobilières,Immobilier
+MN,Conseils et services aux entreprises,Conseil et services
+PS,"Enseignement, santé, action sociale et services aux ménages","Santé, école, ménages"
+XX,Autre ou inconnu,Autre ou inconnu
