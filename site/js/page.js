@@ -27,5 +27,11 @@ async function ouvrirPage() {
 brancherRecherche();
 brancherListe();
 document.fonts.load("12px B612").finally(() => {
-  for (const partie of [ouvrirPage, dessinerFrance, dessinerSignes, dessinerPrevision, dessinerScelle]) partie().catch((e) => console.error(partie.name, e));
+  ouvrirPage().catch((e) => console.error(e));
+  // une section n'apparaît que si ses chiffres sont arrivés
+  for (const [id, dessiner] of Object.entries({ france: dessinerFrance, signes: dessinerSignes, prevision: dessinerPrevision, scelle: dessinerScelle })) {
+    const section = document.getElementById(id);
+    section.hidden = false;
+    dessiner().catch((e) => { section.hidden = true; $(`nav a[href="#${id}"]`).hidden = true; console.error(id, e); });
+  }
 });

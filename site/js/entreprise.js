@@ -134,9 +134,11 @@ export function dessinerVie(canevas, evenements, debut, fin, largeur, viser) {
     c.lineJoin = "round";
     c.beginPath();
     for (let px = de; px <= a; px += 0.5) {
-      let y = Math.sin(px * 0.9) * 0.012 + Math.sin(px * 0.37) * 0.01;
-      for (const p of places) if (px >= p.px && px < p.px + 60) y += secousse(px - p.px, p.e.force);
-      c.lineTo(px, milieu - Math.max(-1.05, Math.min(1.05, y)) * ampleur);
+      let [vie, crise] = [Math.sin(px * 0.9) * 0.012 + Math.sin(px * 0.37) * 0.01, 0];
+      for (const p of places) if (px >= p.px && px < p.px + 60) { if (p.e.grave) crise += secousse(px - p.px, p.e.force); else vie += secousse(px - p.px, p.e.force); }
+      // dix annonces ordinaires le même mois ne doivent jamais secouer plus fort qu'un jugement
+      const y = 0.62 * Math.tanh(vie / 0.62) + 1.05 * Math.tanh(crise / 0.95);
+      c.lineTo(px, milieu - y * ampleur);
     }
     c.stroke();
   }
