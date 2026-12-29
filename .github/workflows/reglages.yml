@@ -1,66 +1,19 @@
-name: essai janvier
+name: essai export
 on:
   push:
     branches: [atelier]
-env:
-  DBT_PROFILES_DIR: ${{ github.workspace }}/entrepot
-  SISMO_FICHIERS: ${{ github.workspace }}/donnees/final
-  SISMO_BASE: ${{ github.workspace }}/donnees/sismo.duckdb
-  PYTHONPATH: ${{ github.workspace }}
-  GH_TOKEN: ${{ github.token }}
 jobs:
-  janvier:
+  essai:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        jour: ["2027-01-06"]
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-        with: { ref: main }
-      - uses: actions/setup-python@v6
-        with: { python-version: "3.13", cache: pip }
-      - run: pip install -q -r requirements.txt && sudo apt-get install -y -q faketime > /dev/null
-      - name: reprendre les fichiers publiés
+      - name: une seule demande pour toutes les annonces
         run: |
-          mkdir -p donnees/final
-          for f in procedures societes periodes; do gh release download donnees -p "$f.parquet" -D donnees/final; done
-          git fetch -q --depth 1 origin gh-pages && git archive FETCH_HEAD donnees | tar -x -C site
-      - name: lire les journaux, comme si on était en janvier
-        run: faketime "${{ matrix.jour }} 05:40:00" python -u -m collecte.quotidien
-      - name: inventer quelques jugements de janvier
-        if: matrix.jour == '2027-01-06'
-        run: |
-          python - <<'P'
-          import duckdb, os
-          f = "donnees/final/procedures.parquet"
-          c = duckdb.connect()
-          c.execute(f"""COPY (SELECT * FROM '{f}' UNION ALL BY NAME
-              (SELECT * REPLACE ('ESSAI' || id AS id, DATE '2027-01-05' AS date_jugement, DATE '2027-01-06' AS date_parution, '20270004' AS parution)
-              FROM '{f}' WHERE date_parution BETWEEN DATE '2026-12-10' AND DATE '2026-12-28' AND famille = 'Jugement d''ouverture' AND siren IS NULL LIMIT 50)) TO 'n.parquet' (FORMAT parquet)""")
-          os.replace("n.parquet", f)
-          vivantes = c.execute("SELECT siren FROM 'donnees/final/societes.parquet' s WHERE etat = 'A' AND siren NOT IN (SELECT siren FROM 'donnees/final/procedures.parquet' WHERE siren IS NOT NULL) ORDER BY hash(siren) LIMIT 60").fetchall()
-          c.execute(f"CREATE TABLE p AS SELECT * FROM '{f}'")
-          c.executemany("INSERT INTO p BY NAME SELECT 'ESSAI' || ? AS id, ?::INT AS siren, 'pm' AS personne, '75' AS departement, 'annonce' AS type_avis, '20270004' AS parution, 'Jugement d''ouverture' AS famille, 'Jugement d''ouverture de liquidation judiciaire' AS nature, DATE '2027-01-06' AS date_parution, false AS date_inversee, DATE '2027-01-05' AS date_jugement", [(s, s) for (s,) in vivantes])
-          c.execute(f"COPY (SELECT * FROM p) TO 'n.parquet' (FORMAT parquet)"); os.replace("n.parquet", f)
-          P
-      - name: refaire les totaux
-        run: cd entrepot && faketime "${{ matrix.jour }} 05:42:00" dbt build --select resource_type:seed +fait_mois +fait_stock +defaillances +dim_date +dim_secteur +dim_departement
-      - run: faketime "${{ matrix.jour }} 05:43:00" python -u -m publier.site quotidien && faketime "${{ matrix.jour }} 05:43:00" python -u -m publier.powerbi
-      - name: ouvrir une fausse prévision et compter
-        env: { SISMO_CLE: "une phrase de test, pas la vraie" }
-        run: |
-          rm -rf scelle
-          python - <<'P'
-          import duckdb, numpy as np
-          from modele.sceller import sceller
-          s = duckdb.sql("SELECT siren FROM 'donnees/final/societes.parquet' WHERE etat = 'A' ORDER BY siren").fetchnumpy()["siren"]
-          sceller(np.asarray(s), np.random.default_rng(1).random(len(s)) * 0.03, 2027, "une phrase de test, pas la vraie")
-          P
-          faketime "${{ matrix.jour }} 05:44:00" python -u -m modele.relever 2027
-          python - <<'P'
-          import json
-          d = json.load(open("site/donnees/scelle.json")); f = json.load(open("site/donnees/france.json")); b = json.load(open("site/donnees/battements.json"))
-          print("ESSAI", {k: v for k, v in d.items() if k != "repetition"}, "repetition" in d, f["fin"], f["total"], b["fin"], len(b["jours"]), b["jours"][-8:])
-          P
+          base="https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/exports/json"
+          for s in 428268023 500569405 652014051; do
+            curl -s -G -D entetes.txt -o r.json -w "ESSAI $s %{http_code} %{time_total}s %{size_download} octets\n" -H "Origin: https://hanislimani.github.io" "$base" \
+              --data-urlencode "where=registre=\"$s\"" --data-urlencode "select=id,dateparution,parution,familleavis,typeavis,jugement,modificationsgenerales,depot,acte,url_complete" --data-urlencode "limit=-1"
+            grep -i "access-control\|content-encoding\|x-ratelimit" entetes.txt | sed "s/^/ESSAI /"
+            python3 -c "import json; d=json.load(open('r.json')); print('ESSAI', len(d), list(d[0])[:12] if d else None, sorted({a['familleavis'] for a in d}))"
+          done
+          curl -s -G "https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records" --data-urlencode 'select=registre,count(*) as n' --data-urlencode 'where=dateparution>=date"2020-01-01"' --data-urlencode 'group_by=registre' --data-urlencode 'order_by=n desc' --data-urlencode 'limit=12' | python3 -c "import json, sys; print('ESSAI', json.load(sys.stdin))"
