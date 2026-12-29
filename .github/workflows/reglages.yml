@@ -1,19 +1,36 @@
-name: essai export
+name: essai direct
 on:
   push:
     branches: [atelier]
 jobs:
   essai:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - name: une seule demande pour toutes les annonces
+      - uses: actions/checkout@v5
+        with: { ref: main }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13", cache: pip }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: pip install -q -r requirements.txt
+      - name: le site, avec les vraies réponses
         run: |
-          base="https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/exports/json"
-          for s in 428268023 500569405 652014051; do
-            curl -s -G -D entetes.txt -o r.json -w "ESSAI $s %{http_code} %{time_total}s %{size_download} octets\n" -H "Origin: https://hanislimani.github.io" "$base" \
-              --data-urlencode "where=registre=\"$s\"" --data-urlencode "select=id,dateparution,parution,familleavis,typeavis,jugement,modificationsgenerales,depot,acte,url_complete" --data-urlencode "limit=-1"
-            grep -i "access-control\|content-encoding\|x-ratelimit" entetes.txt | sed "s/^/ESSAI /"
-            python3 -c "import json; d=json.load(open('r.json')); print('ESSAI', len(d), list(d[0])[:12] if d else None, sorted({a['familleavis'] for a in d}))"
-          done
-          curl -s -G "https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records" --data-urlencode 'select=registre,count(*) as n' --data-urlencode 'where=dateparution>=date"2020-01-01"' --data-urlencode 'group_by=registre' --data-urlencode 'order_by=n desc' --data-urlencode 'limit=12' | python3 -c "import json, sys; print('ESSAI', json.load(sys.stdin))"
+          cat > /tmp/essai.mjs <<'J'
+          import { annonces, chercher, direSuite, signes } from "/home/runner/work/Sismo/Sismo/site/js/entreprise.js";
+          for (const siren of ["428268023", "345086177", "389389545", "500569405", "652014051", "954509741"]) {
+            const [[s], l] = await Promise.all([chercher(siren, 1), annonces(siren)]);
+            const x = signes(l, s);
+            console.log("SITE", siren, s?.nom_complet, "| lues", l.length, "|", x.procedure?.texte ?? "aucune procédure", "|", direSuite(x), "| comptes", x.dernier?.cloture);
+          }
+          J
+          node /tmp/essai.mjs
+      - name: le connecteur, avec les vraies réponses
+        run: |
+          python - <<'P'
+          from connecteur.serveur import chercher_societe, histoire_legale, risque_du_groupe
+          print("CONNECTEUR", chercher_societe("habitat france")[:1])
+          for siren in ("428268023", "389389545"):
+              h = histoire_legale(siren); print("CONNECTEUR", siren, len(h), [a for a in h if a["sorte"].startswith("Proc")][:4])
+          print("CONNECTEUR", risque_du_groupe("56.10A", 4, "caches"))
+          P
