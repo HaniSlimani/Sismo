@@ -5,7 +5,9 @@ WITH dates AS (
     SELECT * REPLACE (
         -- un jugement daté d'après sa parution : si l'écart est petit, c'est la parution qui est fausse, sinon c'est le jugement
         CASE WHEN date_jugement BETWEEN date_parution AND date_parution + INTERVAL 60 DAY THEN date_jugement ELSE date_parution END AS date_parution,
-        CASE WHEN date_jugement BETWEEN DATE '1985-01-01' AND date_parution + INTERVAL 60 DAY THEN date_jugement ELSE date_parution END AS date_jugement
+        CASE WHEN date_jugement BETWEEN DATE '1985-01-01' AND date_parution + INTERVAL 60 DAY THEN date_jugement ELSE date_parution END AS date_jugement,
+        {{ reparer('famille') }} AS famille,
+        {{ reparer('nature') }}  AS nature
     )
     FROM {{ source('brut', 'procedures') }}
     WHERE date_parution IS NOT NULL
