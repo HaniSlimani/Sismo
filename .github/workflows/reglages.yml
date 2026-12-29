@@ -1,28 +1,36 @@
-name: etat
+name: essai direct
 on:
   push:
     branches: [atelier]
-env:
-  DBT_PROFILES_DIR: ${{ github.workspace }}/entrepot
-  SISMO_FICHIERS: ${{ github.workspace }}/donnees/final
-  SISMO_BASE: ${{ github.workspace }}/donnees/sismo.duckdb
-  PYTHONPATH: ${{ github.workspace }}
-  GH_TOKEN: ${{ github.token }}
 jobs:
-  etat:
+  essai:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
         with: { ref: main }
       - uses: actions/setup-python@v6
         with: { python-version: "3.13", cache: pip }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
       - run: pip install -q -r requirements.txt
-      - run: gh release download donnees -p "*.parquet" -D donnees/final
-      - run: cd entrepot && dbt build
-      - run: python -u -m modele.photographier $(for a in $(seq 2016 2022); do echo "$a-12-31"; done) 2025-05-31
-      - run: |
-          python -u -c "
-          import json
-          from modele.evaluer import face_a_l_etat
-          print('ETAT', json.dumps(face_a_l_etat()))"
+      - name: le site, avec les vraies réponses
+        run: |
+          cat > /tmp/essai.mjs <<'J'
+          import { annonces, chercher, direSuite, signes } from "/home/runner/work/Sismo/Sismo/site/js/entreprise.js";
+          for (const siren of ["428268023", "345086177", "389389545", "500569405"]) {
+            const [[s], l] = await Promise.all([chercher(siren, 1), annonces(siren)]);
+            const x = signes(l, s);
+            console.log("SITE", siren, s?.nom_complet, "| total", l.total, "lues", l.length, "|", x.procedure?.texte ?? "aucune procédure", "|", direSuite(x), "| comptes", x.dernier?.cloture);
+          }
+          J
+          node /tmp/essai.mjs
+      - name: le connecteur, avec les vraies réponses
+        run: |
+          python - <<'P'
+          from connecteur.serveur import chercher_societe, histoire_legale, risque_du_groupe
+          print("CONNECTEUR", chercher_societe("habitat france")[:1])
+          for siren in ("428268023", "389389545"):
+              h = histoire_legale(siren); print("CONNECTEUR", siren, len(h), [a for a in h if a["sorte"].startswith("Proc")][:4])
+          print("CONNECTEUR", risque_du_groupe("56.10A", 4, "caches"))
+          P
