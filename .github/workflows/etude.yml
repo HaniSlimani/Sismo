@@ -4,8 +4,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency:
-  group: site
 env:
   DBT_PROFILES_DIR: ${{ github.workspace }}/entrepot
   SISMO_FICHIERS: ${{ github.workspace }}/donnees/final
@@ -26,7 +24,11 @@ jobs:
       - name: prendre les photos
         run: python -u -m modele.photographier $(for a in $(seq 2016 2025); do echo "$a-12-31"; done) 2025-05-31
       - run: python -u -m modele.evaluer
-      - run: python -u -m publier.site && python -u -m publier.powerbi
       - uses: actions/upload-artifact@v4
         with: { name: resultats, path: resultats, retention-days: 90 }
-      - run: bash publier/deposer.sh "Étude refaite"
+      - name: mettre le site à jour
+        run: |
+          git fetch -q --depth 1 origin gh-pages && git archive FETCH_HEAD donnees | tar -x -C site
+          python -u -m publier.site
+          python -u -m publier.powerbi
+          bash publier/deposer.sh "Étude refaite"
