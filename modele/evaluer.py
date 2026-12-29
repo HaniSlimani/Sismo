@@ -5,7 +5,9 @@ Note le modèle comme il servira : appris sur le passé, jugé sur une année qu
 
 Sorties : resultats/modele.json et resultats/repetition.json (lus par le site), resultats/etude.json (le détail).
 
-Les réglages ont été choisis sur les années 2024 et 2025. L'année 2026 n'a servi qu'à la note finale.
+Les réglages ont été choisis sur les années 2024 et 2025. L'année 2026 a été regardée pendant les premiers essais, sur un
+dixième des sociétés, mais elle n'a pas servi à choisir les réglages. La seule note incontestable sera celle de 2027 :
+la prévision est scellée avant que l'année commence.
 """
 
 import json
@@ -121,7 +123,7 @@ def face_a_l_etat(dossier=PHOTOS, base=BASE, photo="2025-05-31"):
     Signaux faibles suit les entreprises de plus de 10 salariés sur 18 mois. On se met dans les mêmes conditions :
     photo du 31 mai 2025, sociétés de 10 salariés et plus, chutes jugées jusqu'au 30 novembre 2026.
     """
-    appris = charger([f"{a}-12-31" for a in range(PREMIERE_PHOTO, 2024)], "tombe_18m", part_saines=PART_SAINES, dossier=dossier)
+    appris = charger([f"{a}-12-31" for a in range(PREMIERE_PHOTO, 2024)], "tombe_18m", part_saines=PART_SAINES, dossier=dossier, oubli=OUBLI)
     modele = apprendre(appris, "tombe_18m", tours=TOURS)
     del appris
     juge = charger([photo], "tombe_18m", dossier=dossier)
@@ -137,7 +139,7 @@ def tout(derniere=2026, dossier=PHOTOS, sortie=RESULTATS, tours=TOURS, complet=T
     sortie.mkdir(exist_ok=True)
     annees, etude = [], {"fait_le": str(date.today()), "tours": tours}
     for annee in range(derniere - 3, derniere + 1):
-        appris = charger(photos_avant(annee, premiere), part_saines=part, dossier=dossier)
+        appris = charger(photos_avant(annee, premiere), part_saines=part, dossier=dossier, oubli=OUBLI)
         modele = apprendre(appris, tours=tours)
         juge = charger([f"{annee - 1}-12-31"], dossier=dossier)
         score = prevoir(modele, juge)
@@ -163,7 +165,7 @@ def tout(derniere=2026, dossier=PHOTOS, sortie=RESULTATS, tours=TOURS, complet=T
 
     bilan = {
         "fait_le": str(date.today()), "annee": derniere, "appris": [premiere, derniere - 2], "societes": int(len(juge)), "chutes": int(vrai.sum()),
-        "attendu": round(float(score.sum())), "gain": gain(vrai, score), "calibration": calibration(vrai, score), "annees": annees, "rivaux": rivaux,
+        "attendu": round(float(score.sum())), "gain": gain(vrai, score), "calibration": calibration(vrai, score), "annees": annees[1:], "rivaux": rivaux,
     }
     (sortie / "modele.json").write_text(json.dumps(bilan, ensure_ascii=False, indent=1), encoding="utf-8")
     (sortie / "repetition.json").write_text(json.dumps(repetition(juge, score, derniere, base), ensure_ascii=False), encoding="utf-8")

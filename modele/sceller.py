@@ -79,7 +79,7 @@ def ouvrir(annee, phrase, dossier=DOSSIER):
 
 if __name__ == "__main__":
     from modele.apprendre import apprendre, charger, prevoir
-    from modele.evaluer import PART_SAINES, TOURS, photos_avant
+    from modele.evaluer import OUBLI, PART_SAINES, TOURS, photos_avant
     from modele.photographier import PHOTOS, enregistrer, ouvrir_base
 
     annee = int(sys.argv[1])
@@ -91,6 +91,7 @@ if __name__ == "__main__":
         if not (PHOTOS / f"photo_{jour}.parquet").exists():
             with ouvrir_base() as con:
                 enregistrer(con, date.fromisoformat(jour))
-    modele = apprendre(charger(photos_avant(annee), part_saines=PART_SAINES), tours=TOURS)
+
+    modele = apprendre(charger(photos_avant(annee), part_saines=PART_SAINES, oubli=OUBLI), tours=TOURS)
     vivantes = charger([photo])
     sceller(vivantes.siren, prevoir(modele, vivantes), annee, phrase)

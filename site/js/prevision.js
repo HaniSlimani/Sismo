@@ -76,17 +76,16 @@ function juger(m) {
   const ligne = (balise, ...cases) => creer("tr", {}, ...cases.map((t, i) => creer(balise, { class: i ? "n" : null }, t)));
   const tableau = (tete, lignes) => creer("div", { class: "defile" }, creer("table", {}, creer("thead", {}, ligne("th", ...tete)), creer("tbody", {}, ...lignes.map((l) => ligne("td", ...l)))));
   const annees = tableau(
-    ["Année prévue", "Chutes", "Bien classées", "Trouvées dans les 10 % les plus à risque", "Taux dans les 10 000 premières"],
-    m.annees.map((a) => [String(a.annee), nombre(a.chutes), decimal(a.auc, 3), pourcent(a.dix, 0), pourcent(a.premieres, 0)]));
+    ["Année prévue", "Chutes attendues", "Chutes réelles", "Trouvées dans les 10 % les plus à risque", "Tombées parmi les 10 000 premières", "Bien classées"],
+    m.annees.map((a) => [String(a.annee), nombre(Math.round(a.attendu / 100) * 100), nombre(a.chutes), pourcent(a.dix, 0), pourcent(a.premieres, 0), decimal(a.auc, 3)]));
   const comparaison = tableau(
-    ["Façon de classer les sociétés", "Bien classées", "Trouvées dans les 10 %"],
-    m.rivaux.map((r) => [r.nom, decimal(r.auc, 3), pourcent(r.dix, 0)]));
+    ["Façon de classer les sociétés", "Trouvées dans les 10 %", "Bien classées"],
+    m.rivaux.map((r) => [r.nom, pourcent(r.dix, 0), decimal(r.auc, 3)]));
   $("#juges").replaceChildren(
     creer("h3", {}, "Il tient d'une année sur l'autre"),
     creer("p", {}, "Pour chaque année, le modèle réapprend seulement avec ce qui était connu avant. « Bien classées » se lit ainsi : si on tire au hasard une société qui va tomber et une qui va tenir, c'est la chance que le modèle mette la bonne devant. 0,5 serait le hasard, 1 la perfection."),
     annees,
     creer("h3", {}, "Il fait mieux que les règles simples"),
     comparaison,
-    ...(m.etat ? [creer("h3", {}, "Et face à l'outil de l'État ?"), ...m.etat.map((t) => creer("p", {}, t))] : []),
   );
 }
