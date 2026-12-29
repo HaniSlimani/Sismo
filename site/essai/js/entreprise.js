@@ -217,11 +217,13 @@ export async function montrer(entreprise) {
   const nom = creer("h2", { tabindex: -1 }, entreprise.nom_complet);
   zone.replaceChildren(creer("article", { class: "fiche" }, nom, creer("p", { class: "etat" }, "Lecture des annonces légales…")));
   nom.focus({ preventScroll: true });
+  if (scene) scene.monde.tenir = true;
   zone.scrollIntoView({ block: "start" });
   history.replaceState(null, "", `#${entreprise.siren}`); // l'adresse de la page mène droit à cette société
 
   let liste;
   try { liste = await annonces(entreprise.siren); } catch {
+    if (scene) scene.monde.tenir = false;
     zone.firstChild.lastChild.textContent = "Le BODACC ne répond pas pour le moment. Réessayez dans une minute.";
     return;
   }

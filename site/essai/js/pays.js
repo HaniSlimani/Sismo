@@ -133,10 +133,10 @@ export class Pays {
     this.nomsVus = part > 0;
     const haut = $("#noms").getBoundingClientRect().top;
     // un nom ne passe jamais sur le titre ni sur la phrase dessous
-    const textes = [$("#titre"), $(".chapeau")].map((e) => e.getBoundingClientRect());
+    const textes = [$("#titre"), $(".chapeau"), $("#repere")].map((e) => e.getBoundingClientRect());
     for (const x of this.noms) {
       const [X, ecranY] = monde.projeter(x.u, x.v, x.bas ? 0 : this.hauteurEn(x.u, x.v) * 0.94), Y = ecranY - haut, large = x.nom.length * 7.5;
-      const libre = part > 0 && (x.bas ? !monde.etroit && monde.ecran > 760 : x.rang < garde) && X > 8 && X < monde.l - 30 && !textes.some((b) => X - large / 2 < b.right && ecranY - 28 < b.bottom && ecranY > b.top) && !pose.some(([a, b, c]) => Math.abs(a - X) < (c + large) / 2 + 6 && Math.abs(b - Y) < 17);
+      const libre = part > 0 && (x.bas ? !monde.etroit && monde.ecran > 760 : x.rang < garde) && X > 8 && X < monde.l - 30 && !textes.some((b) => X - large / 2 < b.right && ecranY - 28 < b.bottom && ecranY + (x.bas ? 24 : 0) > b.top) && !pose.some(([a, b, c]) => Math.abs(a - X) < (c + large) / 2 + 6 && Math.abs(b - Y) < 17);
       x.e.style.opacity = libre ? part : 0;
       x.e.style.transform = `translate(${X.toFixed(1)}px, ${Y.toFixed(1)}px) translate(-50%, ${x.bas ? "-15%" : "-105%"})`;
       if (libre) pose.push([X, Y, large]);

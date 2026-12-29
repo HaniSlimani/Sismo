@@ -72,7 +72,10 @@ export class Monde {
     // la scène la plus visible prend la nappe
     let mieux = null;
     for (const p of this.poses) { p.vu = this.cadrer(p); if (p.vu.part > (mieux?.vu.part ?? 0.04) + (mieux === this.pose && mieux ? 0.12 : 0)) mieux = p; }
+    // pendant qu'on lit les annonces d'une société, la scène reste devant les yeux, puis se transforme sur place
+    if (!mieux && this.tenir && this.pose && this.garde) { mieux = this.pose; mieux.vu = { part: 0.2, decalage: this.garde }; }
     if (mieux && mieux !== this.pose) {
+      this.tenir = false;
       // la scène qu'on quitte se transforme là où on l'a vue pour la dernière fois, même si la page a déjà défilé
       this.depart = this.garde ?? mieux.vu.decalage;
       this.quittee = this.pose; this.pose = mieux; this.k = this.quittee ? 0 : 1; this.echange = !this.quittee;
