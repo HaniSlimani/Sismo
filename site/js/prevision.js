@@ -2,9 +2,6 @@
 
 import { $, couleur, crayon, creer, decimal, lire, nombre, pourcent, suivreLargeur } from "./outils.js";
 
-/** Le curseur va de 0,1 % à 100 %, plus finement au début : c'est là que tout se joue. */
-const versPart = (v) => (v >= 100 ? 1 : 0.001 * 1000 ** (v / 100));
-
 function lireCourbe(points, part) {
   const i = points.findIndex(([p]) => p >= part);
   if (i <= 0) return points[0][1];
@@ -17,17 +14,20 @@ const direPart = (p) => (p < 0.01 ? pourcent(p, 1) : p < 0.1 ? pourcent(p, 1).re
 export async function dessinerPrevision() {
   const m = await lire("donnees/modele.json");
   const dix = lireCourbe(m.gain, 0.1);
-  $("#titre-prevision").textContent = `En surveillant 10 % des sociétés, on voit venir ${Math.round(dix * 100)} % des chutes.`;
+  $("#titre-prevision").textContent = `En surveillant 10 % des sociétés, on voit venir ${pourcent(dix)} des chutes.`;
   $("#phrase-prevision").textContent = `Le modèle a appris sur les photos de fin d'année de ${m.appris[0]} à ${m.appris[1]}. Puis il a classé les ${nombre(m.societes)} sociétés vivantes au 31 décembre ${m.annee - 1}, sans rien savoir de ${m.annee}. Voici ce qui s'est vraiment passé.`;
 
+  // le curseur saute d'un point mesuré au suivant, de 0,1 % à 100 % : rien n'est estimé entre deux
+  const mesures = m.gain.slice(1);
   const curseur = $("#part");
+  curseur.max = mesures.length - 1;
+  curseur.value = mesures.findIndex(([p]) => p === 0.1);
   const canevas = $("#gain");
   let c, l;
   const h = 340;
 
   function repondre() {
-    const part = versPart(Number(curseur.value));
-    const trouvees = lireCourbe(m.gain, part);
+    const [part, trouvees] = mesures[Number(curseur.value)];
     const surveillees = Math.round(part * m.societes);
     const chutes = Math.round(trouvees * m.chutes);
     $("#part-dite").textContent = direPart(part);
@@ -38,7 +38,7 @@ export async function dessinerPrevision() {
 
   function tracer(part, trouvees) {
     if (!c) return;
-    const [g, d, haut, bas] = [44, l - 12, 14, h - 34];
+    const [g, d, haut, bas] = [48, l - 12, 14, h - 34];
     const x = (p) => g + p * (d - g);
     const y = (p) => bas - p * (bas - haut);
     c.clearRect(0, 0, l, h);
@@ -77,18 +77,24 @@ function juger(m) {
   const tableau = (tete, lignes) => creer("div", { class: "defile" }, creer("table", { class: "notes" }, creer("thead", {}, ligne("th", ...tete)), creer("tbody", {}, ...lignes.map((l) => ligne("td", ...l)))));
   const parAnnee = (dire) => m.annees.map(dire);
   const annees = tableau(["Année prévue", ...parAnnee((a) => String(a.annee))], [
-    ["Trouvées dans les 10 % les plus à risque", ...parAnnee((a) => pourcent(a.dix, 0))],
+    ["Trouvées dans les 10 % les plus à risque", ...parAnnee((a) => pourcent(a.dix))],
     ["Tombées parmi les 10 000 premières", ...parAnnee((a) => pourcent(a.premieres, 0))],
     ["Bien classées", ...parAnnee((a) => decimal(a.auc, 2))],
     ["Chutes attendues", ...parAnnee((a) => nombre(Math.round(a.attendu / 100) * 100))],
     ["Chutes réelles", ...parAnnee((a) => nombre(a.chutes))],
   ]);
-  const comparaison = tableau(["Façon de classer", "Trouvées dans les 10 %", "Bien classées"], m.rivaux.map((r) => [r.nom, pourcent(r.dix, 0), decimal(r.auc, 2)]));
+  const comparaison = tableau(["Façon de classer", "Trouvées dans les 10 %", "Bien classées"], m.rivaux.map((r) => [r.nom, pourcent(r.dix), decimal(r.auc, 2)]));
+  // vingt groupes, du plus solide au plus fragile : on en montre six
+  const groupes = m.calibration.filter((_, i) => [0, 4, 9, 14, 17, 19].includes(i));
+  const justesse = tableau(["Groupe de sociétés", "Il annonçait", "Sont tombées"], groupes.map(([annonce, observe, societes]) => [nombre(societes), pourcent(annonce), pourcent(observe)]));
   $("#juges").replaceChildren(
     creer("h3", {}, "Il tient d'une année sur l'autre"),
     creer("p", {}, "Pour chaque année, le modèle réapprend seulement avec ce qui était connu avant. « Bien classées » se lit ainsi : si on tire au hasard une société qui va tomber et une qui va tenir, c'est la chance que le modèle mette la bonne devant. 0,5 serait le hasard, 1 la perfection."),
     annees,
     creer("h3", {}, "Il fait mieux que les règles simples"),
     comparaison,
+    creer("h3", {}, "Ses chances sont justes, sauf tout en haut"),
+    creer("p", {}, `Voici des groupes de sociétés, du plus solide au plus fragile : ce que le modèle annonçait, et ce qui est arrivé en ${m.annee}. Dans le dernier groupe, il est trop sûr de lui. C'est pour ça que ce site montre le taux d'un groupe, jamais une probabilité pour une société.`),
+    justesse,
   );
 }

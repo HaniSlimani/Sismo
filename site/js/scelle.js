@@ -20,23 +20,25 @@ function scelle(d, note) {
   return [
     creer("p", {}, `Le ${dateLongue(d.scelle_le)}, le modèle a classé ${nombre(d.societes)} sociétés de la plus fragile à la plus solide. Le classement est chiffré, et voici son empreinte : si une seule ligne changeait, elle ne correspondrait plus.`),
     creer("p", { class: "empreinte" }, d.empreinte),
-    creer("p", {}, `Il attend ${nombre(Math.round(d.attendu / 100) * 100)} chutes de sociétés en 2027.${note ? ` En ${d.annee - 1}, il avait mis ${pourcent(note, 0)} des chutes dans ses 10 % les plus fragiles : c'est la note à tenir.` : ""} Chaque matin, Sismo lit les nouveaux jugements, ouvre le classement et compte. Seuls les totaux sont publiés : aucune société n'est désignée comme fragile.`),
-    ...(d.releves?.length ? [] : [creer("p", { class: "verdict" }, "Le premier relevé tombera avec les premiers jugements de janvier 2027.")]),
+    creer("p", {}, `Il attend ${nombre(Math.round(d.attendu / 100) * 100)} chutes de sociétés en ${d.annee}.${note ? ` En ${d.annee - 1}, il avait mis ${pourcent(note)} des chutes dans ses 10 % les plus fragiles : c'est la note à tenir.` : ""} Chaque matin, Sismo lit les nouveaux jugements, ouvre le classement et compte. Seuls les totaux sont publiés : aucune société n'est désignée comme fragile.`),
+    ...(d.releves?.length ? [] : [creer("p", { class: "verdict" }, `Le premier relevé tombera avec les premiers jugements de janvier ${d.annee}.`)]),
   ];
 }
 
 function tenir(d, r, note) {
   const dix = r.trouvees / Math.max(1, r.chutes);
   return [
-    creer("p", { class: "verdict" }, `Au ${dateLongue(r.jour)} : ${nombre(r.chutes)} chutes jugées en 2027, dont ${nombre(r.trouvees)} (${pourcent(dix, 0)}) étaient dans les 10 % les plus fragiles.`),
+    creer("p", { class: "verdict" }, `Au ${dateLongue(r.jour)} : ${nombre(r.chutes)} chutes jugées en ${d.annee}, dont ${nombre(r.trouvees)} (${pourcent(dix)}) étaient dans les 10 % les plus fragiles.`),
     courbe(d.releves, note),
   ];
 }
 
 function repetition(r, note) {
+  const part = (releve) => pourcent(releve.trouvees / releve.chutes);
+  const [debut, fin] = [r.releves.find((x) => x.chutes >= 1000) ?? r.releves[0], r.releves.at(-1)];
   return [
-    creer("h3", {}, "La répétition générale, sur 2026"),
-    creer("p", {}, `La même chose, rejouée sur l'année passée avec un modèle qui s'arrête au 31 décembre 2025 : sur ${nombre(r.releves.at(-1).chutes)} chutes, ${pourcent(r.releves.at(-1).trouvees / r.releves.at(-1).chutes, 0)} étaient dans les 10 % les plus fragiles. La part reste stable toute l'année, elle baisse un peu quand la photo vieillit.`),
+    creer("h3", {}, `La répétition générale, sur ${r.annee}`),
+    creer("p", {}, `La même chose, rejouée avec un modèle qui s'arrête au 31 décembre ${r.annee - 1}. Dans les premiers jugements de janvier, ${part(debut)} des sociétés tombées étaient dans les 10 % les plus fragiles. Sur l'année, ${nombre(fin.chutes)} chutes, c'est ${part(fin)} : plus la photo vieillit, moins elle en dit.`),
     courbe(r.releves, note),
   ];
 }
@@ -65,7 +67,7 @@ function courbe(releves, note) {
       const dessus = points.length > 0 && points[0].trouvees / points[0].chutes >= note;
       c.setLineDash([4, 4]); c.strokeStyle = couleur("encre-2");
       c.beginPath(); c.moveTo(g, y(note)); c.lineTo(d, y(note)); c.stroke(); c.setLineDash([]);
-      const [texte, ligne] = [`note de ${an - 1} : ${pourcent(note, 0)}`, y(note) + (dessus ? 18 : -8)];
+      const [texte, ligne] = [`note de ${an - 1} : ${pourcent(note)}`, y(note) + (dessus ? 18 : -8)];
       c.fillStyle = couleur("papier"); c.fillRect(g - 1, ligne - 11, c.measureText(texte).width + 12, 15);
       c.fillStyle = couleur("encre-2"); c.fillText(texte, g + 6, ligne);
     }

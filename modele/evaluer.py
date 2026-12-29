@@ -12,7 +12,7 @@ servi à les choisir. La seule note incontestable sera celle de 2027 : la prévi
 import json
 import sys
 import warnings
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import duckdb
@@ -29,6 +29,7 @@ from modele.photographier import BASE, PHOTOS
 from modele.relever import chutes_de, compter
 
 RESULTATS = Path("resultats")
+DERNIERE = (date.today() - timedelta(days=300)).year  # la dernière année à juger : on attend d'en avoir vu presque toute la fin
 PREMIERE_PHOTO = 2016       # les bilans publics sont assez nombreux à partir des exercices clos en 2016
 PART_SAINES = 0.12          # part des sociétés saines gardées pour apprendre
 TOURS = 600                 # nombre d'arbres
@@ -115,12 +116,14 @@ def repetition(juge, score, annee, base=BASE):
     return {"annee": annee, "societes": len(juge), "attendu": round(float(score.sum())), "releves": releves}
 
 
-def face_a_l_etat(dossier=PHOTOS, base=BASE, photo="2025-05-31"):
+def face_a_l_etat(dossier=PHOTOS, base=BASE, annee=DERNIERE):
     """
     Signaux faibles suit les entreprises de plus de 10 salariés sur 18 mois. On se met dans les mêmes conditions :
-    photo du 31 mai 2025, sociétés de 10 salariés et plus, chutes jugées jusqu'au 30 novembre 2026.
+    photo du 31 mai de l'année d'avant, sociétés de 10 salariés et plus, chutes jugées jusqu'au 30 novembre.
     """
-    appris = charger([f"{a}-12-31" for a in range(PREMIERE_PHOTO, 2024)], "tombe_18m", part_saines=PART_SAINES, dossier=dossier, oubli=OUBLI)
+    photo = f"{annee - 1}-05-31"
+    # la réponse à 18 mois des photos apprises devait être connue le jour de la photo
+    appris = charger([f"{a}-12-31" for a in range(PREMIERE_PHOTO, annee - 3)], "tombe_18m", part_saines=PART_SAINES, dossier=dossier, oubli=OUBLI)
     modele = apprendre(appris, "tombe_18m", tours=TOURS)
     del appris
     juge = charger([photo], "tombe_18m", dossier=dossier)
@@ -132,7 +135,7 @@ def face_a_l_etat(dossier=PHOTOS, base=BASE, photo="2025-05-31"):
     return {"photo": photo, **n, "gain": gain(juge.tombe_18m, juge.score)}
 
 
-def tout(derniere=2026, dossier=PHOTOS, sortie=RESULTATS, tours=TOURS, complet=True, premiere=PREMIERE_PHOTO, part=PART_SAINES, base=BASE):
+def tout(derniere=DERNIERE, dossier=PHOTOS, sortie=RESULTATS, tours=TOURS, complet=True, premiere=PREMIERE_PHOTO, part=PART_SAINES, base=BASE):
     sortie.mkdir(exist_ok=True)
     annees, etude = [], {"fait_le": str(date.today()), "tours": tours}
     for annee in range(derniere - 3, derniere + 1):
@@ -174,7 +177,7 @@ def tout(derniere=2026, dossier=PHOTOS, sortie=RESULTATS, tours=TOURS, complet=T
             dire(f"sans {famille} : AUC {etude['familles'][famille]['auc']:.4f}, 10 % -> {etude['familles'][famille]['dix']:.1%}")
         etude["indices"] = sorted(zip(modele.feature_name(), (modele.feature_importance("gain") / modele.feature_importance("gain").sum()).round(4).tolist(), strict=True), key=lambda x: -x[1])
         del appris, juge
-        etude["etat"] = face_a_l_etat(dossier, base)
+        etude["etat"] = face_a_l_etat(dossier, base, derniere)
         dire(f"face à l'État : {json.dumps(etude['etat'])}")
     (sortie / "etude.json").write_text(json.dumps(etude, ensure_ascii=False, indent=1), encoding="utf-8")
     return bilan, etude

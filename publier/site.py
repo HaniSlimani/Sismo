@@ -17,10 +17,12 @@ import sys
 from pathlib import Path
 
 from collecte.outils import dire
+from modele.evaluer import DERNIERE
 from modele.photographier import PHOTOS, ouvrir_base
 
 SORTIE = Path("site/donnees")
 RESULTATS = Path("resultats")
+QUATRE_PHOTOS = tuple(f"{a}-12-31" for a in range(DERNIERE - 4, DERNIERE))
 TRANCHES_AGE = [0, 1, 2, 3, 5, 7, 10, 15, 25, 1000]
 
 
@@ -150,7 +152,7 @@ def quotidien(con, sortie=SORTIE):
     ecrire("france.json", france(con), sortie)
 
 
-def tout(con, jours=("2022-12-31", "2023-12-31", "2024-12-31", "2025-12-31"), dossier=PHOTOS, sortie=SORTIE):
+def tout(con, jours=QUATRE_PHOTOS, dossier=PHOTOS, sortie=SORTIE):
     quotidien(con, sortie)
     ecrire("signes.json", signes(con, list(jours), dossier), sortie)
     ecrire("comparables.json", comparables(con), sortie)
