@@ -21,8 +21,8 @@ PAS_DES_INDICES = ["siren", "photo", "naf", "date_jugement", "tombe_12m", "tombe
 REGLAGES = {
     "objective": "binary",
     "learning_rate": 0.05,
-    "num_leaves": 63,
-    "min_data_in_leaf": 300,
+    "num_leaves": 127,
+    "min_data_in_leaf": 600,
     "feature_fraction": 0.7,
     "bagging_fraction": 0.8,
     "bagging_freq": 1,
@@ -34,10 +34,11 @@ REGLAGES = {
 }
 
 
-def charger(jours, reponse="tombe_12m", part_saines=1.0, dossier=PHOTOS, filtre="true"):
+def charger(jours, reponse="tombe_12m", part_saines=1.0, dossier=PHOTOS, oubli=1.0):
     """
     Charge des photos. Pour apprendre, on peut ne garder qu'une partie des sociétés saines :
-    elles sont 80 fois plus nombreuses. Celles qui restent comptent alors plus, pour ne pas fausser les probabilités.
+    elles sont 70 fois plus nombreuses. Celles qui restent comptent alors plus, pour ne pas fausser les probabilités.
+    oubli : ce que vaut une photo par rapport à la suivante. À 0,6, celle d'il y a trois ans compte cinq fois moins que la dernière.
     """
     fichiers = ", ".join(f"'{Path(dossier) / f'photo_{jour}.parquet'}'" for jour in jours)
     colonnes = duckdb.sql(f"DESCRIBE SELECT * FROM read_parquet([{fichiers}], union_by_name=true)").fetchall()
@@ -47,9 +48,9 @@ def charger(jours, reponse="tombe_12m", part_saines=1.0, dossier=PHOTOS, filtre=
     seuil = int(part_saines * 1000)
     return duckdb.sql(f"""
         SELECT {", ".join(autres)}, {", ".join(f"{n}::FLOAT AS {n}" for n in nombres)},
-               CASE WHEN {reponse} THEN 1.0 ELSE 1000.0 / {seuil} END::FLOAT AS poids
+               ((CASE WHEN {reponse} THEN 1.0 ELSE 1000.0 / {seuil} END) * {oubli} ^ ({max(jours)[:4]} - year(photo)))::FLOAT AS poids
         FROM read_parquet([{fichiers}], union_by_name=true)
-        WHERE ({reponse} OR hash(siren, photo) % 1000 < {seuil}) AND {filtre}
+        WHERE {reponse} OR hash(siren, photo) % 1000 < {seuil}
         ORDER BY photo, siren
     """).df()
 
@@ -63,7 +64,7 @@ def indices(table, categories=None):
     return X
 
 
-def apprendre(table, reponse="tombe_12m", tours=400, reglages=None):
+def apprendre(table, reponse="tombe_12m", tours=600, reglages=None):
     X = indices(table)
     donnees = lgb.Dataset(X, table[reponse].astype(int), weight=table["poids"], free_raw_data=False)
     modele = lgb.train(REGLAGES | (reglages or {}), donnees, num_boost_round=tours)
