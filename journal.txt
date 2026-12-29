@@ -1,0 +1,370 @@
+15:43:25 procedures.parquet : 3 402 692 lignes  37.8 Mo
+15:43:30 comptes.parquet : 26 801 957 lignes  80.5 Mo
+15:43:32 changements.parquet : 6 165 235 lignes  21.8 Mo
+15:43:33 creations.parquet : 2 789 597 lignes  18.7 Mo
+15:43:33 radiations.parquet : 2 065 726 lignes  10.3 Mo
+15:43:33 ventes.parquet : 743 539 lignes  3.3 Mo
+15:43:40 bilans.parquet : 6 732 380 lignes  316.6 Mo
+15:43:46 liasses.parquet : 6 260 659 lignes  317.5 Mo
+15:43:48 societes.parquet : 7 385 507 lignes  71.1 Mo
+15:43:53 periodes.parquet : 12 966 243 lignes  172.8 Mo
+15:43:56 etablissements.parquet : 20 304 162 lignes  90.1 Mo
+15:44:26 bilans.parquet : 671 775 lignes  31.7 Mo
+15:44:26 changements.parquet : 613 656 lignes  2.3 Mo
+15:44:26 comptes.parquet : 2 677 888 lignes  8.5 Mo
+15:44:26 creations.parquet : 279 509 lignes  2.2 Mo
+15:44:27 etablissements.parquet : 2 013 584 lignes  9.7 Mo
+15:44:28 liasses.parquet : 624 621 lignes  31.6 Mo
+15:44:28 periodes.parquet : 1 296 578 lignes  18.3 Mo
+15:44:29 procedures.parquet : 1 150 523 lignes  9.9 Mo
+15:44:29 radiations.parquet : 206 000 lignes  1.1 Mo
+15:44:29 societes.parquet : 738 171 lignes  7.9 Mo
+15:44:29 ventes.parquet : 74 900 lignes  0.4 Mo
+
+--- procedures par annee
+a | n | avec_siren | inversees | sans_date | avant_jugement | avec_cessation
+2008 | 167257 | 104792 | 50336 | 167257 | None | 51919
+2009 | 186157 | 122259 | 70710 | 108466 | 10 | 63913
+2010 | 201378 | 137010 | 73737 | 232 | 30 | 62527
+2011 | 198705 | 136903 | 67877 | 190 | 42 | 60344
+2012 | 195917 | 136903 | 69529 | 159 | 35 | 61075
+2013 | 197622 | 140684 | 73338 | 115 | 44 | 39620
+2014 | 199534 | 144317 | 70955 | 99 | 45 | 11850
+2015 | 206358 | 150995 | 72159 | 102 | 46 | 22750
+2016 | 200542 | 145594 | 64734 | 121 | 39 | 57703
+2017 | 184490 | 134842 | 0 | 148 | 56 | 50714
+2018 | 176357 | 130682 | 0 | 228 | 106 | 49997
+2019 | 173768 | 130159 | 0 | 395 | 116 | 49916
+2020 | 138298 | 105602 | 0 | 113 | 50 | 30935
+2021 | 126069 | 95023 | 0 | 115 | 977 | 27296
+2022 | 122670 | 95640 | 0 | 100 | 58 | 39494
+2023 | 147276 | 119547 | 0 | 84 | 58 | 54072
+2024 | 175780 | 144286 | 0 | 149 | 48 | 63552
+2025 | 197601 | 160818 | 0 | 139 | 31 | 68603
+2026 | 206913 | 165007 | 0 | 410 | 4 | 71059
+
+--- familles et natures
+famille | nature | n | a | b | tl | tr
+Jugement de clôture | Jugement de clôture pour insuffisance d'actif | 978761 | 2008 | 2026 | 51 | 9
+Jugement d'ouverture | Jugement d'ouverture de liquidation judiciaire | 666811 | 2008 | 2026 | 597538 | 273
+Avis de dépôt | Dépôt de l'état des créances | 474112 | 2008 | 2026 | 43 | 50
+Jugement d'ouverture | Jugement d'ouverture d'une procédure de redressement judiciaire | 311394 | 2008 | 2026 | 76 | 279545
+Jugement prononçant | Jugement de conversion en liquidation judiciaire | 213757 | 2008 | 2026 | 180803 | 58
+Avis de dépôt | Liste des créances nées après le jugement d'ouverture d'une procédure de liquidation judiciaire | 144199 | 2008 | 2026 | 490 | 5
+Extrait de jugement | Jugement de plan de redressement | 82588 | 2008 | 2026 | 11 | 9
+Jugement prononçant | Autre jugement prononçant | 49301 | 2008 | 2026 | 36999 | 255
+Extrait de jugement | Autre jugement et ordonnance | 47302 | 2009 | 2026 | 640 | 658
+Extrait de jugement | Jugement d'interdiction de gérer | 45946 | 2008 | 2026 | 0 | 0
+Extrait de jugement | Jugement prononçant la résolution du plan de redressement et la liquidation judiciaire | 41363 | 2008 | 2026 | 2304 | 7
+Extrait de jugement | Jugement de faillite personnelle | 27843 | 2008 | 2026 | 0 | 0
+Avis de dépôt | Liste des créances nées après le jugement d'ouverture d'une procédure de redressement judiciaire | 27266 | 2008 | 2026 | 6 | 180
+Avis de dépôt | Dépôt de l'état des créances et du projet de répartition | 25143 | 2009 | 2026 | 0 | 0
+Avis de dépôt | Dépôt du projet de répartition | 24548 | 2008 | 2026 | 0 | 0
+Jugement d'ouverture | Jugement d'ouverture d'une procédure de sauvegarde | 24191 | 2008 | 2026 | 3 | 6
+Jugement de clôture | Jugement de clôture pour extinction du passif | 23806 | 2008 | 2026 | 5 | 1
+Avis de dépôt | Dépôt de l'état de collocation | 22512 | 2008 | 2026 | 6 | 1
+Avis de dépôt | Dépôt de l'état des créances Loi de 1985 | 22122 | 2008 | 2026 | 5 | 0
+Jugement d'ouverture | Autre jugement d'ouverture | 18585 | 2008 | 2026 | 14053 | 166
+Extrait de jugement | Jugement arrêtant un plan de cession | 18401 | 2008 | 2026 | 80 | 2
+Extrait de jugement | Jugement modifiant le plan de redressement | 17960 | 2008 | 2026 | 0 | 1
+Extrait de jugement | Jugement arrêtant le plan de sauvegarde | 12126 | 2008 | 2026 | 1 | 0
+Extrait de jugement | Jugement de reprise de la procédure de liquidation judiciaire | 7324 | 2008 | 2026 | 7 | 0
+Jugement d'ouverture | Jugement d'extension de liquidation judiciaire | 5297 | 2008 | 2026 | 20 | 0
+Jugement d'ouverture | Jugement d'ouverture d'une procÃ©dure de redressement judiciaire | 5215 | 2016 | 2018 | 4 | 1
+Arrêt de la Cour d'Appel | Autre arrêt de la Cour d'Appel | 4593 | 2008 | 2026 | 191 | 173
+Jugement prononçant | Jugement de conversion en liquidation judiciaire de la procédure de sauvegarde | 4277 | 2008 | 2026 | 3995 | 0
+Arrêt de la Cour d'Appel | Arrêt de la cour d'appel infirmant une décision soumise à publicité | 4215 | 2008 | 2026 | 180 | 228
+Extrait de jugement | Jugement modifiant le plan de continuation | 3880 | 2008 | 2026 | 1 | 1
+Extrait de jugement | Jugement modifiant le plan de sauvegarde | 3832 | 2008 | 2026 | 1 | 0
+Jugement prononçant | Jugement de conversion en redressement judiciaire de la procédure de sauvegarde | 3783 | 2008 | 2026 | 6 | 10
+Extrait de jugement | Jugement mettant fin à la procédure de redressement judiciaire | 3589 | 2008 | 2026 | 0 | 0
+Jugement de clôture | Autre jugement de clôture | 3322 | 2008 | 2026 | 0 | 3
+Extrait de jugement | Jugement modifiant la date de cessation des paiements | 3126 | 2008 | 2026 | 6 | 1
+Jugement de clÃ´ture | Jugement de clÃ´ture pour insuffisance d'actif | 2577 | 2016 | 2018 | 0 | 0
+Avis de dÃ©pÃ´t | DÃ©pÃ´t de l'Ã©tat des crÃ©ances | 2387 | 2016 | 2018 | 0 | 0
+Jugement prononçant | Jugement prononçant la résolution du plan de sauvegarde et la liquidation judiciaire | 2169 | 2008 | 2026 | 108 | 1
+Jugement d'ouverture | Jugement d'extension d'une procédure de redressement judiciaire | 2072 | 2008 | 2026 | 1 | 19
+Extrait de jugement | Autres jugements et ordonnances | 1602 | 2008 | 2009 | 62 | 15
+None | None | 1599 | 2009 | 2021 | 0 | 0
+Jugement prononçant | Jugement prononçant la résolution du plan de sauvegarde et le redressement judiciaire | 1502 | 2009 | 2026 | 2 | 164
+Avis de dépôt | Autre avis de dépôt | 1479 | 2016 | 2026 | 30 | 27
+Extrait de jugement | Jugement d'interdiction de gérer Loi de 1985 | 1430 | 2008 | 2026 | 1 | 0
+Avis de dépôt | Autres avis de dépôt | 1276 | 2008 | 2016 | 14 | 20
+Jugement prononçant | Jugement prononçant la résolution du plan de cession et la liquidation judiciaire | 1251 | 2008 | 2025 | 42 | 5
+Jugement d'ouverture | Jugement de désignation des organes de la procédure | 1139 | 2008 | 2026 | 11 | 308
+Extrait de jugement | Jugement prononÃ§ant la rÃ©solution du plan de redressement et la liquidation judiciaire | 896 | 2016 | 2018 | 1 | 0
+Rétractation sur tierce opposition | Rétractation de jugement d'ouverture sur tierce opposition | 872 | 2008 | 2026 | 2 | 5
+Extrait de jugement | Jugement de faillite personnelle Loi de 1985 | 872 | 2008 | 2026 | 1 | 0
+Extrait de jugement | Jugement mettant fin à la procédure de sauvegarde | 626 | 2008 | 2026 | 0 | 0
+Jugement de clôture | Jugement de clôture pour insuffisance d'actif et autorisant la reprise des poursuites individuelles | 617 | 2008 | 2026 | 0 | 0
+Avis de dépôt | Jugement accordant un délai pour déposer la liste des créances | 611 | 2008 | 2026 | 0 | 0
+Loi de 1967 | Jugement de clôture de la liquidation des biens pour insuffisance d'actif | 607 | 2008 | 2026 | 2 | 0
+Jugement prononÃ§ant | Jugement de conversion en liquidation judiciaire | 407 | 2016 | 2018 | 2 | 0
+Jugement prononÃ§ant | Autre jugement prononÃ§ant | 403 | 2016 | 2018 | 4 | 0
+Jugement d'ouverture | Jugement d'ouverture d'une procÃ©dure de sauvegarde | 382 | 2016 | 2018 | 0 | 0
+Rétractation sur tierce opposition | Rétractation de prononcé de liquidation judiciaire sur tierce opposition | 373 | 2008 | 2026 | 0 | 2
+Jugement de clôture | Jugement de clôture de la procédure de sauvegarde | 330 | 2008 | 2026 | 0 | 0
+Jugement d'ouverture | Jugement d'extension d'une procédure de sauvegarde | 288 | 2008 | 2026 | 4 | 0
+Extrait de jugement | Jugement modifiant le plan de cession | 269 | 2008 | 2026 | 0 | 0
+Avis de dÃ©pÃ´t | DÃ©pÃ´t de l'Ã©tat de collocation | 267 | 2016 | 2018 | 0 | 0
+Avis de dÃ©pÃ´t | Liste des crÃ©ances nÃ©es aprÃ¨s le jugement d'ouverture d'une procÃ©dure de liquidation judiciaire | 176 | 2017 | 2018 | 7 | 0
+Avis de dÃ©pÃ´t | DÃ©pÃ´t de l'Ã©tat des crÃ©ances Loi de 1985 | 129 | 2018 | 2018 | 0 | 0
+Loi de 1967 | Jugement de clôture de la liquidation des biens pour extinction du passif | 121 | 2008 | 2024 | 0 | 0
+Loi de 1967 | Autre jugement de liquidation des biens | 97 | 2008 | 2025 | 0 | 0
+Jugement d'ouverture | Jugement d'ouverture d'une procédure de traitement de sortie de crise | 96 | 2022 | 2025 | 0 | 0
+Extrait de jugement | Jugement prononçant la résolution du plan de cession | 82 | 2008 | 2026 | 0 | 0
+Extrait de jugement | Jugement d'interdiction de gÃ©rer | 77 | 2017 | 2018 | 0 | 0
+Rétractation sur tierce opposition | Autre rétractation sur tierce opposition | 54 | 2008 | 2026 | 1 | 7
+Extrait de jugement | Jugement arrÃªtant le plan de sauvegarde | 52 | 2016 | 2018 | 0 | 0
+Extrait de jugement | Jugement de plan de traitement de sortie de crise | 51 | 2022 | 2026 | 0 | 0
+Avis de dÃ©pÃ´t | Autre avis de dÃ©pÃ´t | 48 | 2017 | 2018 | 0 | 0
+Jugement de clÃ´ture | Jugement de clÃ´ture pour extinction du passif | 47 | 2017 | 2018 | 0 | 0
+Jugement prononÃ§ant | Jugement prononÃ§ant la rÃ©solution du plan de sauvegarde et la liquidation judiciaire | 46 | 2016 | 2018 | 0 | 0
+Extrait de jugement | Jugement prononçant la résolution du plan de redressement | 45 | 2017 | 2026 | 0 | 0
+Extrait de jugement | Jugement arrÃªtant un plan de cession | 41 | 2017 | 2018 | 0 | 0
+Extrait de jugement | Jugement autorisant la reprise des poursuites individuelles des créanciers | 40 | 2009 | 2026 | 0 | 0
+Arrêt de la Cour d'Appel | Arrêts divers | 36 | 2008 | 2011 | 5 | 5
+Jugement d'ouverture | Jugement d'ouverture d'une procédure de sauvegarde financière accélérée | 32 | 2013 | 2026 | 0 | 0
+ArrÃªt de la Cour d'Appel | Autre arrÃªt de la Cour d'Appel | 28 | 2017 | 2018 | 0 | 0
+Jugement d'ouverture | Jugement d'extension d'une procÃ©dure de redressement judiciaire | 28 | 2016 | 2018 | 0 | 0
+Jugement d'ouverture | Jugement d'ouverture d'une procédure de sauvegarde accélérée | 27 | 2021 | 2026 | 0 | 0
+Avis de dÃ©pÃ´t | Liste des crÃ©ances nÃ©es aprÃ¨s le jugement d'ouverture d'une procÃ©dure de redressement judiciaire | 26 | 2017 | 2018 | 0 | 0
+ArrÃªt de la Cour d'Appel | ArrÃªt de la cour d'appel infirmant une dÃ©cision soumise Ã  publicitÃ© | 26 | 2016 | 2018 | 0 | 0
+Extrait de jugement | Jugement arrêtant le plan de sauvegarde financière accélérée | 26 | 2013 | 2026 | 0 | 0
+Rétractation sur tierce opposition | Rétractation de prononcé de redressement judiciaire sur tierce opposition | 25 | 2008 | 2026 | 0 | 2
+Avis de dÃ©pÃ´t | DÃ©pÃ´t du projet de rÃ©partition | 25 | 2017 | 2018 | 0 | 0
+Extrait de jugement | Jugement arrêtant le plan de sauvegarde accélérée | 22 | 2017 | 2026 | 0 | 0
+Jugement prononÃ§ant | Jugement prononÃ§ant la rÃ©solution du plan de sauvegarde et le redressement judiciaire | 22 | 2016 | 2018 | 0 | 0
+Jugement de clÃ´ture | Autre jugement de clÃ´ture | 21 | 2018 | 2018 | 0 | 0
+Jugement prononçant | Jugement prononçant la résolution du plan de sauvegarde | 20 | 2017 | 2026 | 0 | 0
+Jugement prononçant | Jugement mettant fin à la procédure de traitement de sortie de crise et ouvrant une procédure de redressement judiciaire | 19 | 2022 | 2026 | 0 | 18
+Extrait de jugement | Ordonnance statuant sur les contestations du projet de répartition | 18 | 2009 | 2026 | 0 | 0
+Jugement prononÃ§ant | Jugement prononÃ§ant la rÃ©solution du plan de cession et la liquidation judiciaire | 18 | 2018 | 2018 | 0 | 0
+Jugement prononçant | Jugement prononçant la résolution du plan de traitement de sortie de crise et la liquidation judiciaire | 18 | 2022 | 2026 | 15 | 0
+Avis de dÃ©pÃ´t | DÃ©pÃ´t de l'Ã©tat des crÃ©ances et du projet de rÃ©partition | 15 | 2017 | 2018 | 0 | 0
+Jugement de clôture | Autre jugement et ordonnance | 15 | 2014 | 2016 | 0 | 0
+Jugement d'ouverture | Jugement de dÃ©signation des organes de la procÃ©dure | 14 | 2016 | 2018 | 0 | 0
+Extrait de jugement | Jugement modifiant le plan de traitement de sortie de crise | 13 | 2023 | 2026 | 0 | 0
+Extrait de jugement | Autre jugement prononçant | 13 | 2013 | 2016 | 2 | 0
+Jugement prononçant | Autre jugement et ordonnance | 11 | 2014 | 2016 | 0 | 0
+Extrait de jugement | Jugement modifiant le plan de sauvegarde financière accélérée | 9 | 2014 | 2024 | 0 | 0
+Jugement de clÃ´ture | Jugement de clÃ´ture pour insuffisance d'actif et autorisant la reprise des poursuites individuelles | 9 | 2018 | 2018 | 0 | 0
+Loi de 1967 | Jugement de clôture pour insuffisance d'actif | 9 | 2008 | 2011 | 0 | 0
+Jugement de clôture | Jugement de clôture de la liquidation des biens pour insuffisance d'actif | 9 | 2012 | 2015 | 0 | 0
+Extrait de jugement | Jugement de désignation des organes de la procédure | 8 | 2013 | 2016 | 0 | 0
+Extrait de jugement | Jugement d'interdiction de gÃ©rer Loi de 1985 | 8 | 2018 | 2018 | 0 | 0
+Extrait de jugement | Jugement de reprise de la procÃ©dure de liquidation judiciaire | 8 | 2016 | 2018 | 0 | 0
+Jugement de clôture | Jugement mettant fin à la procédure de sauvegarde financière accélérée | 7 | 2017 | 2024 | 0 | 0
+Jugement prononçant | Jugement prononçant la résolution du plan de sauvegarde accélérée et la liquidation judiciaire | 7 | 2019 | 2026 | 4 | 0
+Jugement prononçant | Jugement prononçant la résolution du plan de sauvegarde financière accélérée et la liquidation judiciaire | 7 | 2011 | 2018 | 1 | 0
+Jugement prononçant | Jugement modifiant le plan de redressement | 6 | 2014 | 2014 | 0 | 0
+Jugement prononçant | Jugement prononçant la résolution du plan de redressement et la liquidation judiciaire | 6 | 2014 | 2016 | 0 | 0
+Jugement prononÃ§ant | Jugement de conversion en redressement judiciaire de la procÃ©dure de sauvegarde | 6 | 2018 | 2018 | 0 | 0
+Jugement prononçant | Jugement de désignation des organes de la procédure | 5 | 2011 | 2016 | 0 | 0
+Jugement prononçant | Jugement prononçant la résolution du plan de traitement de sortie de crise et le redressement judiciaire | 5 | 2022 | 2026 | 0 | 4
+Jugement prononçant | Jugement de conversion en redressement judiciaire de la procédure de sauvegarde financière accélérée | 5 | 2018 | 2019 | 0 | 0
+Jugement d'ouverture | Jugement d'extension d'une procÃ©dure de sauvegarde | 5 | 2017 | 2018 | 0 | 0
+Jugement prononçant | Jugement mettant fin à la procédure de traitement de sortie de crise et ouvrant une procédure de liquidation judiciaire | 4 | 2022 | 2026 | 0 | 0
+Jugement de clÃ´ture | Jugement de clÃ´ture de la procÃ©dure de sauvegarde | 4 | 2018 | 2018 | 0 | 0
+Avis de dÃ©pÃ´t | Jugement accordant un dÃ©lai pour dÃ©poser la liste des crÃ©ances | 4 | 2018 | 2018 | 0 | 0
+Extrait de jugement | Clôture de la procédure à défaut d'arrêté du plan dans le délai | 3 | 2020 | 2026 | 0 | 0
+Jugement de clôture | Jugement mettant fin à la procédure de sauvegarde accélérée | 3 | 2016 | 2021 | 0 | 0
+Jugement prononÃ§ant | Jugement de conversion en liquidation judiciaire de la procÃ©dure de sauvegarde | 3 | 2018 | 2018 | 0 | 0
+Extrait de jugement | Jugement mettant fin Ã  la procÃ©dure de redressement judiciaire | 3 | 2018 | 2018 | 0 | 0
+Extrait de jugement | Jugement mettant fin à la procédure de traitement de sortie de crise | 3 | 2022 | 2025 | 0 | 0
+Jugement prononÃ§ant | Jugement prononÃ§ant la rÃ©solution du plan de sauvegarde accÃ©lÃ©rÃ©e et la liquidation judiciaire | 3 | 2017 | 2018 | 0 | 0
+Loi de 1967 | Jugement de clÃ´ture de la liquidation des biens pour insuffisance d'actif | 3 | 2018 | 2018 | 0 | 0
+Jugement prononçant | Jugement prononçant la résolution du plan de sauvegarde financière accélérée et le redressement judiciaire | 3 | 2017 | 2022 | 0 | 1
+Avis de dépôt | Jugement d'ouverture d'une procédure de sauvegarde | 2 | 2014 | 2014 | 0 | 0
+Jugement prononçant | Autre jugement de clôture | 2 | 2015 | 2015 | 0 | 0
+Jugement d'ouverture | Jugement d'ouverture d'une procÃ©dure de sauvegarde financiÃ¨re accÃ©lÃ©rÃ©e | 2 | 2018 | 2018 | 0 | 0
+Jugement prononçant | Jugement de conversion en liquidation judiciaire de la procédure de sauvegarde financière accélérée | 2 | 2018 | 2019 | 0 | 0
+Extrait de jugement | Jugement mettant fin Ã  la procÃ©dure de sauvegarde | 2 | 2018 | 2018 | 0 | 0
+Extrait de jugement | Jugement prononçant la résolution du plan de traitement de sortie de crise et la liquidation judiciaire | 2 | 2022 | 2024 | 0 | 0
+Extrait de jugement | Jugement prononÃ§ant la rÃ©solution du plan de redressement | 1 | 2018 | 2018 | 0 | 0
+Avis de dépôt | Liste des créances nées après le jugement d’ouverture d’une procédure de sauvegarde | 1 | 2021 | 2021 | 0 | 0
+Loi de 1967 | Autres avis de dépôt | 1 | 2009 | 2009 | 0 | 0
+Jugement prononçant | Jugement prononçant la résolution du plan de sauvegarde accélérée et le redressement judiciaire | 1 | 2023 | 2023 | 0 | 0
+Loi de 1967 | Autre jugement prononçant | 1 | 2014 | 2014 | 0 | 0
+Jugement d'ouverture | Jugement d’ouverture de liquidation judiciaire  | 1 | 2024 | 2024 | 0 | 0
+Extrait de jugement | Arrêts divers | 1 | 2008 | 2008 | 0 | 0
+Jugement d'ouverture | Jugement d'extension d'une procédure de sauvegarde financière accélérée | 1 | 2026 | 2026 | 0 | 0
+Loi de 1967 | Autre jugement de clôture | 1 | 2009 | 2009 | 0 | 0
+Arrêt de la Cour d'Appel | Autre jugement prononçant | 1 | 2011 | 2011 | 0 | 0
+Extrait de jugement | Jugement modifiant le plan de sauvegarde financiÃ¨re accÃ©lÃ©rÃ©e | 1 | 2018 | 2018 | 0 | 0
+Jugement prononÃ§ant | Jugement prononÃ§ant la clÃ´ture de la procÃ©dure de rÃ©tablissement professionnel | 1 | 2018 | 2018 | 0 | 0
+
+--- type avis
+type_avis | personne | count_star()
+annonce | pm | 2663539
+annonce | pp | 724873
+rectificatif | pm | 7823
+rectificatif | pp | 4150
+annulation | pm | 1762
+annulation | pp | 545
+
+--- textes des modifications
+texte | n
+modification survenue sur l'administration | 1178022
+modification survenue sur l'administration. | 653049
+modification de l'administration. | 425845
+modification de representant. | 325632
+dissolution de la societe | 308328
+transfert du siege social. | 214789
+modification du capital. | 203839
+nouveau siege. | 177453
+modification survenue sur le capital. | 165720
+modification survenue sur l'activite. | 165474
+modification survenue sur le capital (augmentation) | 161674
+modification survenue sur l'administration, cessation d'activite, dissolution de la societe. | 154325
+modification de l'activite. | 142313
+modification survenue sur le capital | 139545
+modification survenue sur l'administration, dissolution de la societe. | 124208
+cessation d'activite et dissolution de la societe | 112506
+modification de l'adresse du siege. | 105033
+modification survenue sur l'activite | 102969
+modification survenue sur l'adresse du siege et l'adresse de l'etablissement | 102464
+dissolution de la societe. | 95544
+transfert du siege social, transfert de l'etablissement principal | 94576
+modification de representant.. | 84352
+modification survenue sur l'activite de l'etablissement principal | 84204
+dissolution de la societe. modification de l'administration. | 82980
+modification survenue sur l'adresse du siege | 79612
+mise en activite de la societe. | 68490
+cessation d'activite de la societe. dissolution de la societe. modification de l'administration. | 67266
+modification survenue sur l'administration et transfert du siege social, transfert de l'etablissement principal | 62950
+modification survenue sur l'administration, la forme juridique. | 60058
+cessation d'activite | 55186
+transfert de l'etablissement principal | 55114
+transfert de l'etablissement principal. | 49665
+cessation d'activite de la societe | 47994
+modification survenue sur le capital (diminution) | 41029
+transfert du siege social | 40835
+modification survenue sur l'administration, transfert du siege social. | 40640
+cessation d'activite. | 40336
+modification survenue sur la forme juridique et l'administration | 39708
+modification survenue sur la denomination | 37442
+transmission universelle du patrimoine. | 36279
+nouvel etablissement principal. | 35620
+modification survenue sur le capital, l'administration | 34553
+modification survenue sur la forme juridique, l'administration | 32702
+mise en activite de la societe | 32279
+dissolution sans liquidation de la societe, decision de l'associe unique | 31986
+dissolution sans liquidation de la societe, decision de l'associe unique. | 31982
+cessation d'activite de la societe. | 31710
+dissolution de la societe. modification de l'administration. cessation d'activite de la societe. | 30634
+modification de l'adresse du siege.. | 29849
+modification survenue sur l'administration, le capital. | 27994
+dissolution de la societe suite a reunion de toutes les parts ou actions en une seule main | 27901
+modification survenue sur l'activite de l'etablissement principal, l'adresse du siege et l'adresse de l'etablissement | 27546
+modification survenue sur le capital (augmentation) et l'administration | 26457
+modification survenue sur l'activite, transfert du siege social. | 24102
+changement de gerant | 23805
+modification survenue sur la denomination. | 23054
+transfert du siege et de l'etablissement principal avec creation | 22778
+modification survenue sur l'adresse du siege, l'adresse de l'etablissement et l'administration | 22495
+cessation d'activite et dissolution de la societe. | 22420
+modification du capital.. | 21819
+modification de la denomination. | 21735
+modification de l'administration. modification de la forme juridique. | 21732
+modification survenue sur le nom commercial | 21509
+dissolution de la societe.. | 20892
+augmentation de capital | 20178
+modification survenue sur l'adresse du siege et l'administration | 19588
+modification du capital. modification de l'administration. | 19455
+modification de l'adresse du siege. modification de representant. | 18450
+modification survenue sur l'administration et transfert du siege social | 18254
+modification de la forme juridique. modification de representant. | 17718
+modification survenue sur l'adresse de l'etablissement | 17231
+modification survenue sur le nom commercial. | 16242
+dissolution | 16169
+dissolution de la societe, cessation d'activite de la societe | 16120
+modification de la forme juridique. modification de l'administration. | 15005
+modification survenue sur la denomination, l'administration | 14954
+modification survenue sur l'adresse du siege, l'adresse de l'etablissement | 14401
+modification survenue sur le nom commercial, l'activite. | 14254
+mise en activite de la societe, modification survenue sur la prise d'activite, l'activite de l'etablissement principal, l'adresse de l'etablissement et la date de debut d'activite | 13861
+modification survenue sur l'administration, la denomination. | 13814
+modification de l'administration. nouveau siege. | 13691
+nouveau siege. modification de l'administration. | 13647
+transfert de l'etablissement principal, transfert du siege social | 13636
+reprise de l'activite apres suspension. | 13564
+modification de l'activite.. | 13312
+cessation d'activite avec dissolution | 12896
+dissolution de la societe. modification de representant. | 12490
+modification de l'adresse de l'etablissement. | 11807
+modification survenue sur l'activite, l'administration | 11272
+modification survenue sur la denomination et l'administration | 11225
+dissolution de la societe, cessation d'activite | 10589
+adjonction du nom commercial. | 10440
+modification du capital. modification de representant. | 10140
+modification survenue sur l'administration, l'activite. | 9690
+ | 9438
+modification survenue sur l'activite de l'etablissement principal, l'adresse du siege, l'adresse de l'etablissement et l'administration | 9391
+dissolution sans liquidation de la societe, decision de l'associe unique. modification de representant. | 9384
+modification survenue sur l'activite de l'etablissement principal et l'administration | 9037
+modification survenue sur l'administration, la denomination, la forme juridique. | 8901
+modification de la denomination. modification de l'administration. | 8765
+cessation d'activite, dissolution de la societe. | 8728
+modification du nom commercial. | 8685
+modification de l'activite. modification de la date de debut d'activite. | 8389
+modification survenue sur l'activite et transfert de l'etablissement principal | 8385
+modification survenue sur le capital (diminution) et l'administration | 8212
+modification survenue sur l'activite de l'etablissement principal et l'adresse de l'etablissement | 8107
+modification survenue sur la denomination, la forme juridique, l'administration | 7797
+changement de commissaire aux comptes | 7778
+cessation d'activite et dissolution de la societe.. | 7734
+modification survenue sur l'activite, transfert de l'etablissement principal. | 7609
+etablissement principal donne en location-gerance | 7100
+modification survenue sur la prise d'activite, l'activite de l'etablissement principal, l'adresse de l'etablissement et la date de debut d'activite | 7016
+modification survenue sur l'administration et le representant permanent | 6824
+reprise de l'activite apres suspension | 6807
+modification survenue sur l'administration et dissolution de la societe | 6764
+modification survenue sur le representant permanent | 6691
+modification survenue sur la date de debut d'activite. | 6599
+modification survenue sur l'adresse du siege, l'adresse de l'etablissement et la date de debut d'activite | 6563
+dissolution sans liquidation de la societe, decision de l'associe unique. les creanciers peuvent faire opposition dans les 30 jours du present avis. | 6454
+modification de l'activite. adjonction du nom commercial. | 6317
+modification survenue sur l'administration et transfert de l'etablissement principal, transfert du siege social | 6296
+modification de la date de debut d'activite. | 6256
+modification de la forme juridique. modification de representant.. | 5941
+modification survenue sur la date de debut d'activite | 5864
+changement d'activite | 5823
+modification de l'adresse du siege. modification de l'adresse de l'etablissement. | 5775
+modification survenue sur l'administration, le capital | 5723
+modification de la forme juridique. | 5584
+modification de l'adresse du siege. modification de representant.. | 5563
+modification survenue sur le nom commercial, l'activite | 5474
+modification survenue sur la denomination, la forme juridique et l'administration | 4974
+transfert du siege social et de l'etablissement principal | 4909
+modification survenue sur l'administration, l'activite, transfert du siege social. | 4899
+modification survenue sur l'activite, la denomination. | 4792
+modification de l'adresse du siege. modification de l'activite. | 4660
+modification survenue sur l'administration, l'activite, la forme juridique. | 4637
+nouveau siege. modification de l'activite. | 4585
+modification survenue sur l'activite et transfert du siege social, transfert de l'etablissement principal | 4562
+cessation d'activite avec maintien de l'immatriculation au rcs. | 4550
+modification survenue sur la denomination, transfert du siege social. | 4211
+modification survenue sur la forme juridique. | 4209
+modification survenue sur la denomination et l'activite de l'etablissement principal | 4158
+modification survenue sur la forme juridique | 4067
+dissolution sans liquidation de la societe, decision de l'associe unique.. | 4022
+mise en activite de la societe sur prise en location-gerance | 4020
+modification survenue sur le capital, transfert du siege social. | 3893
+nouvel etablissement principal. modification de l'activite. | 3801
+modification de l'activite. modification de l'administration. | 3723
+transfert d'etablissement principal avec creation | 3704
+modification survenue sur l'administration, la forme juridique | 3657
+
+--- textes rares utiles
+Traceback (most recent call last):
+  File "/home/runner/work/Sismo/Sismo/atelier/echantillon.py", line 20, in <module>
+    montrer("textes rares utiles", "select texte, count(*) n from read_parquet('donnees/bodacc/modification_*.parquet') where capitaux_perdus or capital_baisse or texte like '%perte%' or texte like '%poursuite%' or texte like '%continuation%' group by 1 order by 2 desc", 80)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/Sismo/Sismo/atelier/echantillon.py", line 13, in montrer
+    c = con.execute(r)
+_duckdb.BinderException: Binder Error: Referenced column "capitaux_perdus" not found in FROM clause!
+Candidate bindings: "capital", "capital_baisse", "texte", "type_avis", "date_parution"
+
+LINE 1: ... read_parquet('donnees/bodacc/modification_*.parquet') where capitaux_perdus or capital_baisse or texte like '%perte...
+                                                                        ^^^^^^^^^^^^^^^
