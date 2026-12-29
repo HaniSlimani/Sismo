@@ -45,4 +45,4 @@ jobs:
       - run: bash publier/deposer.sh "Relevé du $(date +%d/%m/%Y)"
       - name: rester en marche
         # GitHub arrête les tâches programmées d'un dépôt sans activité pendant 60 jours
-        run: gh workflow enable quotidien.yml
+        run: for w in quotidien collecte etude; do gh workflow enable "$w.yml"; done

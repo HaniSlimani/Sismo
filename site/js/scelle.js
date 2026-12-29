@@ -29,7 +29,8 @@ function tenir(d, r, note) {
   const dix = r.trouvees / Math.max(1, r.chutes);
   return [
     creer("p", { class: "verdict" }, `Au ${dateLongue(r.jour)} : ${nombre(r.chutes)} chutes jugées en ${d.annee}, dont ${nombre(r.trouvees)} (${pourcent(dix)}) étaient dans les 10 % les plus fragiles.`),
-    courbe(d.releves, note),
+    // les tout premiers jours, une courbe ne voudrait rien dire
+    ...(d.releves.filter((x) => x.chutes >= 100).length > 1 ? [courbe(d.releves, note)] : []),
   ];
 }
 
