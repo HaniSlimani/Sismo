@@ -5,9 +5,8 @@ Note le modèle comme il servira : appris sur le passé, jugé sur une année qu
 
 Sorties : resultats/modele.json et resultats/repetition.json (lus par le site), resultats/etude.json (le détail).
 
-Les réglages ont été choisis sur les années 2024 et 2025. L'année 2026 a été regardée pendant les premiers essais, sur un
-dixième des sociétés, mais elle n'a pas servi à choisir les réglages. La seule note incontestable sera celle de 2027 :
-la prévision est scellée avant que l'année commence.
+Les réglages ont été choisis sur les années 2024 et 2025. L'année 2026 a été regardée pendant les essais, mais elle n'a pas
+servi à les choisir. La seule note incontestable sera celle de 2027 : la prévision est scellée avant que l'année commence.
 """
 
 import json
