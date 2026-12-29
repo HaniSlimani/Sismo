@@ -1,0 +1,25 @@
+name: sonde
+on:
+  push:
+    branches: [atelier]
+    paths: [".github/workflows/sonde.yml"]
+permissions:
+  contents: read
+jobs:
+  tmdl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          dotnet --version
+          mkdir /tmp/v && cd /tmp/v && dotnet new console -n v -o . >/dev/null && dotnet add package Microsoft.AnalysisServices 2>&1 | tail -2
+          cat > Program.cs <<'C'
+          using Microsoft.AnalysisServices.Tabular;
+          var db = TmdlSerializer.DeserializeDatabaseFromFolder(args[0]);
+          foreach (var t in db.Model.Tables) Console.WriteLine($"TABLE {t.Name} : {t.Columns.Count} colonnes, {t.Measures.Count} mesures, {t.Partitions.Count} partition");
+          foreach (var r in db.Model.Relationships) { var s = (SingleColumnRelationship)r; Console.WriteLine($"LIEN {s.FromTable.Name}.{s.FromColumn.Name} -> {s.ToTable.Name}.{s.ToColumn.Name}"); }
+          foreach (var t in db.Model.Tables) foreach (var m in t.Measures) Console.WriteLine($"MESURE {m.Name} [{m.FormatString}] = {m.Expression.Replace("\n", " ")}");
+          var erreurs = db.Model.Validate(); Console.WriteLine($"ERREURS {erreurs.ContainsErrors} {erreurs.Errors.Count()}"); foreach (var e in erreurs.Errors) Console.WriteLine(e.Message);
+          C
+          dotnet run -- "$GITHUB_WORKSPACE/powerbi/Sismo.SemanticModel/definition" 2>&1 | tail -60
