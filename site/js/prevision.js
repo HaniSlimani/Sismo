@@ -78,7 +78,7 @@ function juger(m) {
   const parAnnee = (dire) => m.annees.map(dire);
   const annees = tableau(["Année prévue", ...parAnnee((a) => String(a.annee))], [
     ["Trouvées dans les 10 % les plus à risque", ...parAnnee((a) => pourcent(a.dix))],
-    ["Tombées parmi les 10 000 premières", ...parAnnee((a) => pourcent(a.premieres, 0))],
+    ["Tombées parmi les 10 000 premières", ...parAnnee((a) => pourcent(a.premieres))],
     ["Bien classées", ...parAnnee((a) => decimal(a.auc, 2))],
     ["Chutes attendues", ...parAnnee((a) => nombre(Math.round(a.attendu / 100) * 100))],
     ["Chutes réelles", ...parAnnee((a) => nombre(a.chutes))],

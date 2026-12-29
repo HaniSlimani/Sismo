@@ -24,11 +24,11 @@ Chaque 31 décembre, une photo de toutes les sociétés commerciales, avec seule
 
 | Année prévue | 2024 | 2025 | 2026 |
 |---|---|---|---|
-| Chutes trouvées dans les 10 % les plus à risque | 44,4 % | 43,7 % | 43,5 % |
-| Sociétés tombées parmi les 10 000 premières | 20 % | 18 % | 17 % |
+| Chutes trouvées dans les 10 % les plus à risque | 44,4 % | 43,9 % | 43,5 % |
+| Sociétés tombées parmi les 10 000 premières | 19,4 % | 18,9 % | 16,5 % |
 | AUC | 0,82 | 0,82 | 0,82 |
-| Chutes attendues | 51 400 | 56 000 | 54 900 |
-| Chutes réelles | 52 239 | 52 365 | 52 304 |
+| Chutes attendues | 50 900 | 55 600 | 55 200 |
+| Chutes réelles | 52 239 | 52 366 | 52 307 |
 
 Au hasard, ce serait 10 % des chutes, et 1,6 % de sociétés tombées. L'année 2026 compte les jugements parus jusqu'au 28 décembre.
 
@@ -42,23 +42,23 @@ Sur 2026, face à d'autres façons de classer :
 | Les sociétés sans comptes publiés d'abord | 13,4 % | 0,56 |
 | Les métiers les plus touchés d'abord | 21,2 % | 0,68 |
 | Les fonds propres les plus faibles d'abord | 13,0 % | 0,54 |
-| La grille de score classique des banques | 38,6 % | 0,78 |
+| La grille de score classique des banques | 38,9 % | 0,78 |
 | Le modèle de Sismo | 43,5 % | 0,82 |
 
 Et ce que devient la note quand on retire une famille d'indices :
 
 | Sans | Chutes trouvées dans les 10 % | AUC |
 |---|---|---|
-| Dépôts de comptes | 38,7 % | 0,795 |
+| Dépôts de comptes | 38,6 % | 0,795 |
 | Bilans | 40,9 % | 0,797 |
 | Climat autour | 42,0 % | 0,808 |
-| Établissements | 42,3 % | 0,811 |
+| Établissements | 42,4 % | 0,811 |
 | Changements publiés | 43,0 % | 0,813 |
-| Rien, le modèle entier | 43,5 % | 0,816 |
+| Rien, le modèle entier | 43,5 % | 0,817 |
 
 ### Ses défauts
 
-Tout en haut, il est trop sûr de lui : dans le groupe le plus fragile, il annonçait 27,8 % de chutes, il y en a eu 16,6 %. Le site montre donc le taux d'un groupe, jamais une probabilité pour une société.
+Tout en haut, il est trop sûr de lui : dans le groupe le plus fragile, il annonçait 27,3 % de chutes, il y en a eu 16,5 %. Le site montre donc le taux d'un groupe, jamais une probabilité pour une société.
 
 Sa note baisse un peu chaque année. Une piste, mesurée dans les données : les sociétés se cachent. En 2015, 27 % des comptes déposés étaient confidentiels. En 2026, 76 %.
 
