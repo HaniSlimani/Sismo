@@ -58,7 +58,7 @@ Ce sont eux qui ont pris le plus de temps.
 | Fermetures antidatées | SIRENE enregistre une fermeture des semaines après, avec sa vraie date | On lit le répertoire tel qu'il était trois mois avant |
 | Textes abîmés | « procÃ©dure » dans une partie des annonces de 2016 à 2018 | Réparés avant lecture |
 
-À chaque passage, un test compare mes totaux sur douze mois à ceux de la Banque de France, en tout et par secteur.
+À chaque passage, un test compare mes totaux sur douze mois à ceux de la Banque de France : 3 % d'écart au plus, sinon rien n'est publié.
 
 ## La prévision 2027
 

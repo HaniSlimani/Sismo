@@ -37,12 +37,13 @@ PARTS = [0.001, 0.002, 0.005, 0.01, 0.015, 0.02, 0.03, 0.04, 0.05, 0.07, 0.1, 0.
 FAMILLES = {
     "Dépôts de comptes": ["mois_depuis_cloture", "delai_depot", "retard_inhabituel", "comptes_caches", "se_cache", "exercices_deposes"],
     "Changements publiés": ["changements_24m", "direction_24m", "direction_12m", "siege_24m", "capital_24m", "capital_baisse", "activite_24m", "nom_24m", "forme_24m",
-                            "arret", "dissolution", "fusion", "mois_depuis_changement", "ventes_24m", "radiations_24m", "capital_depart", "seul_associe"],
+                            "arret", "dissolution", "fusion", "mois_depuis_changement", "mois_depuis_direction", "mois_depuis_siege", "direction_vie", "siege_vie",
+                            "ventes_24m", "radiations_24m", "capital_depart", "seul_associe"],
     "Établissements": ["etablissements", "fermetures_24m", "ouvertures_24m", "employeur"],
     "Bilans": ["age_bilan", "bilan_complet", "resultat_cache", "ca", "resultat_net", "ebe", "autonomie", "endettement", "liquidite", "vetuste", "bfr_sur_ca",
                "couverture_interets", "caf_sur_ca", "capacite_remboursement", "marge_ebe", "resultat_sur_ca", "stocks_jours", "clients_jours", "fournisseurs_jours",
                "evolution_ca", "evolution_autonomie", "evolution_marge"],
-    "Climat autour": ["climat_division", "climat_metier", "climat_departement", "climat_commune", "voisines", "chutes_voisines"],
+    "Climat autour": ["climat_division", "climat_metier", "climat_departement", "climat_commune", "tendance_metier", "voisines", "chutes_voisines", "chutes_voisines_3ans"],
 }
 
 

@@ -44,24 +44,31 @@ SELECT siren,
 FROM exercices
 GROUP BY siren;
 
--- Les changements publiés depuis deux ans.
+-- Les changements publiés : ceux des deux dernières années, et l'habitude sur toute la vie.
 CREATE OR REPLACE TEMP TABLE signes_changements AS
+WITH publies AS (
+    SELECT *, date_parution > $photo - INTERVAL 24 MONTH AS recent
+    FROM changements WHERE date_parution <= $photo AND siren IN (SELECT siren FROM vivantes)
+)
 SELECT siren,
-       count(*)                                                                   AS changements_24m,
-       count(*) FILTER (direction)                                                AS direction_24m,
+       count(*) FILTER (recent)                                                   AS changements_24m,
+       count(*) FILTER (direction AND recent)                                     AS direction_24m,
        count(*) FILTER (direction AND date_parution > $photo - INTERVAL 12 MONTH) AS direction_12m,
-       count(*) FILTER (siege)                                                    AS siege_24m,
-       count(*) FILTER (capital)                                                  AS capital_24m,
-       max(capital_baisse)::INT                                                   AS capital_baisse,
-       count(*) FILTER (activite)                                                 AS activite_24m,
-       count(*) FILTER (nom)                                                      AS nom_24m,
-       count(*) FILTER (forme)                                                    AS forme_24m,
-       max(arret)::INT                                                            AS arret,
-       max(dissolution)::INT                                                      AS dissolution,
-       max(fusion)::INT                                                           AS fusion,
-       date_diff('month', max(date_parution), $photo)                             AS mois_depuis_changement
-FROM changements
-WHERE date_parution <= $photo AND date_parution > $photo - INTERVAL 24 MONTH AND siren IN (SELECT siren FROM vivantes)
+       count(*) FILTER (siege AND recent)                                         AS siege_24m,
+       count(*) FILTER (capital AND recent)                                       AS capital_24m,
+       (count(*) FILTER (capital_baisse AND recent) > 0)::INT                     AS capital_baisse,
+       count(*) FILTER (activite AND recent)                                      AS activite_24m,
+       count(*) FILTER (nom AND recent)                                           AS nom_24m,
+       count(*) FILTER (forme AND recent)                                         AS forme_24m,
+       (count(*) FILTER (arret AND recent) > 0)::INT                              AS arret,
+       (count(*) FILTER (dissolution AND recent) > 0)::INT                        AS dissolution,
+       (count(*) FILTER (fusion AND recent) > 0)::INT                             AS fusion,
+       date_diff('month', max(date_parution), $photo)                             AS mois_depuis_changement,
+       date_diff('month', max(date_parution) FILTER (direction), $photo)          AS mois_depuis_direction,
+       date_diff('month', max(date_parution) FILTER (siege), $photo)              AS mois_depuis_siege,
+       count(*) FILTER (direction)                                                AS direction_vie,
+       count(*) FILTER (siege)                                                    AS siege_vie
+FROM publies
 GROUP BY siren;
 
 CREATE OR REPLACE TEMP TABLE signes_registre AS
@@ -136,11 +143,13 @@ LEFT JOIN pertes p ON p.siren = a.siren
 WHERE a.place = 1;
 
 -- Le climat : combien de sociétés du même métier, du même département, de la même commune sont tombées depuis un an ?
-CREATE OR REPLACE TEMP TABLE chutes AS
-SELECT p.naf, left(p.naf, 2) AS division, p.departement, p.commune, p.adresse
+CREATE OR REPLACE TEMP TABLE chutes_passees AS
+SELECT d.date_parution > $photo - INTERVAL 12 MONTH AS cette_annee, d.date_parution > $photo - INTERVAL 24 MONTH AS deux_ans,
+       p.naf, left(p.naf, 2) AS division, p.departement, p.commune, p.adresse
 FROM (SELECT siren, min(date_parution) AS date_parution FROM procedures WHERE siren IS NOT NULL AND date_parution <= $photo GROUP BY siren) d
 JOIN periodes p ON p.siren = d.siren AND p.date_debut <= d.date_parution AND (p.date_fin IS NULL OR p.date_fin >= d.date_parution)
-WHERE d.date_parution > $photo - INTERVAL 12 MONTH;
+WHERE d.date_parution > $photo - INTERVAL 36 MONTH;
+CREATE OR REPLACE TEMP TABLE chutes AS SELECT * FROM chutes_passees WHERE cette_annee;
 
 -- On ajoute 200 sociétés « moyennes » à chaque groupe : un métier de 10 sociétés ne peut pas avoir un taux de 50 %.
 CREATE OR REPLACE TEMP TABLE photo AS
@@ -153,9 +162,11 @@ climat_departement AS (SELECT departement, (coalesce(any_value(c.n), 0) + 200 * 
                        FROM vivantes LEFT JOIN (SELECT departement, count(*) AS n FROM chutes GROUP BY 1) c USING (departement), moyenne GROUP BY departement),
 climat_commune     AS (SELECT commune, (coalesce(any_value(c.n), 0) + 200 * any_value(taux)) / (count(*) + 200) AS climat_commune
                        FROM vivantes LEFT JOIN (SELECT commune, count(*) AS n FROM chutes GROUP BY 1) c USING (commune), moyenne GROUP BY commune),
+-- Le métier va-t-il mieux ou moins bien que l'an dernier ?
+tendance_metier    AS (SELECT naf, (count(*) FILTER (cette_annee) + 10) / (count(*) FILTER (deux_ans AND NOT cette_annee) + 10) AS tendance_metier FROM chutes_passees GROUP BY naf),
 -- À la même adresse : beaucoup de sociétés (domiciliation) ? des chutes récentes ?
-voisinage          AS (SELECT adresse, count(*) - 1 AS voisines, coalesce(any_value(c.n), 0) AS chutes_voisines
-                       FROM vivantes LEFT JOIN (SELECT adresse, count(*) AS n FROM chutes WHERE adresse IS NOT NULL GROUP BY 1) c USING (adresse)
+voisinage          AS (SELECT adresse, count(*) - 1 AS voisines, coalesce(any_value(c.n), 0) AS chutes_voisines, coalesce(any_value(c.n3), 0) AS chutes_voisines_3ans
+                       FROM vivantes LEFT JOIN (SELECT adresse, count(*) FILTER (cette_annee) AS n, count(*) AS n3 FROM chutes_passees WHERE adresse IS NOT NULL GROUP BY 1) c USING (adresse)
                        WHERE adresse IS NOT NULL GROUP BY adresse)
 SELECT
     v.siren,
@@ -169,7 +180,8 @@ SELECT
     b.* EXCLUDE (siren),
     l.* EXCLUDE (siren),
     cd.climat_division, cm.climat_metier, cdep.climat_departement, cc.climat_commune,
-    vo.voisines, vo.chutes_voisines
+    tm.tendance_metier,
+    vo.voisines, vo.chutes_voisines, vo.chutes_voisines_3ans
 FROM vivantes v
 LEFT JOIN signes_comptes        c    USING (siren)
 LEFT JOIN signes_changements    h    USING (siren)
@@ -179,6 +191,7 @@ LEFT JOIN signes_ratios         b    USING (siren)
 LEFT JOIN signes_liasse         l    USING (siren)
 LEFT JOIN climat_division       cd   USING (division)
 LEFT JOIN climat_metier         cm   USING (naf)
+LEFT JOIN tendance_metier       tm   USING (naf)
 LEFT JOIN climat_departement    cdep USING (departement)
 LEFT JOIN climat_commune        cc   USING (commune)
 LEFT JOIN voisinage             vo   USING (adresse);

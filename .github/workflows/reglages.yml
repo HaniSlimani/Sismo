@@ -27,7 +27,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: donnees/final, name: procedures, run-id: "${{ env.JUGEMENTS }}", github-token: "${{ github.token }}" }
       - run: cd entrepot && dbt build | tail -5
-      - run: python -u -m modele.photographier 2016-12-31 2017-12-31 2018-12-31 2019-12-31 2020-12-31 2021-12-31 2022-12-31 2023-12-31 2024-12-31 2025-12-31 2025-05-31
+      - run: python -u -m modele.photographier $(for a in $(seq 2016 2025); do echo $a-12-31; done) $(for a in $(seq 2018 2025); do echo $a-06-30; done) 2025-05-31
       - uses: actions/upload-artifact@v4
         with: { name: base, path: donnees/sismo.duckdb, retention-days: 30, compression-level: 1 }
       - uses: actions/upload-artifact@v4
@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        nom: [base, feuilles_255, feuilles_127, lent_1500, feuilles_31, plus_de_saines, depuis_2019, depuis_2021, sans_covid, sans_departement, categories_douces]
+        nom: [2021_63, 2021_63_sans_neufs, 2021_127, demi_127, demi_255_lent, poids_127, demi_poids_127, demi_poids_255, demi_127_saines]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

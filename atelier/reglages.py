@@ -4,24 +4,27 @@ import numpy as np
 from sklearn.metrics import roc_auc_score
 from modele.apprendre import apprendre, charger, prevoir
 from modele.evaluer import attraper
+NEUFS = ["mois_depuis_direction", "mois_depuis_siege", "direction_vie", "siege_vie", "tendance_metier", "chutes_voisines_3ans"]
+G = lambda feuilles, mini, **x: dict(num_leaves=feuilles, min_data_in_leaf=mini) | x
+ans = lambda a, b: [f"{x}-12-31" for x in range(a, b)]
+demi = lambda a, b: [f"{x}-{j}" for x in range(a, b) for j in ("06-30", "12-31")]
 ESSAIS = {
-    "base": {},
-    "feuilles_255": dict(reglages=dict(num_leaves=255, min_data_in_leaf=1000), tours=600),
-    "feuilles_127": dict(reglages=dict(num_leaves=127, min_data_in_leaf=600), tours=600),
-    "lent_1500": dict(reglages=dict(num_leaves=127, min_data_in_leaf=600, learning_rate=0.025, feature_fraction=0.5), tours=1500),
-    "feuilles_31": dict(reglages=dict(num_leaves=31), tours=1000),
-    "plus_de_saines": dict(part=0.35),
-    "depuis_2019": dict(photos=range(2019, 2030)),
-    "depuis_2021": dict(photos=range(2021, 2030)),
-    "sans_covid": dict(photos=[2016, 2017, 2018, 2021, 2022, 2023, 2024]),
-    "sans_departement": dict(sans=["departement"]),
-    "categories_douces": dict(reglages=dict(cat_smooth=100, cat_l2=50, max_cat_threshold=16)),
+    "2021_63": dict(photos=ans(2021, 2025)),
+    "2021_63_sans_neufs": dict(photos=ans(2021, 2025), sans=NEUFS),
+    "2021_127": dict(photos=ans(2021, 2025), reglages=G(127, 400)),
+    "demi_127": dict(photos=demi(2021, 2025), reglages=G(127, 600)),
+    "demi_255_lent": dict(photos=demi(2021, 2025), reglages=G(255, 800, learning_rate=0.025, feature_fraction=0.5), tours=1200),
+    "poids_127": dict(photos=ans(2016, 2025), oubli=0.6, reglages=G(127, 600)),
+    "demi_poids_127": dict(photos=demi(2018, 2025), oubli=0.6, reglages=G(127, 600)),
+    "demi_poids_255": dict(photos=demi(2018, 2025), oubli=0.6, reglages=G(255, 1000, learning_rate=0.03, feature_fraction=0.5), tours=1000),
+    "demi_127_saines": dict(photos=demi(2021, 2025), reglages=G(127, 600), part=0.3),
 }
 nom = sys.argv[1]; e = ESSAIS[nom]
 for annee in (2024, 2025):
     t0 = time.time()
-    photos = [f"{a}-12-31" for a in e.get("photos", range(2016, 2030)) if a <= annee - 2]
+    photos = [j for j in e["photos"] if j <= f"{annee - 2}-12-31"]
     appris = charger(photos, part_saines=e.get("part", 0.12)).drop(columns=e.get("sans", []))
+    if "oubli" in e: appris["poids"] *= e["oubli"] ** (annee - 2 - appris.photo.astype("datetime64[ns]").dt.year.clip(upper=annee - 2))
     m = apprendre(appris, tours=e.get("tours", 600), reglages=e.get("reglages")); n = len(appris); del appris
     juge = charger([f"{annee - 1}-12-31"]); s = prevoir(m, juge); v = juge.tombe_12m.astype(int).to_numpy()
     haut = np.argsort(-s)[:10000]
