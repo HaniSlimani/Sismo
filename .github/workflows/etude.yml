@@ -1,0 +1,32 @@
+name: etude
+# Refait toute l'étude à partir des fichiers publiés : entrepôt, photos de fin d'année, note du modèle, chiffres du site.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: site
+env:
+  DBT_PROFILES_DIR: ${{ github.workspace }}/entrepot
+  SISMO_FICHIERS: ${{ github.workspace }}/donnees/final
+  SISMO_BASE: ${{ github.workspace }}/donnees/sismo.duckdb
+  PYTHONPATH: ${{ github.workspace }}
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  etude:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -q -r requirements.txt
+      - run: gh release download donnees -p "*.parquet" -D donnees/final
+      - run: cd entrepot && dbt build
+      - name: prendre les photos
+        run: python -u -m modele.photographier $(for a in $(seq 2016 2025); do echo "$a-12-31"; done) 2025-05-31
+      - run: python -u -m modele.evaluer
+      - run: python -u -m publier.site && python -u -m publier.powerbi
+      - uses: actions/upload-artifact@v4
+        with: { name: resultats, path: resultats, retention-days: 90 }
+      - run: bash publier/deposer.sh "Étude refaite"

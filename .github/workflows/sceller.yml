@@ -1,0 +1,55 @@
+name: sceller
+# Une fois par an, avant le premier jugement : classe toutes les sociétés, chiffre le classement et publie son empreinte.
+# Impossible de sceller deux fois la même année : la deuxième tentative s'arrête.
+on:
+  workflow_dispatch:
+    inputs:
+      annee:
+        description: Année à prévoir
+        required: true
+        default: "2027"
+permissions:
+  contents: write
+concurrency:
+  group: site
+env:
+  DBT_PROFILES_DIR: ${{ github.workspace }}/entrepot
+  SISMO_FICHIERS: ${{ github.workspace }}/donnees/final
+  SISMO_BASE: ${{ github.workspace }}/donnees/sismo.duckdb
+  PYTHONPATH: ${{ github.workspace }}
+  GH_TOKEN: ${{ github.token }}
+  ANNEE: ${{ inputs.annee }}
+jobs:
+  sceller:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - name: refuser de sceller deux fois
+        run: if gh release view "prevision-$ANNEE" > /dev/null 2>&1; then echo "La prévision $ANNEE est déjà scellée."; exit 1; fi
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -q -r requirements.txt
+      - name: reprendre les fichiers publiés et lire les derniers journaux
+        run: |
+          gh release download donnees -p "*.parquet" -D donnees/final
+          python -u -m collecte.quotidien
+      - run: cd entrepot && dbt build
+      - name: classer, chiffrer, prendre l'empreinte
+        env: { SISMO_CLE: "${{ secrets.SISMO_CLE }}" }
+        run: python -u -m modele.sceller "$ANNEE"
+      - name: publier le classement chiffré et garder l'empreinte dans l'historique
+        run: |
+          empreinte=$(python -c "import json; print(json.load(open('scelle/empreinte_$ANNEE.json'))['empreinte'])")
+          gh release create "prevision-$ANNEE" "scelle/classement_$ANNEE.chiffre" "scelle/empreinte_$ANNEE.json" --title "Prévision $ANNEE sous scellé" --notes "Empreinte SHA-256 du classement : \`$empreinte\`"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "scelle/empreinte_$ANNEE.json"
+          git commit -m "Prévision $ANNEE scellée"
+          git push
+      - name: mettre le site à jour
+        env: { SISMO_CLE: "${{ secrets.SISMO_CLE }}" }
+        run: |
+          git fetch -q --depth 1 origin gh-pages && git archive FETCH_HEAD donnees | tar -x -C site
+          python -u -m modele.relever "$ANNEE"
+          bash publier/deposer.sh "Prévision $ANNEE scellée"

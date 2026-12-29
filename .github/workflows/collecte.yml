@@ -1,0 +1,89 @@
+name: collecte
+# Chaque mois : relit les annonces de l'année, le répertoire SIRENE et les bilans, range le tout, contrôle, puis publie les fichiers.
+# À la main, « depuis = 2008 » repart de zéro (environ 40 minutes).
+on:
+  schedule:
+    - cron: "20 3 8 * *"
+  workflow_dispatch:
+    inputs:
+      depuis:
+        description: Première année à relire
+        required: false
+permissions:
+  contents: write
+env:
+  DBT_PROFILES_DIR: ${{ github.workspace }}/entrepot
+  SISMO_FICHIERS: ${{ github.workspace }}/donnees/final
+  SISMO_BASE: ${{ github.workspace }}/donnees/sismo.duckdb
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  annees:
+    runs-on: ubuntu-latest
+    outputs:
+      depuis: ${{ steps.choix.outputs.depuis }}
+      liste: ${{ steps.choix.outputs.liste }}
+    steps:
+      - id: choix
+        env: { DEPUIS: "${{ inputs.depuis }}" }
+        # en début d'année, on relit aussi l'année d'avant : des annonces arrivent encore
+        run: |
+          python3 - <<'P' >> "$GITHUB_OUTPUT"
+          import datetime, json, os
+          jour = datetime.date.today()
+          depuis = int(os.environ["DEPUIS"] or (jour.year - 1 if jour.month <= 3 else jour.year))
+          print(f"depuis={depuis}")
+          print(f"liste={json.dumps(list(range(jour.year, depuis - 1, -1)))}")
+          P
+  bodacc:
+    needs: annees
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        annee: ${{ fromJSON(needs.annees.outputs.liste) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -q -r requirements.txt
+      - run: python -u -m collecte.bodacc ${{ matrix.annee }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "bodacc-${{ matrix.annee }}", path: donnees, retention-days: 7 }
+  fichiers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        source: [sirene, bilans, liasses]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -q -r requirements.txt
+      - run: python -u -m collecte.${{ matrix.source }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.source }}", path: donnees, retention-days: 7 }
+  publier:
+    needs: [annees, bodacc, fichiers]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DEPUIS: ${{ needs.annees.outputs.depuis }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -q -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { path: donnees, merge-multiple: true }
+      - name: ranger, en reprenant les annonces plus anciennes
+        run: |
+          if [ "$DEPUIS" -gt 2008 ]; then
+            for t in procedures comptes changements creations radiations ventes; do gh release download donnees -p "$t.parquet" -D donnees/ancien; done
+            python -u -m collecte.ranger "$DEPUIS"
+          else
+            python -u -m collecte.ranger
+          fi
+      - name: contrôler (les fichiers ne sont publiés que si tous les tests passent)
+        run: cd entrepot && dbt build
+      - run: gh release upload donnees donnees/final/*.parquet --clobber
