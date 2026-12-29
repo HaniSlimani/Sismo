@@ -1,0 +1,27 @@
+name: sismo
+version: "1.0"
+profile: sismo
+model-paths: [models]
+seed-paths: [seeds]
+test-paths: [tests]
+macro-paths: [macros]
+
+vars:
+  # premier et dernier jour couverts par les tables en étoile
+  premier_jour: "2008-01-01"
+
+models:
+  sismo:
+    preparation:
+      +materialized: view
+    etoile:
+      +materialized: table
+
+seeds:
+  sismo:
+    +column_types:
+      code_departement: varchar
+      code_division: varchar
+
+flags:
+  send_anonymous_usage_stats: false

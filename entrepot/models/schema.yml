@@ -1,0 +1,71 @@
+version: 2
+
+models:
+  - name: procedures
+    description: Annonces de procédures collectives, avec l'étape en clair et une date de parution remise à l'endroit.
+    columns:
+      - name: id
+        description: Identifiant de l'annonce au BODACC.
+        data_tests: [unique, not_null]
+      - name: etape
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [annulation, sauvegarde, redressement, liquidation, conversion, cloture, plan, cession, autre]
+      - name: date_parution
+        data_tests: [not_null]
+      - name: date_jugement
+        data_tests: [not_null]
+      - name: date_cessation
+        description: Jour où l'entreprise a cessé de payer, lu dans le texte du jugement.
+      - name: siren
+        data_tests:
+          - relationships:
+              arguments: { to: ref('societes'), field: siren }
+
+  - name: defaillances
+    description: Première chute de chaque société (redressement ou liquidation). Une ligne par société.
+    columns:
+      - name: siren
+        data_tests: [unique, not_null]
+      - name: type
+        data_tests:
+          - accepted_values:
+              arguments: { values: [redressement, liquidation] }
+
+  - name: societes
+    description: Sociétés commerciales du répertoire SIRENE.
+    columns:
+      - name: siren
+        data_tests: [unique, not_null]
+      - name: code_secteur
+        data_tests:
+          - relationships:
+              arguments: { to: ref('dim_secteur'), field: code_secteur }
+
+  - name: ouvertures
+    description: Toutes les défaillances au sens de la Banque de France, sociétés et entrepreneurs individuels.
+    columns:
+      - name: id
+        data_tests: [unique, not_null]
+      - name: code_departement
+        data_tests:
+          - relationships:
+              arguments: { to: ref('dim_departement'), field: code_departement }
+
+  - name: dim_date
+    columns:
+      - name: jour
+        data_tests: [unique, not_null]
+  - name: dim_secteur
+    columns:
+      - name: code_secteur
+        data_tests: [unique, not_null]
+  - name: dim_departement
+    columns:
+      - name: code_departement
+        data_tests: [unique, not_null]
+  - name: fait_mois
+    description: Défaillances par mois, secteur, département et type.
+  - name: fait_stock
+    description: Sociétés en activité à la fin de chaque année.
