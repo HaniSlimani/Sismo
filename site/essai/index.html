@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0908">
+<meta name="robots" content="noindex">
+<title>Sismo, le sismographe des faillites d'entreprises en France</title>
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="preload" href="polices/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="donnees/sol.gz" as="fetch" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="sauter" href="#champ">Aller à la recherche</a>
+<div class="feuille" aria-hidden="true"><canvas id="nappe"></canvas></div>
+<main>
+  <section class="ouverture" id="haut">
+    <div id="toucher"></div>
+    <div id="noms" aria-hidden="true"></div>
+
+    <header class="tete"><a class="marque" href="#haut">Sismo</a></header>
+
+    <div class="dire">
+      <h1 id="titre">Toutes les 7 minutes, une entreprise tombe.</h1>
+      <p class="chapeau">Un million de faillites depuis 2008, chacune à sa place et à sa date. <span>Voilà comment la France a tremblé.</span></p>
+    </div>
+
+    <form id="recherche" role="search">
+      <label for="champ">Vérifier une société</label>
+      <div class="champ">
+        <input id="champ" name="q" type="search" placeholder="Nom ou SIREN" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-controls="propositions">
+        <button type="submit">Chercher</button>
+      </div>
+      <ul id="propositions" class="propositions" aria-label="Sociétés trouvées"></ul>
+    </form>
+
+    <div id="cadre" aria-hidden="true"></div>
+
+    <div class="temps">
+      <div class="quand">
+        <p class="date"><span id="mois"></span><span id="an"></span></p>
+        <div class="compte">
+          <p><b id="douze"></b> faillites en un an</p>
+          <p id="repere" class="repere"></p>
+        </div>
+        <p class="legende"><span>moins</span><i></i><span>plus qu'un an avant</span></p>
+      </div>
+      <div class="ruban">
+        <canvas id="trace" aria-hidden="true"></canvas>
+        <input id="regle" type="range" aria-label="Voyager dans le temps, de 2009 à aujourd'hui">
+      </div>
+      <div class="pied">
+        <button id="lecture" type="button">Pause</button>
+        <button id="son" type="button" aria-pressed="false">Écouter</button>
+        <span class="aide"><b>Faites glisser le tracé. </b>Touchez la France.</span>
+      </div>
+    </div>
+    <p id="bulle" role="status"></p>
+  </section>
+
+  <section id="entreprise"><div id="fiche" aria-live="polite"></div></section>
+</main>
+<script type="module" src="js/page.js"></script>
+</body>
+</html>
