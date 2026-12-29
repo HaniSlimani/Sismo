@@ -1,0 +1,643 @@
+{
+ "fait_le": "2026-12-29",
+ "tours": 600,
+ "annee_2023": {
+  "societes": 3382012,
+  "chutes": 44331,
+  "taux": 0.01310787779582095,
+  "auc": 0.8418539021270737,
+  "precision_moyenne": 0.07351429887821678,
+  "attendu": 26583.385189574008,
+  "top_1000": {
+   "touches": 268,
+   "precision": 0.268,
+   "part_des_chutes": 0.0060454309625318624,
+   "fois_le_hasard": 20.44572006045431
+  },
+  "top_5000": {
+   "touches": 1031,
+   "precision": 0.2062,
+   "part_des_chutes": 0.02325686314317295,
+   "fois_le_hasard": 15.730998046513726
+  },
+  "top_10000": {
+   "touches": 1766,
+   "precision": 0.1766,
+   "part_des_chutes": 0.039836683133698765,
+   "fois_le_hasard": 13.472814039836683
+  },
+  "top_50000": {
+   "touches": 6115,
+   "precision": 0.1223,
+   "part_des_chutes": 0.13793959080553111,
+   "fois_le_hasard": 9.330267027587919
+  },
+  "dix": 0.47659651259840746,
+  "premieres": 0.1766
+ },
+ "annee_2024": {
+  "societes": 3508232,
+  "chutes": 52245,
+  "taux": 0.014892116598902239,
+  "auc": 0.8437703841536335,
+  "precision_moyenne": 0.08514378583175806,
+  "attendu": 43335.01541261876,
+  "top_1000": {
+   "touches": 346,
+   "precision": 0.346,
+   "part_des_chutes": 0.006622643315149775,
+   "fois_le_hasard": 23.233769202794523
+  },
+  "top_5000": {
+   "touches": 1223,
+   "precision": 0.2446,
+   "part_des_chutes": 0.02340893865441669,
+   "fois_le_hasard": 16.424797534692317
+  },
+  "top_10000": {
+   "touches": 2024,
+   "precision": 0.2024,
+   "part_des_chutes": 0.03874054933486458,
+   "fois_le_hasard": 13.591083487415064
+  },
+  "top_50000": {
+   "touches": 6901,
+   "precision": 0.13802,
+   "part_des_chutes": 0.13208919513829073,
+   "fois_le_hasard": 9.26799082476792
+  },
+  "dix": 0.4840271796344148,
+  "premieres": 0.2024
+ },
+ "annee_2025": {
+  "societes": 3615186,
+  "chutes": 52382,
+  "taux": 0.014489434291900888,
+  "auc": 0.8414024363499932,
+  "precision_moyenne": 0.08408927787071678,
+  "attendu": 52919.361973707775,
+  "top_1000": {
+   "touches": 344,
+   "precision": 0.344,
+   "part_des_chutes": 0.006567141384445039,
+   "fois_le_hasard": 23.741437593066316
+  },
+  "top_5000": {
+   "touches": 1216,
+   "precision": 0.2432,
+   "part_des_chutes": 0.023214081172921997,
+   "fois_le_hasard": 16.784644251842234
+  },
+  "top_10000": {
+   "touches": 2104,
+   "precision": 0.2104,
+   "part_des_chutes": 0.04016646939788477,
+   "fois_le_hasard": 14.520925783666144
+  },
+  "top_50000": {
+   "touches": 6972,
+   "precision": 0.13944,
+   "part_des_chutes": 0.1330991561986942,
+   "fois_le_hasard": 9.62356412202665
+  },
+  "dix": 0.483353060211523,
+  "premieres": 0.2104
+ },
+ "annee_2026": {
+  "societes": 3699745,
+  "chutes": 52328,
+  "taux": 0.014143677469663449,
+  "auc": 0.8344007117528864,
+  "precision_moyenne": 0.07062447384695011,
+  "attendu": 53109.65652517926,
+  "top_1000": {
+   "touches": 204,
+   "precision": 0.204,
+   "part_des_chutes": 0.0038984864699587217,
+   "fois_le_hasard": 14.423405824797431
+  },
+  "top_5000": {
+   "touches": 900,
+   "precision": 0.18,
+   "part_des_chutes": 0.017199205014523773,
+   "fois_le_hasard": 12.726534551291852
+  },
+  "top_10000": {
+   "touches": 1602,
+   "precision": 0.1602,
+   "part_des_chutes": 0.030614584925852315,
+   "fois_le_hasard": 11.326615750649749
+  },
+  "top_50000": {
+   "touches": 5951,
+   "precision": 0.11902,
+   "part_des_chutes": 0.11372496560158997,
+   "fois_le_hasard": 8.415067457193091
+  },
+  "dix": 0.46137822962849717,
+  "premieres": 0.1602
+ },
+ "familles": {
+  "Dépôts de comptes": {
+   "auc": 0.8140146641699065,
+   "dix": 0.4072962849717169
+  },
+  "Changements publiés": {
+   "auc": 0.8325337124846233,
+   "dix": 0.4580530499923559
+  },
+  "Établissements": {
+   "auc": 0.8287106471578273,
+   "dix": 0.449453447485094
+  },
+  "Bilans": {
+   "auc": 0.8171528003656496,
+   "dix": 0.43351551750496864
+  },
+  "Climat autour": {
+   "auc": 0.8275415845340124,
+   "dix": 0.4471602201498242
+  }
+ },
+ "indices": [
+  [
+   "climat_metier",
+   0.2731
+  ],
+  [
+   "age",
+   0.1209
+  ],
+  [
+   "departement",
+   0.091
+  ],
+  [
+   "division",
+   0.0709
+  ],
+  [
+   "mois_depuis_cloture",
+   0.0672
+  ],
+  [
+   "etablissements",
+   0.0403
+  ],
+  [
+   "climat_division",
+   0.0388
+  ],
+  [
+   "exercices_deposes",
+   0.0256
+  ],
+  [
+   "employeur",
+   0.0244
+  ],
+  [
+   "resultat_net",
+   0.0195
+  ],
+  [
+   "l_fonds_propres",
+   0.0171
+  ],
+  [
+   "fermetures_24m",
+   0.0161
+  ],
+  [
+   "delai_depot",
+   0.0149
+  ],
+  [
+   "climat_departement",
+   0.0144
+  ],
+  [
+   "categorie_juridique",
+   0.0137
+  ],
+  [
+   "chutes_voisines",
+   0.0131
+  ],
+  [
+   "liquidite",
+   0.0113
+  ],
+  [
+   "climat_commune",
+   0.0079
+  ],
+  [
+   "voisines",
+   0.0073
+  ],
+  [
+   "capital_depart",
+   0.0062
+  ],
+  [
+   "l_dettes_bancaires",
+   0.0062
+  ],
+  [
+   "l_dettes_fiscales_sociales",
+   0.0062
+  ],
+  [
+   "l_tresorerie",
+   0.0056
+  ],
+  [
+   "ca",
+   0.0055
+  ],
+  [
+   "l_taille",
+   0.0054
+  ],
+  [
+   "retard_inhabituel",
+   0.005
+  ],
+  [
+   "l_comptes_associes",
+   0.0048
+  ],
+  [
+   "dissolution",
+   0.0043
+  ],
+  [
+   "endettement",
+   0.0042
+  ],
+  [
+   "autonomie",
+   0.0034
+  ],
+  [
+   "l_dettes_fournisseurs",
+   0.0028
+  ],
+  [
+   "comptes_caches",
+   0.0027
+  ],
+  [
+   "bfr_sur_ca",
+   0.0026
+  ],
+  [
+   "marge_ebe",
+   0.0026
+  ],
+  [
+   "direction_24m",
+   0.0024
+  ],
+  [
+   "l_rentabilite",
+   0.0022
+  ],
+  [
+   "vetuste",
+   0.0021
+  ],
+  [
+   "capacite_remboursement",
+   0.0019
+  ],
+  [
+   "forme_24m",
+   0.0018
+  ],
+  [
+   "ebe",
+   0.0017
+  ],
+  [
+   "caf_sur_ca",
+   0.0016
+  ],
+  [
+   "se_cache",
+   0.0015
+  ],
+  [
+   "l_retard_fiscal_social",
+   0.0015
+  ],
+  [
+   "l_pertes_reportees",
+   0.0014
+  ],
+  [
+   "l_decouvert",
+   0.0014
+  ],
+  [
+   "mois_depuis_changement",
+   0.0013
+  ],
+  [
+   "age_bilan",
+   0.0013
+  ],
+  [
+   "fournisseurs_jours",
+   0.0012
+  ],
+  [
+   "l_clients",
+   0.0012
+  ],
+  [
+   "l_exploitation",
+   0.0011
+  ],
+  [
+   "l_autres_dettes",
+   0.0011
+  ],
+  [
+   "radiations_24m",
+   0.001
+  ],
+  [
+   "couverture_interets",
+   0.001
+  ],
+  [
+   "capital_24m",
+   0.0009
+  ],
+  [
+   "stocks_jours",
+   0.0009
+  ],
+  [
+   "evolution_ca",
+   0.0009
+  ],
+  [
+   "evolution_autonomie",
+   0.0009
+  ],
+  [
+   "l_couverture_un_an",
+   0.0009
+  ],
+  [
+   "ventes_24m",
+   0.0008
+  ],
+  [
+   "resultat_sur_ca",
+   0.0008
+  ],
+  [
+   "clients_jours",
+   0.0008
+  ],
+  [
+   "l_age",
+   0.0008
+  ],
+  [
+   "l_delai_fournisseurs",
+   0.0008
+  ],
+  [
+   "l_exercices_en_perte",
+   0.0008
+  ],
+  [
+   "l_evolution_taille",
+   0.0008
+  ],
+  [
+   "seul_associe",
+   0.0007
+  ],
+  [
+   "l_interets",
+   0.0007
+  ],
+  [
+   "changements_24m",
+   0.0005
+  ],
+  [
+   "evolution_marge",
+   0.0005
+  ],
+  [
+   "l_evolution_tresorerie",
+   0.0005
+  ],
+  [
+   "arret",
+   0.0004
+  ],
+  [
+   "l_evolution_fonds_propres",
+   0.0004
+  ],
+  [
+   "l_evolution_produits",
+   0.0004
+  ],
+  [
+   "fusion",
+   0.0003
+  ],
+  [
+   "l_provisions",
+   0.0003
+  ],
+  [
+   "direction_12m",
+   0.0002
+  ],
+  [
+   "activite_24m",
+   0.0002
+  ],
+  [
+   "siege_24m",
+   0.0001
+  ],
+  [
+   "capital_baisse",
+   0.0001
+  ],
+  [
+   "nom_24m",
+   0.0001
+  ],
+  [
+   "ouvertures_24m",
+   0.0001
+  ],
+  [
+   "bilan_complet",
+   0.0001
+  ],
+  [
+   "resultat_cache",
+   0.0001
+  ],
+  [
+   "l_effectif",
+   0.0001
+  ],
+  [
+   "l_capital_mange",
+   0.0
+  ]
+ ],
+ "etat": {
+  "photo": "2025-05-31",
+  "societes": 229549,
+  "chutes": 6713,
+  "taux": 0.029244300781096848,
+  "auc": 0.8102713931040387,
+  "precision_moyenne": 0.11726149454294615,
+  "attendu": 5084.5670854680775,
+  "top_500": {
+   "touches": 135,
+   "precision": 0.27,
+   "part_des_chutes": 0.020110233874571726,
+   "fois_le_hasard": 9.232568151348131
+  },
+  "top_1000": {
+   "touches": 244,
+   "precision": 0.244,
+   "part_des_chutes": 0.036347385669596305,
+   "fois_le_hasard": 8.343506033070161
+  },
+  "top_2800": {
+   "touches": 580,
+   "precision": 0.20714285714285716,
+   "part_des_chutes": 0.08639952331297482,
+   "fois_le_hasard": 7.083187206060735
+  },
+  "top_5000": {
+   "touches": 905,
+   "precision": 0.181,
+   "part_des_chutes": 0.13481304930731416,
+   "fois_le_hasard": 6.189240131088932
+  },
+  "top_10000": {
+   "touches": 1473,
+   "precision": 0.1473,
+   "part_des_chutes": 0.2194249962758826,
+   "fois_le_hasard": 5.0368788470132575
+  },
+  "top_20000": {
+   "touches": 2493,
+   "precision": 0.12465,
+   "part_des_chutes": 0.3713689855504245,
+   "fois_le_hasard": 4.26236896320572
+  },
+  "gain": [
+   [
+    0,
+    0
+   ],
+   [
+    0.001,
+    0.01073
+   ],
+   [
+    0.002,
+    0.01907
+   ],
+   [
+    0.005,
+    0.04022
+   ],
+   [
+    0.01,
+    0.07508
+   ],
+   [
+    0.015,
+    0.10085
+   ],
+   [
+    0.02,
+    0.12736
+   ],
+   [
+    0.03,
+    0.1722
+   ],
+   [
+    0.04,
+    0.20557
+   ],
+   [
+    0.05,
+    0.24371
+   ],
+   [
+    0.07,
+    0.31581
+   ],
+   [
+    0.1,
+    0.40578
+   ],
+   [
+    0.15,
+    0.52346
+   ],
+   [
+    0.2,
+    0.61537
+   ],
+   [
+    0.25,
+    0.6903
+   ],
+   [
+    0.3,
+    0.7548
+   ],
+   [
+    0.4,
+    0.84657
+   ],
+   [
+    0.5,
+    0.91137
+   ],
+   [
+    0.6,
+    0.95397
+   ],
+   [
+    0.7,
+    0.97974
+   ],
+   [
+    0.8,
+    0.99136
+   ],
+   [
+    0.9,
+    0.99762
+   ],
+   [
+    1.0,
+    1.0
+   ]
+  ]
+ }
+}

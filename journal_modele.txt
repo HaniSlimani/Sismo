@@ -1,0 +1,16 @@
+16:15:39 2023 : 44331 chutes, attendu 26583, AUC 0.8419, 10 % -> 47.7%, premières 17.7%
+16:19:26 2024 : 52245 chutes, attendu 43335, AUC 0.8438, 10 % -> 48.4%, premières 20.2%
+16:23:36 2025 : 52382 chutes, attendu 52919, AUC 0.8414, 10 % -> 48.3%, premières 21.0%
+16:28:15 2026 : 52328 chutes, attendu 53110, AUC 0.8344, 10 % -> 46.1%, premières 16.0%
+16:29:12 Au hasard : AUC 0.5000, 10 % -> 10.0%
+16:29:12 Les sociétés sans comptes publiés d'abord : AUC 0.5230, 10 % -> 11.1%
+16:29:12 Les métiers les plus touchés d'abord : AUC 0.6863, 10 % -> 23.9%
+16:29:12 Les fonds propres les plus faibles d'abord : AUC 0.5437, 10 % -> 14.1%
+16:29:12 La grille de score classique des banques : AUC 0.7989, 10 % -> 40.6%
+16:29:12 Le modèle de Sismo : AUC 0.8344, 10 % -> 46.1%
+16:33:46 sans Dépôts de comptes : AUC 0.8140, 10 % -> 40.7%
+16:37:56 sans Changements publiés : AUC 0.8325, 10 % -> 45.8%
+16:42:14 sans Établissements : AUC 0.8287, 10 % -> 44.9%
+16:45:45 sans Bilans : AUC 0.8172, 10 % -> 43.4%
+16:49:46 sans Climat autour : AUC 0.8275, 10 % -> 44.7%
+16:54:04 face à l'État : {"photo": "2025-05-31", "societes": 229549, "chutes": 6713, "taux": 0.029244300781096848, "auc": 0.8102713931040387, "precision_moyenne": 0.11726149454294615, "attendu": 5084.5670854680775, "top_500": {"touches": 135, "precision": 0.27, "part_des_chutes": 0.020110233874571726, "fois_le_hasard": 9.232568151348131}, "top_1000": {"touches": 244, "precision": 0.244, "part_des_chutes": 0.036347385669596305, "fois_le_hasard": 8.343506033070161}, "top_2800": {"touches": 580, "precision": 0.20714285714285716, "part_des_chutes": 0.08639952331297482, "fois_le_hasard": 7.083187206060735}, "top_5000": {"touches": 905, "precision": 0.181, "part_des_chutes": 0.13481304930731416, "fois_le_hasard": 6.189240131088932}, "top_10000": {"touches": 1473, "precision": 0.1473, "part_des_chutes": 0.2194249962758826, "fois_le_hasard": 5.0368788470132575}, "top_20000": {"touches": 2493, "precision": 0.12465, "part_des_chutes": 0.3713689855504245, "fois_le_hasard": 4.26236896320572}, "gain": [[0, 0], [0.001, 0.01073], [0.002, 0.01907], [0.005, 0.04022], [0.01, 0.07508], [0.015, 0.10085], [0.02, 0.12736], [0.03, 0.1722], [0.04, 0.20557], [0.05, 0.24371], [0.07, 0.31581], [0.1, 0.40578], [0.15, 0.52346], [0.2, 0.61537], [0.25, 0.6903], [0.3, 0.7548], [0.4, 0.84657], [0.5, 0.91137], [0.6, 0.95397], [0.7, 0.97974], [0.8, 0.99136], [0.9, 0.99762], [1.0, 1.0]]}
