@@ -1,0 +1,38 @@
+name: sonde
+on:
+  push:
+    branches: [atelier]
+    paths: [".github/workflows/sonde.yml"]
+permissions:
+  contents: write
+  actions: read
+env:
+  DBT_PROFILES_DIR: ${{ github.workspace }}/entrepot
+  SISMO_FICHIERS: ${{ github.workspace }}/donnees/final
+  SISMO_BASE: ${{ github.workspace }}/donnees/sismo.duckdb
+  PYTHONPATH: ${{ github.workspace }}
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  donnees:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -q -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { path: donnees/final, name: final, run-id: "52551579812", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { path: donnees/final, name: procedures, run-id: "52557913265", github-token: "${{ github.token }}" }
+      - run: python -u -m collecte.quotidien
+      - run: cd entrepot && dbt build
+      - run: |
+          cat > /tmp/note.md <<'N'
+          Les fichiers rangés par la collecte, au format Parquet. Ils ne sont remplacés que si tous les contrôles de l'entrepôt passent.
+
+          Ils viennent du BODACC (DILA), du répertoire SIRENE (INSEE) et des bilans déposés (INPI), sous Licence Ouverte 2.0. Sociétés commerciales seulement, aucun nom de personne. Les entrepreneurs individuels sont comptés dans `procedures`, sans leur numéro.
+          N
+          gh release view donnees >/dev/null 2>&1 || gh release create donnees --target main --title "Données rangées" --notes-file /tmp/note.md
+          gh release upload donnees donnees/final/*.parquet --clobber
+          gh release view donnees --json assets --jq '.assets[]|[.name,.size]|@tsv'
