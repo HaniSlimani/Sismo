@@ -1,36 +1,66 @@
-name: essai direct
+name: essai janvier
 on:
   push:
     branches: [atelier]
+env:
+  DBT_PROFILES_DIR: ${{ github.workspace }}/entrepot
+  SISMO_FICHIERS: ${{ github.workspace }}/donnees/final
+  SISMO_BASE: ${{ github.workspace }}/donnees/sismo.duckdb
+  PYTHONPATH: ${{ github.workspace }}
+  GH_TOKEN: ${{ github.token }}
 jobs:
-  essai:
+  janvier:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        jour: ["2027-01-01", "2027-01-06"]
     steps:
       - uses: actions/checkout@v5
         with: { ref: main }
       - uses: actions/setup-python@v6
         with: { python-version: "3.13", cache: pip }
-      - uses: actions/setup-node@v5
-        with: { node-version: 24 }
-      - run: pip install -q -r requirements.txt
-      - name: le site, avec les vraies réponses
+      - run: pip install -q -r requirements.txt && sudo apt-get install -y -q faketime > /dev/null
+      - name: reprendre les fichiers publiés
         run: |
-          cat > /tmp/essai.mjs <<'J'
-          import { annonces, chercher, direSuite, signes } from "/home/runner/work/Sismo/Sismo/site/js/entreprise.js";
-          for (const siren of ["428268023", "345086177", "389389545", "500569405"]) {
-            const [[s], l] = await Promise.all([chercher(siren, 1), annonces(siren)]);
-            const x = signes(l, s);
-            console.log("SITE", siren, s?.nom_complet, "| total", l.total, "lues", l.length, "|", x.procedure?.texte ?? "aucune procédure", "|", direSuite(x), "| comptes", x.dernier?.cloture);
-          }
-          J
-          node /tmp/essai.mjs
-      - name: le connecteur, avec les vraies réponses
+          mkdir -p donnees/final
+          for f in procedures societes periodes; do gh release download donnees -p "$f.parquet" -D donnees/final; done
+          git fetch -q --depth 1 origin gh-pages && git archive FETCH_HEAD donnees | tar -x -C site
+      - name: lire les journaux, comme si on était en janvier
+        run: faketime "${{ matrix.jour }} 05:40:00" python -u -m collecte.quotidien
+      - name: inventer quelques jugements de janvier
+        if: matrix.jour == '2027-01-06'
         run: |
           python - <<'P'
-          from connecteur.serveur import chercher_societe, histoire_legale, risque_du_groupe
-          print("CONNECTEUR", chercher_societe("habitat france")[:1])
-          for siren in ("428268023", "389389545"):
-              h = histoire_legale(siren); print("CONNECTEUR", siren, len(h), [a for a in h if a["sorte"].startswith("Proc")][:4])
-          print("CONNECTEUR", risque_du_groupe("56.10A", 4, "caches"))
+          import duckdb, os
+          f = "donnees/final/procedures.parquet"
+          c = duckdb.connect()
+          c.execute(f"""COPY (SELECT * FROM '{f}' UNION ALL BY NAME
+              SELECT * REPLACE ('ESSAI' || id AS id, DATE '2027-01-05' AS date_jugement, DATE '2027-01-06' AS date_parution, '20270004' AS parution)
+              FROM '{f}' WHERE date_parution BETWEEN DATE '2026-12-10' AND DATE '2026-12-28' AND famille = 'Jugement d''ouverture' AND siren IS NULL LIMIT 50) TO 'n.parquet' (FORMAT parquet)""")
+          os.replace("n.parquet", f)
+          vivantes = c.execute("SELECT siren FROM 'donnees/final/societes.parquet' s WHERE etat = 'A' AND siren NOT IN (SELECT siren FROM 'donnees/final/procedures.parquet' WHERE siren IS NOT NULL) ORDER BY hash(siren) LIMIT 60").fetchall()
+          c.execute(f"CREATE TABLE p AS SELECT * FROM '{f}'")
+          c.executemany("INSERT INTO p BY NAME SELECT 'ESSAI' || ? AS id, ?::INT AS siren, 'pm' AS personne, '75' AS departement, 'annonce' AS type_avis, '20270004' AS parution, 'Jugement d''ouverture' AS famille, 'Jugement d''ouverture de liquidation judiciaire' AS nature, DATE '2027-01-06' AS date_parution, false AS date_inversee, DATE '2027-01-05' AS date_jugement", [(s, s) for (s,) in vivantes])
+          c.execute(f"COPY (SELECT * FROM p) TO 'n.parquet' (FORMAT parquet)"); os.replace("n.parquet", f)
+          P
+      - name: refaire les totaux
+        run: cd entrepot && faketime "${{ matrix.jour }} 05:42:00" dbt build --select resource_type:seed +fait_mois +fait_stock +defaillances +dim_date +dim_secteur +dim_departement | tail -4
+      - run: faketime "${{ matrix.jour }} 05:43:00" python -u -m publier.site quotidien && faketime "${{ matrix.jour }} 05:43:00" python -u -m publier.powerbi
+      - name: ouvrir une fausse prévision et compter
+        env: { SISMO_CLE: "une phrase de test, pas la vraie" }
+        run: |
+          rm -rf scelle
+          python - <<'P'
+          import duckdb, numpy as np
+          from modele.sceller import sceller
+          s = duckdb.sql("SELECT siren FROM 'donnees/final/societes.parquet' WHERE etat = 'A' ORDER BY siren").fetchnumpy()["siren"]
+          sceller(np.asarray(s), np.random.default_rng(1).random(len(s)) * 0.03, 2027, "une phrase de test, pas la vraie")
+          P
+          faketime "${{ matrix.jour }} 05:44:00" python -u -m modele.relever 2027
+          python - <<'P'
+          import json
+          d = json.load(open("site/donnees/scelle.json")); f = json.load(open("site/donnees/france.json")); b = json.load(open("site/donnees/battements.json"))
+          print("ESSAI", {k: v for k, v in d.items() if k != "repetition"}, "repetition" in d, f["fin"], f["total"], b["fin"], len(b["jours"]), b["jours"][-8:])
           P
