@@ -20,7 +20,9 @@ sources:
       - name: ventes
         description: Ventes et cessions de fonds (BODACC A).
       - name: bilans
-        description: Ratios financiers des bilans publics (INPI et BCE).
+        description: Ratios financiers des bilans publics (dépôts INPI, calculs du ministère du Travail).
+      - name: liasses
+        description: Détail des bilans publics, cases de la déclaration fiscale (Signaux faibles, INPI).
       - name: societes
         description: Sociétés commerciales du répertoire SIRENE (INSEE).
       - name: periodes

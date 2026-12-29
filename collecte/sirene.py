@@ -19,6 +19,10 @@ FICHIERS = {
 
 DEPARTEMENT = "CASE WHEN codeCommuneEtablissement LIKE '97%' THEN left(codeCommuneEtablissement, 3) ELSE left(codeCommuneEtablissement, 2) END"
 
+# L'adresse sert seulement à savoir combien de sociétés partagent la même : on garde un numéro, pas le texte.
+ADRESSE = """CASE WHEN libelleVoieEtablissement IS NOT NULL AND numeroVoieEtablissement IS NOT NULL
+             THEN hash(codeCommuneEtablissement, numeroVoieEtablissement, typeVoieEtablissement, libelleVoieEtablissement) END"""
+
 SOCIETES = """
 SELECT
     u.siren::INTEGER                          AS siren,
@@ -51,7 +55,9 @@ SELECT
     changementNicSiegeUniteLegale                AS change_siege,
     changementDenominationUniteLegale            AS change_nom,
     changementActivitePrincipaleUniteLegale      AS change_activite,
-    e.departement                                AS departement
+    e.departement                                AS departement,
+    e.commune                                    AS commune,
+    e.adresse                                    AS adresse
 FROM '{periodes}' p
 JOIN societes s ON s.siren = p.siren::INTEGER
 LEFT JOIN sieges e ON e.siren = p.siren AND e.nic = p.nicSiegeUniteLegale
@@ -78,7 +84,8 @@ ORDER BY 1, 2, 3
 def ranger(con, chemins, sortie):
     """Tire des quatre gros fichiers les trois tables utiles."""
     con.execute(f"""CREATE OR REPLACE TABLE sieges AS
-                    SELECT siren, nic, {DEPARTEMENT} AS departement FROM '{chemins['etablissements']}'
+                    SELECT siren, nic, {DEPARTEMENT} AS departement, codeCommuneEtablissement AS commune, {ADRESSE} AS adresse
+                    FROM '{chemins['etablissements']}'
                     WHERE siren IN (SELECT siren FROM '{chemins['unites']}' WHERE categorieJuridiqueUniteLegale BETWEEN 5000 AND 5999)""")
     ecrire_parquet(con, SOCIETES.format(**chemins), sortie / "societes.parquet")
     con.execute(f"CREATE OR REPLACE TABLE societes AS SELECT siren FROM '{sortie}/societes.parquet'")

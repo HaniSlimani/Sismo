@@ -117,5 +117,5 @@ def test_modifications(con, descriptif, oui, non):
 ])
 def test_capital(con, capital, attendu):
     r = passer(con, "creation", acte=json.dumps({"dateCommencementActivite": "2019-04-29"}),
-               listepersonnes=json.dumps({"personne": {"capital": capital, "typePersonne": "pm"}}))
-    assert r["capital"] == attendu and r["date_debut_activite"] == date(2019, 4, 29)
+               listepersonnes=json.dumps({"personne": {"capital": capital, "typePersonne": "pm", "formeJuridique": "Société par actions simplifiée à associé unique"}}, ensure_ascii=False))
+    assert r["capital"] == attendu and r["date_debut_activite"] == date(2019, 4, 29) and r["seul_associe"]

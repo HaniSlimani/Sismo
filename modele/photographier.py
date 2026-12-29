@@ -30,15 +30,22 @@ WHERE d.date_jugement IS NULL OR d.date_jugement > p.photo
 """
 
 
-def photographier(con, jour):
+# Les fichiers de bilans ne sont pas mis à jour tous les jours. Fin 2026, le fichier des ratios s'arrêtait aux dépôts
+# parus 117 jours plus tôt, celui des liasses 330 jours plus tôt. On impose le même retard aux photos du passé :
+# sans ça, le modèle apprendrait avec des bilans plus frais que ceux qu'il aura le jour de la vraie prévision.
+RETARD_RATIOS, RETARD_LIASSES = 117, 330
+
+
+def photographier(con, jour, retard_ratios=RETARD_RATIOS, retard_liasses=RETARD_LIASSES):
     """Crée la table temporaire "photo" : une ligne par société vivante ce jour-là."""
-    con.execute("CREATE OR REPLACE TEMP TABLE photo AS " + REQUETE.replace("$photo", f"DATE '{jour}'"))
+    requete = REQUETE.replace("$photo", f"DATE '{jour}'").replace("$retard_ratios", str(retard_ratios)).replace("$retard_liasses", str(retard_liasses))
+    con.execute("CREATE OR REPLACE TEMP TABLE photo AS " + requete)
     return con.execute("SELECT count(*) FROM photo").fetchone()[0]
 
 
-def enregistrer(con, jour, dossier=PHOTOS):
+def enregistrer(con, jour, dossier=PHOTOS, **retards):
     """Prend la photo, ajoute la réponse, et la range en Parquet."""
-    nombre = photographier(con, jour)
+    nombre = photographier(con, jour, **retards)
     dossier.mkdir(parents=True, exist_ok=True)
     chemin = dossier / f"photo_{jour}.parquet"
     con.execute(f"COPY ({AVEC_REPONSE}) TO '{chemin}' (FORMAT parquet, COMPRESSION zstd)")

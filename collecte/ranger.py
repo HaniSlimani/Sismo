@@ -28,7 +28,7 @@ TABLES = {
         WHERE siren IN (SELECT siren FROM societes) AND type_avis <> 'annulation' AND date_parution IS NOT NULL
         ORDER BY siren, date_parution""",
     "creations": """
-        SELECT DISTINCT siren, famille, date_parution, date_debut_activite, capital
+        SELECT DISTINCT siren, famille, date_parution, date_debut_activite, capital, seul_associe
         FROM read_parquet('{bodacc}/creation_*.parquet')
         WHERE siren IN (SELECT siren FROM societes) AND type_avis <> 'annulation' AND date_parution IS NOT NULL
         ORDER BY siren, date_parution""",
@@ -43,6 +43,7 @@ TABLES = {
         WHERE siren IN (SELECT siren FROM societes) AND type_avis <> 'annulation' AND date_parution IS NOT NULL
         ORDER BY siren, date_parution""",
     "bilans": "SELECT * FROM '{donnees}/bilans.parquet' WHERE siren IN (SELECT siren FROM societes) ORDER BY siren, date_cloture",
+    "liasses": "SELECT * FROM '{donnees}/liasses.parquet' WHERE siren IN (SELECT siren FROM societes) ORDER BY siren, date_cloture",
     "societes": "SELECT * FROM '{donnees}/sirene/societes.parquet' ORDER BY siren",
     "periodes": "SELECT * FROM '{donnees}/sirene/periodes.parquet' ORDER BY siren, date_debut",
     "etablissements": "SELECT * FROM '{donnees}/sirene/etablissements.parquet' ORDER BY siren, nic, date_debut",

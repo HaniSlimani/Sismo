@@ -67,24 +67,59 @@ signes_etablissements AS (
 ),
 
 -- Le bilan : utilisable seulement si son dépôt est déjà paru au BODACC. Sinon personne ne pouvait le lire.
-bilans_ranges AS (
-    SELECT b.*, row_number() OVER (PARTITION BY b.siren ORDER BY b.date_cloture DESC) AS rang
-    FROM bilans b
-    JOIN (SELECT DISTINCT siren, date_cloture FROM passe_comptes) USING (siren, date_cloture)
-    WHERE b.date_cloture > $photo - INTERVAL 48 MONTH AND b.type_bilan <> 'K'
+-- Et les fichiers de bilans ont du retard : on ne prend que les dépôts parus avant la photo moins ce retard.
+depots AS (
+    SELECT siren, date_cloture, min(date_parution) AS date_publique FROM passe_comptes GROUP BY 1, 2
 ),
-signes_bilan AS (
+ratios_ranges AS (
+    SELECT b.*, row_number() OVER (PARTITION BY b.siren ORDER BY b.date_cloture DESC) AS rang
+    FROM bilans b JOIN depots d USING (siren, date_cloture)
+    WHERE d.date_publique <= $photo - INTERVAL ($retard_ratios) DAY AND b.date_cloture > $photo - INTERVAL 48 MONTH
+),
+signes_ratios AS (
     SELECT a.siren,
            date_diff('month', a.date_cloture, $photo)       AS age_bilan,
            (a.type_bilan = 'C')::INT                        AS bilan_complet,
+           a.resultat_cache::INT                            AS resultat_cache,
            a.ca, a.resultat_net, a.ebe,
            a.autonomie, a.endettement, a.liquidite, a.vetuste, a.bfr_sur_ca, a.couverture_interets, a.caf_sur_ca,
            a.capacite_remboursement, a.marge_ebe, a.resultat_sur_ca, a.stocks_jours, a.clients_jours, a.fournisseurs_jours,
            CASE WHEN b.ca > 0 THEN a.ca / b.ca - 1 END      AS evolution_ca,
            a.autonomie - b.autonomie                        AS evolution_autonomie,
            a.marge_ebe - b.marge_ebe                        AS evolution_marge
-    FROM bilans_ranges a
-    LEFT JOIN bilans_ranges b ON b.siren = a.siren AND b.rang = 2
+    FROM ratios_ranges a
+    LEFT JOIN ratios_ranges b ON b.siren = a.siren AND b.rang = 2
+    WHERE a.rang = 1
+),
+liasses_rangees AS (
+    SELECT l.*, row_number() OVER (PARTITION BY l.siren ORDER BY l.date_cloture DESC) AS rang
+    FROM liasses l JOIN depots d USING (siren, date_cloture)
+    WHERE d.date_publique <= $photo - INTERVAL ($retard_liasses) DAY AND l.date_cloture > $photo - INTERVAL 60 MONTH
+),
+pertes AS (
+    SELECT siren, count(*) FILTER (resultat < 0) AS exercices_en_perte FROM liasses_rangees WHERE rang <= 3 GROUP BY siren
+),
+signes_liasse AS (
+    SELECT a.siren,
+           date_diff('month', a.date_cloture, $photo)       AS l_age,
+           ln(a.total_bilan)                                AS l_taille,
+           a.fonds_propres        AS l_fonds_propres,        a.pertes_reportees   AS l_pertes_reportees,
+           a.rentabilite          AS l_rentabilite,          a.exploitation       AS l_exploitation,
+           a.tresorerie           AS l_tresorerie,           a.dettes_bancaires   AS l_dettes_bancaires,
+           a.decouvert            AS l_decouvert,            a.comptes_associes   AS l_comptes_associes,
+           a.dettes_fournisseurs  AS l_dettes_fournisseurs,  a.dettes_fiscales_sociales AS l_dettes_fiscales_sociales,
+           a.autres_dettes        AS l_autres_dettes,        a.provisions         AS l_provisions,
+           a.clients              AS l_clients,              a.interets           AS l_interets,
+           a.couverture_un_an     AS l_couverture_un_an,     a.retard_fiscal_social AS l_retard_fiscal_social,
+           a.delai_fournisseurs   AS l_delai_fournisseurs,   a.capital_mange      AS l_capital_mange,
+           a.effectif             AS l_effectif,             p.exercices_en_perte AS l_exercices_en_perte,
+           a.total_bilan / b.total_bilan - 1                AS l_evolution_taille,
+           a.fonds_propres - b.fonds_propres                AS l_evolution_fonds_propres,
+           a.tresorerie - b.tresorerie                      AS l_evolution_tresorerie,
+           CASE WHEN b.produits > 0 THEN a.produits / b.produits - 1 END AS l_evolution_produits
+    FROM liasses_rangees a
+    LEFT JOIN liasses_rangees b ON b.siren = a.siren AND b.rang = 2
+    LEFT JOIN pertes p ON p.siren = a.siren
     WHERE a.rang = 1
 ),
 
@@ -115,6 +150,7 @@ SELECT
     cr.capital_depart,
     e.* EXCLUDE (siren),
     b.* EXCLUDE (siren),
+    l.* EXCLUDE (siren),
     cd.climat_division, cm.climat_metier, cdep.climat_departement
 FROM vivantes v
 LEFT JOIN signes_comptes        c  USING (siren)
@@ -123,7 +159,8 @@ LEFT JOIN signes_ventes         ve USING (siren)
 LEFT JOIN signes_radiations     r  USING (siren)
 LEFT JOIN signes_creation       cr USING (siren)
 LEFT JOIN signes_etablissements e  USING (siren)
-LEFT JOIN signes_bilan          b  USING (siren)
+LEFT JOIN signes_ratios         b  USING (siren)
+LEFT JOIN signes_liasse         l  USING (siren)
 LEFT JOIN climat_division       cd USING (division)
 LEFT JOIN climat_metier         cm USING (naf)
 LEFT JOIN climat_departement    cdep USING (departement)

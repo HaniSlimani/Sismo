@@ -1,0 +1,63 @@
+name: collecte
+# Reprend toutes les sources depuis le début : 19 années de BODACC, le répertoire SIRENE et les bilans publics.
+on:
+  workflow_dispatch:
+  push:
+    branches: [atelier]
+    paths: [".github/workflows/collecte.yml"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  bodacc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        annee: [2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012, 2011, 2010, 2009, 2008]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - run: pip install -q duckdb requests
+      - run: python -u -m collecte.bodacc ${{ matrix.annee }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "bodacc-${{ matrix.annee }}", path: donnees, retention-days: 90 }
+  fichiers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [sirene, bilans, liasses]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - run: pip install -q duckdb requests
+      - run: python -u -m collecte.${{ matrix.source }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.source }}", path: donnees, retention-days: 90 }
+  ranger:
+    needs: [bodacc, fichiers]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - run: pip install -q duckdb requests
+      - uses: actions/download-artifact@v4
+        with: { path: donnees, merge-multiple: true }
+      - run: python -u -m collecte.ranger 2>&1 | tee /tmp/journal.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: final, path: donnees/final, retention-days: 90 }
+      - name: envoyer un échantillon et le journal
+        if: always() && github.ref_name == 'atelier'
+        run: |
+          PYTHONPATH=. python -u atelier/echantillon.py 2>&1 | tee -a /tmp/journal.txt || true
+          mkdir -p /tmp/envoi && cp /tmp/journal.txt /tmp/envoi/ && cp -r echantillon /tmp/envoi/ || true
+          cd /tmp/envoi && git init -q -b journaux && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          find echantillon -size +95M -exec sh -c 'split -b 90M -d "$1" "$1.part" && rm "$1"' _ {} \;
+          git add -A && git commit -qm "échantillon" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" journaux

@@ -1,5 +1,5 @@
 """
-Collecte des ratios financiers calculés sur les bilans publics (INPI et Banque centrale européenne).
+Collecte des ratios financiers calculés sur les bilans publics (dépôts INPI, calculs du ministère du Travail).
 
     python -m collecte.bilans
 """

@@ -46,7 +46,7 @@ def requete(fichier, filtre="true"):
     colonnes = ",\n    ".join(
         f"CASE WHEN type_bilan = 'S' THEN {f'''liasse['{simple}']''' if simple else 'NULL'} ELSE liasse['{complet}'] END AS {nom}"
         for nom, (complet, simple) in CASES.items())
-    ca = "CASE WHEN type_bilan = 'S' THEN coalesce(liasse['210'], 0) + coalesce(liasse['214'], 0) + coalesce(liasse['218'], 0) ELSE liasse['FL'] END"
+    ca = "CASE WHEN type_bilan = 'S' THEN coalesce(liasse['210'], 0)::BIGINT + coalesce(liasse['214'], 0) + coalesce(liasse['218'], 0) ELSE liasse['FL'] END"
     return f"""
 SELECT
     siren::INTEGER        AS siren,
