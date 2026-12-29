@@ -18,7 +18,7 @@ SELECT
     interets / total_bilan                                 AS interets,
     CASE WHEN dettes_un_an > 0 THEN actif_circulant / dettes_un_an END                       AS couverture_un_an,
     -- plusieurs mois d'impôts et de cotisations en attente : signe classique d'un retard de paiement
-    CASE WHEN salaires + charges_sociales > 0 THEN dettes_fiscales_sociales / (salaires + charges_sociales) END AS retard_fiscal_social,
+    CASE WHEN salaires::BIGINT + charges_sociales > 0 THEN dettes_fiscales_sociales / (salaires::BIGINT + charges_sociales) END AS retard_fiscal_social,
     CASE WHEN produits > 0 THEN 365.0 * fournisseurs / produits END                          AS delai_fournisseurs,
     CASE WHEN capital > 0 THEN (capitaux_propres < capital / 2)::INT END                     AS capital_mange
 FROM {{ source('brut', 'liasses') }}

@@ -1,11 +1,14 @@
 """
 Rassemble les fichiers collectés : une table par sujet, seulement les sociétés, sans doublon.
 
-    python -m collecte.ranger
+    python -m collecte.ranger                 toutes les tables
+    python -m collecte.ranger procedures      seulement celle-là
 
 Entrée : donnees/bodacc/<famille>_<annee>.parquet, donnees/sirene/, donnees/bilans.parquet
 Sortie : donnees/final/*.parquet
 """
+
+import sys
 
 from collecte.outils import DOSSIER_DONNEES, ecrire_parquet, ouvrir
 
@@ -50,12 +53,12 @@ TABLES = {
 }
 
 
-def ranger(donnees=DOSSIER_DONNEES, memoire="11GB"):
+def ranger(donnees=DOSSIER_DONNEES, memoire="11GB", tables=None):
     con = ouvrir(memoire)
     con.execute(f"CREATE TABLE societes AS SELECT siren FROM '{donnees}/sirene/societes.parquet'")
     return {nom: ecrire_parquet(con, requete.format(bodacc=donnees / "bodacc", donnees=donnees), donnees / "final" / f"{nom}.parquet")
-            for nom, requete in TABLES.items()}
+            for nom, requete in TABLES.items() if not tables or nom in tables}
 
 
 if __name__ == "__main__":
-    ranger()
+    ranger(tables=sys.argv[1:])

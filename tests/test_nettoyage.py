@@ -79,7 +79,7 @@ def test_liquidation(con):
         "type": "initial", "famille": "Jugement d'ouverture", "nature": "Jugement d'ouverture de liquidation judiciaire", "date": "2026-12-10",
         "complementJugement": "Jugement prononçant la liquidation judiciaire, date de cessation des paiements le 9 mars 2026, désignant liquidateur X"}))
     assert (r["siren"], r["personne"], r["date_jugement"], r["date_cessation"]) == (539358143, "pm", date(2026, 12, 10), date(2026, 3, 9))
-    assert r["texte_liquidation"] and not r["texte_redressement"] and not r["date_inversee"]
+    assert r["etape_texte"] == "liquidation" and not r["date_inversee"]
     assert "texte" not in r  # le texte du jugement, qui cite des personnes, n'est pas gardé
 
 
@@ -88,7 +88,7 @@ def test_liquidation_annoncee_autrement(con):
         "famille": "Jugement prononçant", "nature": "Autre jugement prononçant", "date": "5 septembre 2012",
         "complementJugement": "Jugement prononçant la liquidation judiciaire sous le régime de droit commun ; date cessation des paiements : 01/07/2012 ; les créances"}))
     assert (r["date_parution"], r["date_inversee"], r["date_jugement"], r["date_cessation"]) == (date(2012, 10, 5), True, date(2012, 9, 5), date(2012, 7, 1))
-    assert r["texte_liquidation"]
+    assert r["etape_texte"] == "liquidation"
 
 
 def test_comptes(con):
@@ -119,3 +119,37 @@ def test_capital(con, capital, attendu):
     r = passer(con, "creation", acte=json.dumps({"dateCommencementActivite": "2019-04-29"}),
                listepersonnes=json.dumps({"personne": {"capital": capital, "typePersonne": "pm", "formeJuridique": "Société par actions simplifiée à associé unique"}}, ensure_ascii=False))
     assert r["capital"] == attendu and r["date_debut_activite"] == date(2019, 4, 29) and r["seul_associe"]
+
+
+@pytest.mark.parametrize("texte, etape", [
+    # formules relevées dans les « Autre jugement » de 2015 à 2026
+    ("Ouvre les opérations de la liquidation judiciaire - Date de cessation des paiements : 12 juin 2025 - Liquidateur : X", "liquidation"),
+    ("Ouvre les opérations de la liquidation judiciaire simplifiée - N° RG : 26/00012", "liquidation"),
+    ("Prononce l'ouverture d'une procédure de liquidation judiciaire et a décidé de l'application de la liquidation simplifiée", "liquidation"),
+    ("Jugement prononçant la liquidation judiciaire, référencée LJ 23/12, et ordonnant la cessation immédiate de l'activité", "liquidation"),
+    ("Jugement constatant l’état d’insolvabilité notoire et prononçant la liquidation judiciaire simplifiée", "liquidation"),
+    ("Jugement prononçant l’ouverture de la liquidation judiciaire simplifiée. Date d’insolvabilité notoire : 3 mai 2019", "liquidation"),
+    ("Ouvre la procédure de redressement - Date de cessation des paiements : 5 avril 2026 - Mandataire : X", "redressement"),
+    ("Ouvre la procédure de redressement après conversion de la procédure de sauvegarde", "redressement"),
+    ("Jugement prononçant le redressement judiciaire, référencé RJ 25/3, et fixant à six mois la période d'observation", "redressement"),
+    ("Jugement du tribunal de commerce de Melun en date du 02/02/2026 prononçant l'ouverture d'une procédure de redressement judiciaire", "redressement"),
+    ("Prononce la liquidation judiciaire sur conversion de la procédure de redressement - Liquidateur : X", "conversion"),
+    ("Prononce la liquidation judiciaire simplifiée sur conversion de la procédure de redressement - N° RG : 26/1", "conversion"),
+    ("Ouvre la liquidation judiciaire après résolution du plan de redressement - Date de cessation des paiements : 1 mai 2026", "conversion"),
+    ("Jugement prononçant la conversion en liquidation judiciaire simplifiée désignant liquidateur X", "conversion"),
+    ("Par jugement, le tribunal a prononcé la conversion de la procédure de redressement judiciaire en liquidation judiciaire", "conversion"),
+    ("Clôture pour insuffisance d'actif - N° RG : 25/00005", "cloture"),
+    ("Clôture la procédure de redressement après arrêté d'un plan - N° RG : 24/1", "cloture"),
+    ("Jugement de clôture de la procédure de liquidation judiciaire. Mandataire judiciaire : X", "cloture"),
+    ("Arrête un plan de redressement - Selon les modalités suivantes : paiement des créances", "plan"),
+    # ce qui n'ouvre rien
+    ("Jugement prononçant la réouverture de la procédure de la liquidation judiciaire et a nommé X", "autre"),
+    ("Jugement du tribunal de commerce de Paris en date du 8 octobre 2019 rectifie le jugement rendu le 3 septembre 2019 prononçant la liquidation judiciaire", "autre"),
+    ("RLJ prorogation période d'observation - N° RG : 26/00550", None),
+    ("Jugement de poursuite de la période d’observation dans le cadre de la procédure de redressement judiciaire", None),
+    ("Dépôt de l'état des créances à la chambre commerciale du tribunal judiciaire", None),
+])
+def test_etape_lue_dans_le_texte(con, texte, etape):
+    r = passer(con, "collective", listepersonnes='{"personne": {"typePersonne": "pm"}}', jugement=json.dumps({
+        "famille": "Extrait de jugement", "nature": "Autre jugement et ordonnance", "date": "2026-06-09", "complementJugement": texte}))
+    assert r["etape_texte"] == etape

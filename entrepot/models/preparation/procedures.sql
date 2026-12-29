@@ -25,8 +25,8 @@ SELECT
         WHEN nature ILIKE '%conversion en redressement%'
           OR nature ILIKE '%résolution du plan%redressement judiciaire'
           OR nature ILIKE '%ouvrant une procédure de redressement%'                            THEN 'redressement'
-        WHEN nature IN ('Autre jugement prononçant', 'Autre jugement d''ouverture') AND texte_liquidation  THEN 'liquidation'
-        WHEN nature IN ('Autre jugement prononçant', 'Autre jugement d''ouverture') AND texte_redressement THEN 'redressement'
+        -- une case fourre-tout : on lit le texte
+        WHEN nature ILIKE 'Autre%jugement%'                                                    THEN coalesce(etape_texte, 'autre')
         WHEN famille = 'Jugement de clôture'                                                   THEN 'cloture'
         WHEN nature ILIKE '%plan de redressement%' OR nature ILIKE '%plan de sauvegarde%'
           OR nature ILIKE '%plan de continuation%'                                             THEN 'plan'

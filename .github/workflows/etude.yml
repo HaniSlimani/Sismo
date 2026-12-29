@@ -15,7 +15,22 @@ env:
   PYTHONPATH: ${{ github.workspace }}
   COLLECTE: 52551579812
 jobs:
+  collective:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        annee: [2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012, 2011, 2010, 2009, 2008]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - run: pip install -q duckdb requests
+      - run: python -u -m collecte.bodacc ${{ matrix.annee }} collective
+      - uses: actions/upload-artifact@v4
+        with: { name: "collective-${{ matrix.annee }}", path: donnees, retention-days: 30 }
   entrepot:
+    needs: collective
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -25,7 +40,9 @@ jobs:
       - run: pip install -q -r requirements.txt
       - uses: actions/download-artifact@v4
         with: { path: donnees/final, name: final, run-id: "${{ env.COLLECTE }}", github-token: "${{ github.token }}" }
-      - run: ls -la donnees/final && df -h / && free -g
+      - uses: actions/download-artifact@v4
+        with: { path: donnees, pattern: "collective-*", merge-multiple: true }
+      - run: mkdir -p donnees/sirene && cp donnees/final/societes.parquet donnees/sirene/ && python -m collecte.ranger procedures && python atelier/verifier_texte.py | tee /tmp/journal_texte.txt
       - name: monter l'entrepôt et le tester
         run: cd entrepot && dbt build 2>&1 | tee /tmp/journal_dbt.txt | tail -60; exit ${PIPESTATUS[0]}
       - name: prendre les photos
@@ -39,6 +56,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: base, path: donnees/sismo.duckdb, retention-days: 30, compression-level: 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: procedures, path: donnees/final/procedures.parquet, retention-days: 90 }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: photos, path: donnees/photos, retention-days: 30, compression-level: 0 }
