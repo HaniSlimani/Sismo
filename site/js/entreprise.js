@@ -44,6 +44,32 @@ export function remettreALEndroit(texte, parution) {
   return ecart(inverse) + 10 < ecart(d) ? inverse : d;
 }
 
+/**
+ * Beaucoup d'annonces sont rangées sous « Autre jugement » : c'est le début du texte qui dit ce qui s'est passé.
+ * Mêmes règles, dans le même ordre, que collecte/sql/collective.sql.
+ */
+export function etapeLue(texte) {
+  const t = (texte ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const [court, long] = [t.slice(0, 300), t.slice(0, 500)];
+  if (/rectifi|reouverture|reprise de la procedure|infirm/.test(court)) return "autre";
+  if (/^(jugement |ordonnance )?(de |prononcant (la )?|portant )?(la )?clotur/.test(t.slice(0, 120))) return "cloture";
+  if (/conversion.{0,120}en liquidation|liquidation judiciaire[a-z ]{0,40}(sur|par|apres) (la )?(conversion|resolution)|resolution du plan.{0,160}liquidation/.test(long)) return "conversion";
+  if (/arret(e|ant|er) (un|le) plan de (redressement|sauvegarde|continuation|traitement)/.test(court)) return "plan";
+  if (/ouvre les operations de la liquidation|(prononc|ouvr|ouvert)[a-z]*[a-z'’ ]{0,45}liquidation judiciaire/.test(long)) return "liquidation";
+  if (/(prononc|ouvr|ouvert)[a-z]*[a-z'’ ]{0,45}redressement/.test(long)) return "redressement";
+  if (/(prononc|ouvr|ouvert)[a-z]*[a-z'’ ]{0,45}sauvegarde/.test(long)) return "sauvegarde";
+  return null;
+}
+
+const DIRE_ETAPE = {
+  liquidation: "Ouverture d'une liquidation judiciaire",
+  redressement: "Ouverture d'un redressement judiciaire",
+  sauvegarde: "Ouverture d'une sauvegarde",
+  conversion: "Conversion en liquidation judiciaire",
+  plan: "Plan arrêté par le tribunal",
+  cloture: "Clôture de la procédure",
+};
+
 const lireBloc = (t) => { try { return JSON.parse(t) ?? {}; } catch { return {}; } };
 
 /** Une annonce brute devient : quand, quoi, et avec quelle force elle secoue le tracé. */
@@ -64,8 +90,10 @@ export function traduire(a) {
   if (a.familleavis === "collective") {
     const j = lireBloc(a.jugement);
     const jugement = /^\d{4}-\d\d-\d\d$/.test(j.date ?? "") ? j.date : null;
-    const ouverture = /ouverture|conversion|prononçant/i.test(`${j.famille} ${j.nature}`);
-    return { ...base, force: ouverture ? 1 : 0.6, grave: true, ouverture, jugement, texte: `${j.nature ?? "Procédure collective"}${jugement ? `, le ${dateLongue(jugement)}` : ""}` };
+    const etape = /^autre.*jugement/i.test(j.nature ?? "") ? etapeLue(j.complementJugement) : null;
+    const nature = DIRE_ETAPE[etape] ?? j.nature ?? "Procédure collective";
+    const ouverture = /ouverture|conversion|résolution du plan.*(liquidation|redressement)/i.test(nature) && !/extension|réouverture/i.test(nature);
+    return { ...base, force: ouverture ? 1 : 0.6, grave: true, ouverture, jugement, texte: `${nature}${jugement ? `, le ${dateLongue(jugement)}` : ""}` };
   }
   if (a.familleavis === "creation" || a.familleavis === "immatriculation") return { ...base, force: 0.65, texte: "Immatriculation au registre du commerce" };
   if (a.familleavis === "vente") return { ...base, force: 0.55, texte: lireBloc(a.acte).vente?.categorieVente ?? "Vente ou cession de fonds" };
