@@ -26,7 +26,7 @@ from sklearn.metrics import roc_auc_score
 from collecte.outils import dire
 from modele.apprendre import apprendre, charger, indices, prevoir
 from modele.evaluer import DERNIERE, FAMILLES, OUBLI, PART_SAINES, PREMIERE_PHOTO, RESULTATS, TOURS, attraper, grille_classique, photos_avant
-from modele.photographier import PHOTOS
+from modele.photographier import BASE, PHOTOS
 
 METIERS = Path("publier/metiers.csv")
 SEEDS = Path("entrepot/seeds")
@@ -108,8 +108,9 @@ def tirer_la_ville(juge, hasard):
     tombees = juge.index[juge.tombe_12m].to_numpy()
     combien = round(len(tombees) / n * VILLE)
     trouvees = round(attraper(juge.tombe_12m, juge.grille, 0.1) * combien)     # ce que la grille des banques en attrape
+    redresses = round(float((juge.type[tombees] == "redressement").mean()) * combien)
     haut_grille = set(juge.grille.nlargest(n // 10).index)
-    for _ in range(5000):
+    for _ in range(50_000):
         choix, parts = [], set()
         for k in range(combien):
             # la k-ième chute de la ville est prise autour de la même place dans la file de toutes les chutes
@@ -119,7 +120,7 @@ def tirer_la_ville(juge, hasard):
                 break
             parts.add(juge.part[i])
             choix.append(i)
-        if len(choix) == combien and sum(i in haut_grille for i in choix) == trouvees:
+        if len(choix) == combien and sum(i in haut_grille for i in choix) == trouvees and sum(juge.type[choix] == "redressement") == redresses:
             break
     else:
         raise SystemExit("pas trouvé de tirage qui respecte les proportions")
@@ -197,14 +198,20 @@ def ecrire_duels(annee, juge, modele, hasard, noms, sortie):
     poids, place = raisons(modele, lignes), juge.score.rank(ascending=False, pct=True)
 
     def dire_un(i):
-        return decrire(lignes.loc[i], poids.loc[i], *noms) | {"p": round(float(place[i]) * 100, 1)}
+        return decrire(lignes.loc[i], poids.loc[i], *noms) | {"p": round(float(place[i]) * 100, 1)} | ({"q": lignes.type[i][0]} if lignes.tombe_12m[i] else {})
 
     contenu = {"annee": annee, "gagnes": round(gagnes, 4), "duels": [{"tombe": dire_un(a), "tient": dire_un(b), "sismo": int(g)} for a, b, g in duels]}
     (sortie / "duels.json").write_text(json.dumps(contenu, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     dire(f"duels : le modèle en gagne {sum(g for *_, g in duels)} sur {len(duels)}")
 
 
-def tout(annee=DERNIERE, dossier=PHOTOS, sortie=RESULTATS, tours=TOURS, premiere=PREMIERE_PHOTO, part=PART_SAINES):
+def types_de_chute(base=BASE):
+    """Redressement (l'entreprise continue, sous contrôle) ou liquidation (elle ferme)."""
+    with duckdb.connect(str(base), read_only=True) as con:
+        return con.execute("SELECT siren, type FROM defaillances").df().set_index("siren").type
+
+
+def tout(annee=DERNIERE, dossier=PHOTOS, sortie=RESULTATS, tours=TOURS, premiere=PREMIERE_PHOTO, part=PART_SAINES, base=BASE):
     sortie.mkdir(exist_ok=True)
     metiers, divisions, regions = references()
     hasard = np.random.default_rng(annee)
@@ -213,6 +220,7 @@ def tout(annee=DERNIERE, dossier=PHOTOS, sortie=RESULTATS, tours=TOURS, premiere
     juge = charger([f"{annee - 1}-12-31"], dossier=dossier)
     juge["score"] = prevoir(modele, juge)
     juge["grille"] = grille_classique(appris, juge.drop(columns=["score"]))
+    juge["type"] = juge.siren.map(types_de_chute(base)).where(juge.tombe_12m, "")
     del appris
     comptees = juge.assign(region=juge.departement.map(regions)).groupby(["naf", "region"]).size()
     assez = set(comptees[comptees >= 100].index)
@@ -221,7 +229,7 @@ def tout(annee=DERNIERE, dossier=PHOTOS, sortie=RESULTATS, tours=TOURS, premiere
     poids = raisons(modele, ville)
     rang_grille = ville.grille.rank(ascending=False, method="first").astype(int)
     mois = pd.to_datetime(ville.date_jugement).dt.month
-    maisons = [decrire(ligne, poids.loc[i], metiers, divisions, regions, assez) | {"b": int(rang_grille[i])} | ({"t": int(mois[i])} if ligne.tombe_12m else {}) for i, ligne in ville.iterrows()]
+    maisons = [decrire(ligne, poids.loc[i], metiers, divisions, regions, assez) | {"b": int(rang_grille[i])} | ({"t": int(mois[i]), "q": ligne.type[0]} if ligne.tombe_12m else {}) for i, ligne in ville.iterrows()]
     trouve = sum("t" in m for m in maisons[:100])
     (sortie / "ville.json").write_text(json.dumps({"annee": annee, "societes": len(juge), "chutes": int(juge.tombe_12m.sum()), "maisons": maisons}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     dire(f"ville : {sum('t' in m for m in maisons)} chutes, {trouve} dans les 100 premières, {sum('t' in m and m['b'] <= 100 for m in maisons)} pour la grille des banques")
