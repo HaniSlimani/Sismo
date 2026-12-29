@@ -59,7 +59,7 @@ Ce sont eux qui ont pris le plus de temps.
 | Un passé réécrit | SIRENE corrige « emploie des salariés » après la chute d'une société. Vues d'aujourd'hui, celles tombées en 2025 avaient l'air vides avant de tomber : le modèle lisait l'avenir | L'indice est retiré. [`modele/fuites.py`](modele/fuites.py) cherche la même signature dans tous les autres |
 | Textes abîmés | « procÃ©dure » dans une partie des annonces de 2016 à 2018 | Réparés avant lecture |
 
-À chaque passage, un test compare mes totaux sur douze mois à ceux de la Banque de France : 3 % d'écart au plus, sinon rien n'est publié.
+À chaque passage, un test compare mes totaux sur douze mois à ceux de la Banque de France : 3 % d'écart au plus, sinon rien n'est publié. Et [`modele/recompter.py`](modele/recompter.py) recompte les chutes par un autre chemin, sans l'entrepôt : 52 307 sociétés en 2026, le même nombre à l'unité près.
 
 ## La prévision 2027
 
