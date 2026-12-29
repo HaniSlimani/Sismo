@@ -29,7 +29,6 @@ SELECT
     activitePrincipaleUniteLegale             AS naf,
     nomenclatureActivitePrincipaleUniteLegale AS nomenclature,
     activitePrincipaleNAF25UniteLegale        AS naf25,
-    caractereEmployeurUniteLegale             AS employeur,
     trancheEffectifsUniteLegale               AS tranche_effectif,
     anneeEffectifsUniteLegale::SMALLINT       AS annee_effectif,
     categorieEntreprise                       AS categorie_entreprise,
@@ -52,7 +51,6 @@ SELECT
     changementNicSiegeUniteLegale                AS change_siege,
     changementDenominationUniteLegale            AS change_nom,
     changementActivitePrincipaleUniteLegale      AS change_activite,
-    caractereEmployeurUniteLegale                AS employeur,
     e.departement                                AS departement
 FROM '{periodes}' p
 JOIN societes s ON s.siren = p.siren::INTEGER

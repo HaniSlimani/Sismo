@@ -29,11 +29,12 @@ export async function annonces(siren) {
 /** Le jour et le mois sont inversés dans une partie des vieilles annonces : le numéro du journal permet de corriger. */
 export function remettreALEndroit(texte, parution) {
   const d = versDate(texte);
-  const numero = Number(String(parution).slice(4));
-  const [a, m, j] = [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()];
-  if (j > 12 || !(numero >= 1 && numero <= 260)) return d;
-  const inverse = new Date(Date.UTC(a, j - 1, m));
-  const ecart = (x) => Math.abs((x - Date.UTC(a, 0, 0)) / 86_400_000 - (numero * 365) / 250);
+  const lu = /^(20\d\d)0([0-2]\d\d)$/.exec(parution ?? "");
+  const [m, j] = [d.getUTCMonth() + 1, d.getUTCDate()];
+  if (!lu || j > 12) return d;
+  const attendue = Date.UTC(Number(lu[1]), 0, 1 + Math.round((Number(lu[2]) * 365) / 250));
+  const inverse = new Date(Date.UTC(d.getUTCFullYear(), j - 1, m));
+  const ecart = (x) => Math.abs(x - attendue) / 86_400_000;
   return ecart(inverse) + 10 < ecart(d) ? inverse : d;
 }
 

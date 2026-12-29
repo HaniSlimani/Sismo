@@ -1,0 +1,15 @@
+name: sonde
+on:
+  push:
+    branches: [atelier]
+    paths: [".github/workflows/sonde.yml"]
+jobs:
+  sonde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - run: pip install -q duckdb requests
+      - run: python -u atelier/sonde_liasse.py

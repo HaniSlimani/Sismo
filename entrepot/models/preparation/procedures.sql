@@ -1,10 +1,17 @@
 -- Les procédures collectives, avec l'étape écrite en clair.
 {{ config(materialized='table') }}
 
+WITH dates AS (
+    SELECT * REPLACE (
+        -- un jugement daté d'après sa parution : si l'écart est petit, c'est la parution qui est fausse, sinon c'est le jugement
+        CASE WHEN date_jugement BETWEEN date_parution AND date_parution + INTERVAL 60 DAY THEN date_jugement ELSE date_parution END AS date_parution,
+        CASE WHEN date_jugement BETWEEN DATE '1985-01-01' AND date_parution + INTERVAL 60 DAY THEN date_jugement ELSE date_parution END AS date_jugement
+    )
+    FROM {{ source('brut', 'procedures') }}
+    WHERE date_parution IS NOT NULL
+)
 SELECT
-    id, siren, personne, departement, nature, date_parution, date_inversee,
-    -- 2 % des jugements n'ont pas de date lisible : on prend alors la date de parution
-    coalesce(CASE WHEN date_jugement BETWEEN DATE '1985-01-01' AND date_parution THEN date_jugement END, date_parution) AS date_jugement,
+    id, siren, personne, departement, nature, date_parution, date_inversee, date_jugement,
     CASE WHEN date_cessation BETWEEN date_jugement - INTERVAL 36 MONTH AND date_jugement THEN date_cessation END AS date_cessation,
     CASE
         WHEN type_avis = 'annulation' OR famille LIKE 'Rétractation%'                          THEN 'annulation'
@@ -24,5 +31,4 @@ SELECT
         WHEN nature ILIKE '%plan de cession%'                                                  THEN 'cession'
         ELSE 'autre'
     END AS etape
-FROM {{ source('brut', 'procedures') }}
-WHERE date_parution IS NOT NULL
+FROM dates

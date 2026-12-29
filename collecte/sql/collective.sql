@@ -4,7 +4,7 @@ WITH lu AS (
     SELECT
         id,
         lire_siren(registre)                                   AS siren,
-        TRY_CAST(right(parution, 4) AS INTEGER)                AS numero,
+        parution,
         dateparution,
         typeavis                                               AS type_avis,
         numerodepartement                                      AS departement,
@@ -16,9 +16,9 @@ WITH lu AS (
     FROM brut
 )
 SELECT
-    id, siren, personne, departement, type_avis, numero, famille, nature,
-    date_a_l_endroit(dateparution, numero)                      AS date_parution,
-    date_a_l_endroit(dateparution, numero) <> dateparution      AS date_inversee,
+    id, siren, personne, departement, type_avis, parution, famille, nature,
+    date_a_l_endroit(dateparution, parution)                    AS date_parution,
+    date_a_l_endroit(dateparution, parution) <> dateparution    AS date_inversee,
     date_jugement,
     -- le jour où l'entreprise a cessé de payer, souvent des mois avant le jugement
     lire_date(regexp_extract(texte,

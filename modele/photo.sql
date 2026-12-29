@@ -10,7 +10,7 @@ passe_creations   AS (SELECT * FROM creations   WHERE date_parution <= $photo),
 
 -- Les sociétés en activité ce jour-là, qui ne sont jamais passées devant le tribunal.
 vivantes AS (
-    SELECT p.siren, s.date_creation, p.categorie_juridique, p.naf, left(p.naf, 2) AS division, p.departement, p.employeur
+    SELECT p.siren, s.date_creation, p.categorie_juridique, p.naf, left(p.naf, 2) AS division, p.departement
     FROM periodes p
     JOIN societes s USING (siren)
     WHERE p.date_debut <= $photo AND (p.date_fin IS NULL OR p.date_fin >= $photo)
@@ -40,7 +40,6 @@ signes_changements AS (
            count(*) FILTER (siege)                                                    AS siege_24m,
            count(*) FILTER (capital)                                                  AS capital_24m,
            max(capital_baisse)::INT                                                   AS capital_baisse,
-           max(capitaux_perdus)::INT                                                  AS capitaux_perdus,
            count(*) FILTER (activite)                                                 AS activite_24m,
            count(*) FILTER (nom)                                                      AS nom_24m,
            count(*) FILTER (forme)                                                    AS forme_24m,
@@ -55,12 +54,13 @@ signes_ventes     AS (SELECT siren, count(*) AS ventes_24m FROM passe_ventes GRO
 signes_radiations AS (SELECT siren, count(*) AS radiations_24m FROM passe_radiations GROUP BY siren),
 signes_creation   AS (SELECT siren, arg_min(capital, date_parution) AS capital_depart FROM passe_creations WHERE capital IS NOT NULL GROUP BY siren),
 
--- Les établissements ouverts, et ceux fermés dans les deux ans.
+-- Les établissements ouverts, ceux fermés dans les deux ans, et s'il y a des salariés quelque part.
 signes_etablissements AS (
     SELECT siren,
            count(DISTINCT nic) FILTER (etat = 'A' AND (date_fin IS NULL OR date_fin >= $photo))                    AS etablissements,
            count(DISTINCT nic) FILTER (etat = 'F' AND change_etat AND date_debut > $photo - INTERVAL 24 MONTH)     AS fermetures_24m,
-           count(DISTINCT nic) FILTER (etat = 'A' AND change_etat AND date_debut > $photo - INTERVAL 24 MONTH)     AS ouvertures_24m
+           count(DISTINCT nic) FILTER (etat = 'A' AND change_etat AND date_debut > $photo - INTERVAL 24 MONTH)     AS ouvertures_24m,
+           max((etat = 'A' AND employeur = 'O' AND (date_fin IS NULL OR date_fin >= $photo))::INT)                 AS employeur
     FROM etablissements
     WHERE date_debut <= $photo
     GROUP BY siren
@@ -108,7 +108,6 @@ SELECT
     $photo                                                   AS photo,
     round(date_diff('day', v.date_creation, $photo) / 365.25, 2)::FLOAT AS age,
     v.categorie_juridique, v.naf, v.division, v.departement,
-    (v.employeur = 'O')::INT                                 AS employeur,
     c.* EXCLUDE (siren),
     h.* EXCLUDE (siren),
     coalesce(ve.ventes_24m, 0)                               AS ventes_24m,

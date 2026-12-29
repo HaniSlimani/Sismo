@@ -5,8 +5,6 @@ model-paths: [models]
 seed-paths: [seeds]
 test-paths: [tests]
 macro-paths: [macros]
-target-path: ../donnees/dbt
-clean-targets: [../donnees/dbt]
 
 vars:
   # premier et dernier jour couverts par les tables en étoile
@@ -24,3 +22,6 @@ seeds:
     +column_types:
       code_departement: varchar
       code_division: varchar
+
+flags:
+  send_anonymous_usage_stats: false

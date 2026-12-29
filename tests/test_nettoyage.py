@@ -59,17 +59,19 @@ def test_dates_ecrites(con, texte, attendu):
     assert valeur(con, "lire_date(?::VARCHAR)", texte) == attendu
 
 
-@pytest.mark.parametrize("lue, numero, vraie", [
-    (date(2012, 5, 10), 193, date(2012, 10, 5)),   # inversée dans l'open data
-    (date(2012, 3, 1), 1, date(2012, 1, 3)),
-    (date(2012, 12, 2), 30, date(2012, 2, 12)),
-    (date(2012, 10, 16), 200, date(2012, 10, 16)),  # jour > 12 : rien à inverser
-    (date(2012, 6, 6), 107, date(2012, 6, 6)),
-    (date(2026, 1, 6), 2, date(2026, 1, 6)),       # déjà juste
-    (date(2026, 12, 11), 238, date(2026, 12, 11)),
+@pytest.mark.parametrize("lue, parution, vraie", [
+    (date(2012, 5, 10), "20120193", date(2012, 10, 5)),   # inversée dans l'open data
+    (date(2012, 3, 1), "20120001", date(2012, 1, 3)),
+    (date(2012, 12, 2), "20120030", date(2012, 2, 12)),
+    (date(2015, 2, 1), "20140251", date(2015, 1, 2)),     # numéro de 2014 paru début 2015
+    (date(2012, 10, 16), "20120200", date(2012, 10, 16)),  # jour > 12 : rien à inverser
+    (date(2012, 6, 6), "20120107", date(2012, 6, 6)),
+    (date(2026, 1, 2), "20250252", date(2026, 1, 2)),     # dernier numéro de 2025, paru le 2 janvier
+    (date(2026, 1, 6), "20260002", date(2026, 1, 6)),
+    (date(2026, 12, 11), "20260238", date(2026, 12, 11)),
 ])
-def test_jour_et_mois_inverses(con, lue, numero, vraie):
-    assert valeur(con, "date_a_l_endroit(?::DATE, ?)", lue, numero) == vraie
+def test_jour_et_mois_inverses(con, lue, parution, vraie):
+    assert valeur(con, "date_a_l_endroit(?::DATE, ?)", lue, parution) == vraie
 
 
 def test_liquidation(con):

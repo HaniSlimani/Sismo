@@ -34,13 +34,13 @@ CREATE OR REPLACE MACRO lire_date(texte) AS coalesce(
 
 -- La date de parution, remise à l'endroit.
 -- De 2009 à 2016, l'open data inverse le jour et le mois de beaucoup de procédures collectives :
--- le numéro 193 de 2012, paru le 5 octobre, y est daté du 10 mai. Le numéro du journal, lui, est juste :
--- environ 250 numéros par an, donc le numéro n sort vers le jour n x 365 / 250.
+-- le numéro 193 de 2012, paru le 5 octobre, y est daté du 10 mai. Le numéro du journal, lui, est juste.
+-- "20120193" se lit 2012, numéro 193. Il sort environ 250 numéros par an, donc le numéro n paraît vers le jour n x 365 / 250.
 CREATE OR REPLACE MACRO inverser(d) AS
     CASE WHEN day(d) <= 12 THEN make_date(year(d), day(d), month(d)) END;
-CREATE OR REPLACE MACRO ecart_au_numero(d, numero) AS
-    abs(dayofyear(d) - numero * 365.0 / 250);
-CREATE OR REPLACE MACRO date_a_l_endroit(d, numero) AS
-    CASE WHEN inverser(d) IS NOT NULL AND numero BETWEEN 1 AND 260
-              AND ecart_au_numero(inverser(d), numero) + 10 < ecart_au_numero(d, numero)
+CREATE OR REPLACE MACRO date_attendue(parution) AS
+    make_date(left(parution, 4)::INT, 1, 1) + (right(parution, 4)::INT * 365.0 / 250)::INT;
+CREATE OR REPLACE MACRO date_a_l_endroit(d, parution) AS
+    CASE WHEN regexp_full_match(parution, '20[0-9]{2}0[0-2][0-9]{2}') AND inverser(d) IS NOT NULL
+              AND abs(inverser(d) - date_attendue(parution)) + 10 < abs(d - date_attendue(parution))
          THEN inverser(d) ELSE d END;
