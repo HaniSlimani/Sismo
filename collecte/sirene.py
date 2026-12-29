@@ -7,8 +7,6 @@ On ne garde que les sociétés commerciales (catégorie juridique 5xxx : SARL, S
 Les entrepreneurs individuels sont des personnes : leurs données ne servent pas ici.
 """
 
-from pathlib import Path
-
 from collecte.outils import DOSSIER_DONNEES, dire, ecrire_parquet, ouvrir, telecharger
 
 # adresses stables de data.gouv.fr : elles renvoient toujours au fichier du mois
@@ -23,7 +21,7 @@ DEPARTEMENT = "CASE WHEN codeCommuneEtablissement LIKE '97%' THEN left(codeCommu
 
 SOCIETES = """
 SELECT
-    siren::INTEGER                            AS siren,
+    u.siren::INTEGER                          AS siren,
     dateCreationUniteLegale                   AS date_creation,
     etatAdministratifUniteLegale              AS etat,
     dateDebut                                 AS date_etat,
@@ -66,7 +64,7 @@ ORDER BY 1, 2
 ETABLISSEMENTS = """
 SELECT
     p.siren::INTEGER                AS siren,
-    nic::SMALLINT                   AS nic,
+    p.nic::SMALLINT                 AS nic,
     dateDebut                       AS date_debut,
     dateFin                         AS date_fin,
     etatAdministratifEtablissement  AS etat,
@@ -79,22 +77,26 @@ ORDER BY 1, 2, 3
 """
 
 
-def collecter(sortie=DOSSIER_DONNEES / "sirene", memoire="11GB"):
-    chemins = {}
-    for nom, ident in FICHIERS.items():
-        chemins[nom] = telecharger(f"https://www.data.gouv.fr/api/1/datasets/r/{ident}", f"/tmp/brut/sirene_{nom}.parquet")
-        dire(f"{nom} téléchargé, {Path(chemins[nom]).stat().st_size / 1e6:.0f} Mo")
-    con = ouvrir(memoire)
-    con.execute(f"""CREATE TABLE sieges AS SELECT siren, nic, {DEPARTEMENT} AS departement
-                    FROM '{chemins['etablissements']}'
+def ranger(con, chemins, sortie):
+    """Tire des quatre gros fichiers les trois tables utiles."""
+    con.execute(f"""CREATE OR REPLACE TABLE sieges AS
+                    SELECT siren, nic, {DEPARTEMENT} AS departement FROM '{chemins['etablissements']}'
                     WHERE siren IN (SELECT siren FROM '{chemins['unites']}' WHERE categorieJuridiqueUniteLegale BETWEEN 5000 AND 5999)""")
     ecrire_parquet(con, SOCIETES.format(**chemins), sortie / "societes.parquet")
-    con.execute(f"CREATE TABLE societes AS SELECT siren FROM '{sortie}/societes.parquet'")
+    con.execute(f"CREATE OR REPLACE TABLE societes AS SELECT siren FROM '{sortie}/societes.parquet'")
     ecrire_parquet(con, PERIODES.format(**chemins), sortie / "periodes.parquet")
     con.execute("DROP TABLE sieges")
     ecrire_parquet(con, ETABLISSEMENTS.format(**chemins), sortie / "etablissements.parquet")
+
+
+def collecter(sortie=DOSSIER_DONNEES / "sirene"):
+    chemins = {}
+    for nom, ident in FICHIERS.items():
+        chemins[nom] = telecharger(f"https://www.data.gouv.fr/api/1/datasets/r/{ident}", f"/tmp/brut/sirene_{nom}.parquet")
+        dire(f"{nom} téléchargé, {chemins[nom].stat().st_size / 1e6:.0f} Mo")
+    ranger(ouvrir("11GB"), chemins, sortie)
     for chemin in chemins.values():
-        Path(chemin).unlink()
+        chemin.unlink()
 
 
 if __name__ == "__main__":
