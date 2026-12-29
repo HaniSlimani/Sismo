@@ -148,6 +148,7 @@ def tout(derniere=2026, dossier=PHOTOS, sortie=RESULTATS, tours=TOURS, complet=T
         "fait_le": str(date.today()), "annee": derniere, "appris": [premiere, derniere - 2], "societes": int(len(juge)), "chutes": int(vrai.sum()),
         "attendu": round(float(score.sum())), "gain": gain(vrai, score), "calibration": calibration(vrai, score), "annees": annees, "rivaux": rivaux,
     }
+    (sortie / "modele.json").write_text(json.dumps(bilan, ensure_ascii=False, indent=1), encoding="utf-8")
     if complet:
         etude["familles"] = {}
         for famille, colonnes in FAMILLES.items():
@@ -160,7 +161,6 @@ def tout(derniere=2026, dossier=PHOTOS, sortie=RESULTATS, tours=TOURS, complet=T
         del appris, juge
         etude["etat"] = face_a_l_etat(dossier)
         dire(f"face à l'État : {json.dumps(etude['etat'])}")
-    (sortie / "modele.json").write_text(json.dumps(bilan, ensure_ascii=False, indent=1), encoding="utf-8")
     (sortie / "etude.json").write_text(json.dumps(etude, ensure_ascii=False, indent=1), encoding="utf-8")
     return bilan, etude
 

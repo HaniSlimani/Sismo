@@ -82,6 +82,11 @@ jobs:
         with: { path: donnees, name: base }
       - uses: actions/download-artifact@v4
         with: { path: donnees/photos, name: photos }
+      # la base lit les fichiers rangés, il faut donc les deux
+      - uses: actions/download-artifact@v4
+        with: { path: donnees/final, name: final, run-id: "${{ env.COLLECTE }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { path: donnees/final, name: procedures }
       - run: python -u -m modele.evaluer 2>&1 | tee /tmp/journal_modele.txt
       - uses: actions/upload-artifact@v4
         with: { name: resultats, path: resultats, retention-days: 90 }
