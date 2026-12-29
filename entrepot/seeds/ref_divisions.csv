@@ -1,0 +1,89 @@
+code_division,division,code_section,code_secteur
+01,"Culture et production animale, chasse",A,AZ
+02,Sylviculture et exploitation forestière,A,AZ
+03,Pêche et aquaculture,A,AZ
+05,Extraction de houille et de lignite,B,BE
+06,Extraction d'hydrocarbures,B,BE
+07,Extraction de minerais métalliques,B,BE
+08,Autres industries extractives,B,BE
+09,Services de soutien aux industries extractives,B,BE
+10,Industries alimentaires,C,BE
+11,Fabrication de boissons,C,BE
+12,Fabrication de produits à base de tabac,C,BE
+13,Fabrication de textiles,C,BE
+14,Industrie de l'habillement,C,BE
+15,Industrie du cuir et de la chaussure,C,BE
+16,Travail du bois,C,BE
+17,Industrie du papier et du carton,C,BE
+18,Imprimerie et reproduction,C,BE
+19,Cokéfaction et raffinage,C,BE
+20,Industrie chimique,C,BE
+21,Industrie pharmaceutique,C,BE
+22,Caoutchouc et plastique,C,BE
+23,Autres produits minéraux non métalliques,C,BE
+24,Métallurgie,C,BE
+25,Fabrication de produits métalliques,C,BE
+26,"Produits informatiques, électroniques et optiques",C,BE
+27,Équipements électriques,C,BE
+28,Machines et équipements,C,BE
+29,Industrie automobile,C,BE
+30,Autres matériels de transport,C,BE
+31,Fabrication de meubles,C,BE
+32,Autres industries manufacturières,C,BE
+33,Réparation et installation de machines,C,BE
+35,"Électricité, gaz, vapeur et air conditionné",D,BE
+36,"Captage, traitement et distribution d'eau",E,BE
+37,Collecte et traitement des eaux usées,E,BE
+38,"Collecte, traitement et élimination des déchets",E,BE
+39,Dépollution,E,BE
+41,Construction de bâtiments,F,FZ
+42,Génie civil,F,FZ
+43,Travaux de construction spécialisés,F,FZ
+45,Commerce et réparation d'automobiles,G,G
+46,Commerce de gros,G,G
+47,Commerce de détail,G,G
+49,Transports terrestres,H,H
+50,Transports par eau,H,H
+51,Transports aériens,H,H
+52,Entreposage et services aux transports,H,H
+53,Poste et courrier,H,H
+55,Hébergement,I,I
+56,Restauration,I,I
+58,Édition,J,JZ
+59,"Cinéma, vidéo, télévision et musique",J,JZ
+60,Programmation et diffusion,J,JZ
+61,Télécommunications,J,JZ
+62,Programmation et conseil informatique,J,JZ
+63,Services d'information,J,JZ
+64,Services financiers et holdings,K,KZ
+65,Assurance,K,KZ
+66,Auxiliaires financiers et d'assurance,K,KZ
+68,Activités immobilières,L,LZ
+69,Activités juridiques et comptables,M,MN
+70,Sièges sociaux et conseil de gestion,M,MN
+71,Architecture et ingénierie,M,MN
+72,Recherche et développement,M,MN
+73,Publicité et études de marché,M,MN
+74,Autres activités spécialisées,M,MN
+75,Activités vétérinaires,M,MN
+77,Location et location-bail,N,MN
+78,Intérim et emploi,N,MN
+79,Agences de voyage,N,MN
+80,Enquêtes et sécurité,N,MN
+81,Nettoyage et services aux bâtiments,N,MN
+82,Services administratifs de bureau,N,MN
+84,Administration publique,O,XX
+85,Enseignement,P,PS
+86,Activités pour la santé humaine,Q,PS
+87,Hébergement médico-social et social,Q,PS
+88,Action sociale sans hébergement,Q,PS
+90,Arts et spectacles,R,PS
+91,"Bibliothèques, archives, musées",R,PS
+92,Jeux de hasard et d'argent,R,PS
+93,"Sport, loisirs",R,PS
+94,Associations et organisations,S,PS
+95,Réparation d'ordinateurs et de biens personnels,S,PS
+96,Autres services personnels,S,PS
+97,Ménages employeurs,T,XX
+98,Ménages producteurs,T,XX
+99,Organisations internationales,U,XX

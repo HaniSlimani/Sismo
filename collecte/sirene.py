@@ -48,7 +48,7 @@ SELECT
     etatAdministratifUniteLegale                 AS etat,
     TRY_CAST(categorieJuridiqueUniteLegale AS SMALLINT) AS categorie_juridique,
     CASE WHEN nomenclatureActivitePrincipaleUniteLegale = 'NAFRev2' THEN activitePrincipaleUniteLegale END AS naf,
-    nicSiegeUniteLegale::SMALLINT                AS nic_siege,
+    nicSiegeUniteLegale::INTEGER                 AS nic_siege,
     changementNicSiegeUniteLegale                AS change_siege,
     changementDenominationUniteLegale            AS change_nom,
     changementActivitePrincipaleUniteLegale      AS change_activite,
@@ -64,7 +64,7 @@ ORDER BY 1, 2
 ETABLISSEMENTS = """
 SELECT
     p.siren::INTEGER                AS siren,
-    p.nic::SMALLINT                 AS nic,
+    p.nic::INTEGER                  AS nic,
     dateDebut                       AS date_debut,
     dateFin                         AS date_fin,
     etatAdministratifEtablissement  AS etat,

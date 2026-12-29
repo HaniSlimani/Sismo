@@ -18,3 +18,4 @@ jobs:
       - run: python -u -m collecte.sirene
       - uses: actions/upload-artifact@v4
         with: { name: sirene, path: donnees, retention-days: 5 }
+# relance 2

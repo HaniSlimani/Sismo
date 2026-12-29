@@ -27,7 +27,7 @@ def test_requetes_sirene(tmp_path):
             ('111111118', '00012', '94081'), ('111111118', '00020', '97411'), ('222222226', '00010', '2A004'), ('333333334', '00010', '75056'))
             t(siren, nic, codeCommuneEtablissement)""",
         "etablissements_periodes": """SELECT * FROM (VALUES
-            ('111111118', '00012', DATE '2018-01-01', NULL, 'A', false, 'O'), ('111111118', '00020', DATE '2018-01-01', NULL, 'F', true, 'N'),
+            ('111111118', '00012', DATE '2018-01-01', NULL, 'A', false, 'O'), ('111111118', '48625', DATE '2018-01-01', NULL, 'F', true, 'N'),
             ('333333334', '00010', DATE '2012-01-01', NULL, 'A', false, 'N'))
             t(siren, nic, dateDebut, dateFin, etatAdministratifEtablissement, changementEtatAdministratifEtablissement, caractereEmployeurEtablissement)""",
     }
@@ -42,4 +42,4 @@ def test_requetes_sirene(tmp_path):
     assert lire("SELECT siren, naf, departement FROM '@/societes.parquet'") == [(111111118, "62.01Z", "94"), (222222226, "43.21A", "2A")]
     # la période de 2000 à 2007 est trop ancienne ; le siège change de La Réunion au Val-de-Marne
     assert lire("SELECT siren, year(date_debut), departement FROM '@/periodes.parquet'") == [(111111118, 2015, "974"), (111111118, 2018, "94")]
-    assert lire("SELECT nic, etat FROM '@/etablissements.parquet'") == [(12, "A"), (20, "F")]
+    assert lire("SELECT nic, etat FROM '@/etablissements.parquet'") == [(12, "A"), (48625, "F")]
