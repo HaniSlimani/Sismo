@@ -7,7 +7,7 @@ permissions:
   contents: write
   actions: read
 jobs:
-  sirene:
+  ranger:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -15,7 +15,19 @@ jobs:
       - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
       - run: pip install -q duckdb requests
-      - run: python -u -m collecte.sirene
+      - uses: actions/download-artifact@v4
+        with: { path: donnees, merge-multiple: true, run-id: 52544276463, github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { path: donnees, name: sirene, run-id: 52545932360, github-token: "${{ github.token }}" }
+      - run: find donnees -type f | sort | head -200; df -h /
+      - run: python -u -m collecte.ranger 2>&1 | tee /tmp/journal.txt
+      - run: PYTHONPATH=. python -u atelier/echantillon.py 2>&1 | tee -a /tmp/journal.txt
       - uses: actions/upload-artifact@v4
-        with: { name: sirene, path: donnees, retention-days: 5 }
-# relance 2
+        with: { name: final, path: donnees/final, retention-days: 10 }
+      - name: envoyer un échantillon et le journal
+        if: always()
+        run: |
+          mkdir -p /tmp/envoi && cp /tmp/journal.txt /tmp/envoi/ && cp -r echantillon /tmp/envoi/ || true
+          cd /tmp/envoi && git init -q -b journaux && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          find echantillon -size +95M -exec sh -c 'split -b 90M -d "$1" "$1.part" && rm "$1"' _ {} \;
+          git add -A && git commit -qm "échantillon" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" journaux

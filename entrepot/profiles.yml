@@ -1,0 +1,11 @@
+sismo:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('SISMO_BASE', '../donnees/sismo.duckdb') }}"
+      threads: 4
+      settings:
+        memory_limit: "{{ env_var('SISMO_MEMOIRE', '10GB') }}"
+        temp_directory: /tmp/duckdb
+        preserve_insertion_order: false

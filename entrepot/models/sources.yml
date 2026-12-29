@@ -1,0 +1,29 @@
+version: 2
+
+sources:
+  - name: brut
+    description: Fichiers rangés par la collecte (dossier donnees/final). Seulement des sociétés, aucun nom de personne.
+    config:
+      meta:
+        external_location: "{{ env_var('SISMO_FICHIERS', '../donnees/final') }}/{name}.parquet"
+    tables:
+      - name: procedures
+        description: Une ligne par annonce de procédure collective (BODACC A).
+      - name: comptes
+        description: Une ligne par dépôt de comptes (BODACC C).
+      - name: changements
+        description: Une ligne par modification - direction, siège, capital... (BODACC B).
+      - name: creations
+        description: Créations et immatriculations (BODACC A).
+      - name: radiations
+        description: Sorties du registre du commerce (BODACC B).
+      - name: ventes
+        description: Ventes et cessions de fonds (BODACC A).
+      - name: bilans
+        description: Ratios financiers des bilans publics (INPI et BCE).
+      - name: societes
+        description: Sociétés commerciales du répertoire SIRENE (INSEE).
+      - name: periodes
+        description: Histoire de chaque société - activité, siège, forme (INSEE).
+      - name: etablissements
+        description: Histoire de chaque établissement (INSEE).
