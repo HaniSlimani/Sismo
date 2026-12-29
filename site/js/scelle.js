@@ -65,7 +65,9 @@ function courbe(releves, note) {
       const dessus = points.length > 0 && points[0].trouvees / points[0].chutes >= note;
       c.setLineDash([4, 4]); c.strokeStyle = couleur("encre-2");
       c.beginPath(); c.moveTo(g, y(note)); c.lineTo(d, y(note)); c.stroke(); c.setLineDash([]);
-      c.fillText(`note de ${an - 1} : ${pourcent(note, 0)}`, g + 6, y(note) + (dessus ? 18 : -8));
+      const [texte, ligne] = [`note de ${an - 1} : ${pourcent(note, 0)}`, y(note) + (dessus ? 18 : -8)];
+      c.fillStyle = couleur("papier"); c.fillRect(g - 1, ligne - 11, c.measureText(texte).width + 12, 15);
+      c.fillStyle = couleur("encre-2"); c.fillText(texte, g + 6, ligne);
     }
     c.strokeStyle = couleur("plume"); c.lineWidth = 2; c.lineJoin = "round"; c.beginPath();
     points.forEach((r, i) => { const [px, py] = [x(r.jour), y(r.trouvees / r.chutes)]; if (i) c.lineTo(px, py); else c.moveTo(px, py); });
