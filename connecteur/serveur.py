@@ -1,5 +1,5 @@
 """
-Branche Sismo sur un assistant (Claude, ou tout autre logiciel qui parle MCP) : on pose ses questions en français.
+Branche Sismo sur un assistant, par le protocole MCP : on pose ses questions en français.
 
     python -m connecteur.serveur
 

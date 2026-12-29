@@ -14,7 +14,7 @@ Les trois premiers marchent tout de suite. Pour les autres, construire l'entrep�
 
 ## Le brancher
 
-Dans le fichier de configuration de l'assistant (pour Claude : Paramètres, Développeur, Modifier la configuration) :
+Dans le fichier de configuration de l'assistant :
 
 ```json
 {
