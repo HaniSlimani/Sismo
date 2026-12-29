@@ -318,7 +318,7 @@ function comparer(g) {
     creer("p", { class: "note" }, "Ce chiffre décrit un groupe, pas cette société. Il ne dit pas si elle va bien ou mal."));
   // les mêmes traits à chaque visite, répartis au hasard
   const allumes = new Set();
-  for (let i = 1; allumes.size < tombent; i++) allumes.add(Math.floor((Math.sin(i * 91.7) * 0.5 + 0.5) * 1000) % 1000);
+  for (let h = 2027; allumes.size < tombent;) { h = (Math.imul(h, 1103515245) + 12345) >>> 0; allumes.add((h >>> 12) % 1000); }
   suivreLargeur(zone, (l) => {
     const rangs = l < 460 ? 8 : 5, parRang = 1000 / rangs, h = 24, c = crayon(peigne, l, rangs * (h + 7));
     for (let i = 0; i < 1000; i++) {
