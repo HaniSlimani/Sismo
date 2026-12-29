@@ -197,6 +197,7 @@ export async function montrer(entreprise) {
   zone.replaceChildren(creer("article", { class: "fiche" }, nom, creer("p", { class: "etat" }, "Lecture des annonces légales…")));
   nom.focus({ preventScroll: true });
   zone.scrollIntoView({ block: "start" });
+  history.replaceState(null, "", `#${entreprise.siren}`); // l'adresse de la page mène droit à cette société
 
   let liste;
   try { liste = await annonces(entreprise.siren); } catch {
@@ -306,5 +307,7 @@ export function brancherRecherche() {
 
   champ.addEventListener("input", () => { clearTimeout(minuterie); minuterie = setTimeout(() => proposer(champ.value, false), 280); });
   $("#recherche").addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(minuterie); proposer(champ.value, true); });
+  const demandee = /^#(\d{9})$/.exec(location.hash)?.[1];
+  if (demandee) { champ.value = demandee; proposer(demandee, true); }
   for (const b of document.querySelectorAll("[data-siren]")) b.addEventListener("click", () => { champ.value = b.textContent; clearTimeout(minuterie); proposer(b.dataset.siren, true); });
 }

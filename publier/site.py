@@ -81,6 +81,7 @@ def france(con):
 
 
 # Les signes : une condition simple, vérifiable à la main dans les sources publiques.
+# Pour les voisines, on écarte les adresses de plus de 20 sociétés : ce sont des centres de domiciliation.
 SIGNES = {
     "fonds_propres_negatifs": ("Ses fonds propres sont négatifs", "autonomie < 0", "autonomie IS NOT NULL"),
     "sans_comptes": ("Aucun exercice publié depuis deux ans", "mois_depuis_cloture >= 24", "age >= 3"),
@@ -93,7 +94,7 @@ SIGNES = {
     "capital": ("A réduit son capital depuis deux ans", "capital_baisse = 1", "true"),
     "pertes": ("Au moins deux exercices en perte sur trois", "l_exercices_en_perte >= 2", "l_exercices_en_perte IS NOT NULL"),
     "tresorerie": ("Moins de 2 % de trésorerie dans son bilan", "l_tresorerie < 0.02", "l_tresorerie IS NOT NULL"),
-    "voisines": ("Une société est tombée à la même adresse dans l'année", "chutes_voisines >= 1", "voisines IS NOT NULL"),
+    "voisines": ("Une société voisine, à la même adresse, est tombée depuis trois ans", "chutes_voisines_3ans >= 1", "voisines < 20"),
 }
 
 

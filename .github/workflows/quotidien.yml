@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: site
 env:
@@ -36,5 +37,12 @@ jobs:
       - name: ouvrir la prévision et compter
         env: { SISMO_CLE: "${{ secrets.SISMO_CLE }}" }
         run: |
-          if gh release download prevision-2027 -D scelle; then python -u -m modele.relever 2027; else echo "pas encore de prévision scellée"; fi
+          annee=$(date +%Y)
+          # jusqu'à fin janvier, des jugements de l'année d'avant paraissent encore
+          for a in $((annee - 1)) "$annee"; do
+            if gh release download "prevision-$a" -D scelle --clobber 2> /dev/null; then python -u -m modele.relever "$a"; fi
+          done
       - run: bash publier/deposer.sh "Relevé du $(date +%d/%m/%Y)"
+      - name: rester en marche
+        # GitHub arrête les tâches programmées d'un dépôt sans activité pendant 60 jours
+        run: gh workflow enable quotidien.yml
