@@ -1,63 +1,89 @@
 name: collecte
-# Reprend toutes les sources depuis le début : 19 années de BODACC, le répertoire SIRENE et les bilans publics.
+# Chaque mois : relit les annonces de l'année, le répertoire SIRENE et les bilans, range le tout, contrôle, puis publie les fichiers.
+# À la main, « depuis = 2008 » repart de zéro (environ 40 minutes).
 on:
+  schedule:
+    - cron: "20 3 8 * *"
   workflow_dispatch:
-  push:
-    branches: [atelier]
-    paths: [".github/workflows/collecte.yml"]
+    inputs:
+      depuis:
+        description: Première année à relire
+        required: false
 permissions:
   contents: write
-  actions: read
+env:
+  DBT_PROFILES_DIR: ${{ github.workspace }}/entrepot
+  SISMO_FICHIERS: ${{ github.workspace }}/donnees/final
+  SISMO_BASE: ${{ github.workspace }}/donnees/sismo.duckdb
+  GH_TOKEN: ${{ github.token }}
 jobs:
+  annees:
+    runs-on: ubuntu-latest
+    outputs:
+      depuis: ${{ steps.choix.outputs.depuis }}
+      liste: ${{ steps.choix.outputs.liste }}
+    steps:
+      - id: choix
+        env: { DEPUIS: "${{ inputs.depuis }}" }
+        # en début d'année, on relit aussi l'année d'avant : des annonces arrivent encore
+        run: |
+          python3 - <<'P' >> "$GITHUB_OUTPUT"
+          import datetime, json, os
+          jour = datetime.date.today()
+          depuis = int(os.environ["DEPUIS"] or (jour.year - 1 if jour.month <= 3 else jour.year))
+          print(f"depuis={depuis}")
+          print(f"liste={json.dumps(list(range(jour.year, depuis - 1, -1)))}")
+          P
   bodacc:
+    needs: annees
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
-      fail-fast: false
       matrix:
-        annee: [2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012, 2011, 2010, 2009, 2008]
+        annee: ${{ fromJSON(needs.annees.outputs.liste) }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
-        with: { python-version: "3.13" }
-      - run: pip install -q duckdb requests
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -q -r requirements.txt
       - run: python -u -m collecte.bodacc ${{ matrix.annee }}
       - uses: actions/upload-artifact@v4
-        with: { name: "bodacc-${{ matrix.annee }}", path: donnees, retention-days: 90 }
+        with: { name: "bodacc-${{ matrix.annee }}", path: donnees, retention-days: 7 }
   fichiers:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
-      fail-fast: false
       matrix:
         source: [sirene, bilans, liasses]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
-        with: { python-version: "3.13" }
-      - run: pip install -q duckdb requests
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -q -r requirements.txt
       - run: python -u -m collecte.${{ matrix.source }}
       - uses: actions/upload-artifact@v4
-        with: { name: "${{ matrix.source }}", path: donnees, retention-days: 90 }
-  ranger:
-    needs: [bodacc, fichiers]
+        with: { name: "${{ matrix.source }}", path: donnees, retention-days: 7 }
+  publier:
+    needs: [annees, bodacc, fichiers]
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
+    env:
+      DEPUIS: ${{ needs.annees.outputs.depuis }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
-        with: { python-version: "3.13" }
-      - run: pip install -q duckdb requests
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -q -r requirements.txt
       - uses: actions/download-artifact@v4
         with: { path: donnees, merge-multiple: true }
-      - run: python -u -m collecte.ranger 2>&1 | tee /tmp/journal.txt
-      - uses: actions/upload-artifact@v4
-        with: { name: final, path: donnees/final, retention-days: 90 }
-      - name: envoyer un échantillon et le journal
-        if: always() && github.ref_name == 'atelier'
+      - name: ranger, en reprenant les annonces plus anciennes
         run: |
-          PYTHONPATH=. python -u atelier/echantillon.py 2>&1 | tee -a /tmp/journal.txt || true
-          mkdir -p /tmp/envoi && cp /tmp/journal.txt /tmp/envoi/ && cp -r echantillon /tmp/envoi/ || true
-          cd /tmp/envoi && git init -q -b journaux && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          find echantillon -size +95M -exec sh -c 'split -b 90M -d "$1" "$1.part" && rm "$1"' _ {} \;
-          git add -A && git commit -qm "échantillon" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" journaux
+          if [ "$DEPUIS" -gt 2008 ]; then
+            for t in procedures comptes changements creations radiations ventes; do gh release download donnees -p "$t.parquet" -D donnees/ancien; done
+            python -u -m collecte.ranger "$DEPUIS"
+          else
+            python -u -m collecte.ranger
+          fi
+      - name: contrôler (les fichiers ne sont publiés que si tous les tests passent)
+        run: cd entrepot && dbt build
+      - run: gh release upload donnees donnees/final/*.parquet --clobber

@@ -8,6 +8,8 @@ Prépare les fichiers lus par le site, à partir de l'entrepôt.
     france.json        un an de défaillances par département et par secteur, et la série mensuelle
     signes.json        taux de chute observé quand un signe est présent
     comparables.json   taux de chute observé par secteur, âge et état des comptes
+    modele.json        ce que vaut le modèle, écrit par modele.evaluer
+    scelle.json        la prévision scellée et ses relevés, avec la répétition sur l'année passée
 """
 
 import json
@@ -18,6 +20,7 @@ from collecte.outils import dire
 from modele.photographier import PHOTOS, ouvrir_base
 
 SORTIE = Path("site/donnees")
+RESULTATS = Path("resultats")
 TRANCHES_AGE = [0, 1, 2, 3, 5, 7, 10, 15, 25, 1000]
 
 
@@ -133,6 +136,14 @@ def comparables(con):
     return {"moyenne": round(moyenne, 5), "tranches_age": TRANCHES_AGE[:-1], "groupes": groupes}
 
 
+def modele(resultats=RESULTATS, sortie=SORTIE):
+    """Les notes du modèle, et la répétition générale à côté des relevés s'il y en a déjà."""
+    ecrire("modele.json", json.loads((resultats / "modele.json").read_text(encoding="utf-8")), sortie)
+    scelle = Path(sortie) / "scelle.json"
+    ancien = json.loads(scelle.read_text(encoding="utf-8")) if scelle.exists() else {}
+    ecrire("scelle.json", ancien | {"repetition": json.loads((resultats / "repetition.json").read_text(encoding="utf-8"))}, sortie)
+
+
 def quotidien(con, sortie=SORTIE):
     ecrire("battements.json", battements(con), sortie)
     ecrire("france.json", france(con), sortie)
@@ -142,6 +153,8 @@ def tout(con, jours=("2022-12-31", "2023-12-31", "2024-12-31", "2025-12-31"), do
     quotidien(con, sortie)
     ecrire("signes.json", signes(con, list(jours), dossier), sortie)
     ecrire("comparables.json", comparables(con), sortie)
+    if (RESULTATS / "modele.json").exists():
+        modele(sortie=sortie)
 
 
 if __name__ == "__main__":

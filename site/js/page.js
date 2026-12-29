@@ -10,6 +10,7 @@ import { dessinerPrevision } from "./prevision.js";
 import { dessinerScelle } from "./scelle.js";
 
 const REPERES = [
+  { date: "2008-01-04", texte: "début des données" },
   { date: "2009-06-15", texte: "crise financière" },
   { date: "2020-03-17", texte: "confinement, puis aides de l'État" },
 ];

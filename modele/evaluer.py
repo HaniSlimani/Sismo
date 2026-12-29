@@ -3,7 +3,7 @@ Note le modèle comme il servira : appris sur le passé, jugé sur une année qu
 
     python -m modele.evaluer
 
-Sorties : resultats/modele.json (lu par le site) et resultats/etude.json (le détail).
+Sorties : resultats/modele.json et resultats/repetition.json (lus par le site), resultats/etude.json (le détail).
 
 Les réglages ont été choisis sur les années 2024 et 2025. L'année 2026 n'a servi qu'à la note finale.
 """
@@ -25,6 +25,7 @@ from sklearn.preprocessing import KBinsDiscretizer, OneHotEncoder
 from collecte.outils import dire
 from modele.apprendre import CATEGORIES, apprendre, charger, indices, noter, prevoir
 from modele.photographier import BASE, PHOTOS
+from modele.relever import chutes_de, compter
 
 RESULTATS = Path("resultats")
 PREMIERE_PHOTO = 2016       # les bilans publics sont assez nombreux à partir des exercices clos en 2016
@@ -99,6 +100,16 @@ def regles_simples(juge):
     }
 
 
+def repetition(juge, score, annee, base=BASE):
+    """La répétition générale : le relevé quotidien, rejoué sur une année déjà finie."""
+    ordonnes = np.sort(score)[::-1]
+    rangs = pd.Series(np.argsort(np.argsort(-score, kind="stable"), kind="stable") + 1, index=juge.siren)
+    with duckdb.connect(str(base), read_only=True) as con:
+        releves = compter(rangs, chutes_de(con, annee), pas=5)
+    return {"annee": annee, "societes": len(juge), "attendu": round(float(ordonnes.sum())),
+            "attendu_dix": round(float(ordonnes[: round(len(ordonnes) * 0.1)].sum() / ordonnes.sum()), 4), "releves": releves}
+
+
 def face_a_l_etat(dossier=PHOTOS, base=BASE, photo="2025-05-31"):
     """
     Signaux faibles suit les entreprises de plus de 10 salariés sur 18 mois. On se met dans les mêmes conditions :
@@ -116,7 +127,7 @@ def face_a_l_etat(dossier=PHOTOS, base=BASE, photo="2025-05-31"):
     return {"photo": photo, **n, "gain": gain(juge.tombe_18m, juge.score)}
 
 
-def tout(derniere=2026, dossier=PHOTOS, sortie=RESULTATS, tours=TOURS, complet=True, premiere=PREMIERE_PHOTO, part=PART_SAINES):
+def tout(derniere=2026, dossier=PHOTOS, sortie=RESULTATS, tours=TOURS, complet=True, premiere=PREMIERE_PHOTO, part=PART_SAINES, base=BASE):
     sortie.mkdir(exist_ok=True)
     annees, etude = [], {"fait_le": str(date.today()), "tours": tours}
     for annee in range(derniere - 3, derniere + 1):
@@ -149,6 +160,7 @@ def tout(derniere=2026, dossier=PHOTOS, sortie=RESULTATS, tours=TOURS, complet=T
         "attendu": round(float(score.sum())), "gain": gain(vrai, score), "calibration": calibration(vrai, score), "annees": annees, "rivaux": rivaux,
     }
     (sortie / "modele.json").write_text(json.dumps(bilan, ensure_ascii=False, indent=1), encoding="utf-8")
+    (sortie / "repetition.json").write_text(json.dumps(repetition(juge, score, derniere, base), ensure_ascii=False), encoding="utf-8")
     if complet:
         etude["familles"] = {}
         for famille, colonnes in FAMILLES.items():
@@ -159,7 +171,7 @@ def tout(derniere=2026, dossier=PHOTOS, sortie=RESULTATS, tours=TOURS, complet=T
             dire(f"sans {famille} : AUC {etude['familles'][famille]['auc']:.4f}, 10 % -> {etude['familles'][famille]['dix']:.1%}")
         etude["indices"] = sorted(zip(modele.feature_name(), (modele.feature_importance("gain") / modele.feature_importance("gain").sum()).round(4).tolist(), strict=True), key=lambda x: -x[1])
         del appris, juge
-        etude["etat"] = face_a_l_etat(dossier)
+        etude["etat"] = face_a_l_etat(dossier, base)
         dire(f"face à l'État : {json.dumps(etude['etat'])}")
     (sortie / "etude.json").write_text(json.dumps(etude, ensure_ascii=False, indent=1), encoding="utf-8")
     return bilan, etude

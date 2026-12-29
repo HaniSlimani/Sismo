@@ -109,7 +109,26 @@
 
   <section id="methode">
     <h2>Comment ça marche, et ce que ça ne sait pas faire.</h2>
-    <div id="corps-methode"></div>
+    <div id="corps-methode">
+      <h3>D'où viennent les données</h3>
+      <p>Uniquement de sources publiques et gratuites. Le <a href="https://bodacc-datadila.opendatasoft.com">BODACC</a>, où toute la vie légale des entreprises est publiée : 42 millions d'annonces gardées depuis 2008. Le <a href="https://www.data.gouv.fr/datasets/base-sirene-des-entreprises-et-de-leurs-etablissements-siren-siret">répertoire SIRENE</a> de l'INSEE : 7,4 millions de sociétés et leur histoire. Et les <a href="https://data.economie.gouv.fr/explore/dataset/ratios_inpi_bce/">bilans déposés</a> qui ne sont pas confidentiels, dont le <a href="https://www.data.gouv.fr/datasets/donnees-financieres-detaillees-des-entreprises-format-parquet">détail</a> est publié par l'équipe de Signaux faibles.</p>
+
+      <h3>Comment je sais que le compte est bon</h3>
+      <p>À chaque mise à jour, mes totaux sur douze mois sont comparés à ceux de la <a href="https://www.banque-france.fr/fr/statistiques/entreprises/defaillances-dentreprises-2026-10">Banque de France</a>, avec 3 % d'écart au plus. Ce contrôle a servi : au premier essai, il manquait plus de 10 % des chutes de 2026. Depuis 2025, des tribunaux rangent leurs ouvertures de procédure sous « Autre jugement et ordonnance ». Il faut lire le texte de l'annonce pour les retrouver.</p>
+      <p>Autre surprise : de 2008 à 2016, une annonce sur trois a le jour et le mois de parution inversés dans les données officielles. Le numéro du journal permet de les remettre à l'endroit.</p>
+
+      <h3>Comment le modèle apprend</h3>
+      <p>On prend une photo de toutes les sociétés chaque 31 décembre, avec seulement ce qui était déjà publié ce jour-là, et on regarde lesquelles sont tombées l'année suivante. Le modèle, des arbres de décision (LightGBM), apprend sur les années passées et il est jugé sur une année qu'il n'a jamais vue. Un test vérifie qu'effacer tout ce qui a été publié après la photo ne change rien au résultat.</p>
+      <p>Il regarde l'âge, le métier, le lieu, les dépôts de comptes (à l'heure ? cachés ?), les changements publiés, les établissements ouverts et fermés, les bilans quand ils sont publics, et ce qui se passe autour : les chutes récentes dans le même métier, la même commune, à la même adresse.</p>
+
+      <h3>Ce qu'il ne sait pas faire</h3>
+      <p>Désigner une société. Même parmi celles qu'il classe tout en haut, la plupart tiennent. Il sert à choisir qui regarder en premier, jamais à refuser un client.</p>
+      <p>Voir ce qui n'est pas public : les impayés d'impôts et de cotisations, le carnet de commandes, un gros client perdu. Beaucoup de petites sociétés déposent des comptes confidentiels, et le modèle ne connaît alors que le fait qu'elles les cachent.</p>
+      <p>Compter tout le monde : la prévision porte sur les sociétés commerciales (SARL, SAS, SA). Les entrepreneurs individuels et les associations sont dans les totaux, pas dans la prévision. Une société qui ferme sans passer par le tribunal n'est pas une chute.</p>
+
+      <h3>Ce que j'ai choisi de ne pas faire</h3>
+      <p>Publier une liste de sociétés fragiles : l'annoncer peut suffire à faire partir clients et fournisseurs. Utiliser le nom des dirigeants, même si leurs faillites passées aideraient sûrement le modèle : ce serait noter des personnes. Garder le texte des jugements, qui cite des gens : on en tire les dates, et on le jette.</p>
+    </div>
   </section>
 </main>
 

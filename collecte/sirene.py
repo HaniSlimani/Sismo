@@ -32,7 +32,6 @@ SELECT
     categorieJuridiqueUniteLegale::SMALLINT   AS categorie_juridique,
     activitePrincipaleUniteLegale             AS naf,
     nomenclatureActivitePrincipaleUniteLegale AS nomenclature,
-    activitePrincipaleNAF25UniteLegale        AS naf25,
     trancheEffectifsUniteLegale               AS tranche_effectif,
     anneeEffectifsUniteLegale::SMALLINT       AS annee_effectif,
     categorieEntreprise                       AS categorie_entreprise,

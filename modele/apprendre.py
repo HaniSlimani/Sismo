@@ -72,8 +72,7 @@ def apprendre(table, reponse="tombe_12m", tours=400, reglages=None):
 
 
 def prevoir(modele, table):
-    X = indices(table, modele.categories_apprises)
-    return modele.predict(X[modele.feature_name()])
+    return modele.predict(indices(table[modele.feature_name()], modele.categories_apprises))
 
 
 def noter(vrai, score, listes=(1000, 5000, 10000, 50000)):
