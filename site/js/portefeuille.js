@@ -1,6 +1,6 @@
 // Vérifier une liste de SIREN : qui regarder en premier ? Tout se passe dans le navigateur.
 
-import { $, creer, dateCourte, nombre } from "./outils.js";
+import { $, creer, dateCourte, nombre, titre } from "./outils.js";
 import { annonces, chercher, comparables, signes } from "./entreprise.js";
 
 const PAUSE = 160; // l'annuaire de l'État accepte 7 demandes par seconde
@@ -61,11 +61,8 @@ async function resumer(societe, liste) {
 }
 
 function afficher(lignes) {
-  const tete = creer("tr", {}, creer("th", {}, "Société"), creer("th", {}, "Ce que disent les annonces"), creer("th", { class: "n" }, "Sociétés comparables tombées en un an"));
-  const corps = lignes.map((l) => creer("tr", {},
-    creer("td", {}, creer("strong", {}, l.nom), creer("br"), l.siren),
-    creer("td", { class: l.grave ? "rouge-texte" : null }, l.texte),
-    creer("td", { class: "n" }, l.groupe && !l.grave ? `${Math.round(l.groupe.taux * 1000)} sur 1 000` : "")));
-  $("#resultat-liste").replaceChildren(creer("div", { class: "defile" },
-    creer("table", {}, creer("thead", {}, tete), creer("tbody", {}, ...corps))));
+  $("#resultat-liste").replaceChildren(creer("ol", { class: "verifiees" }, ...lignes.map((l) => creer("li", {},
+    creer("div", {}, creer("strong", {}, l.nom), creer("span", {}, l.siren)),
+    creer("div", { class: l.grave ? "rouge-texte" : null }, titre(l.texte)),
+    creer("div", {}, l.groupe && !l.grave ? `${Math.round(l.groupe.taux * 1000)} sociétés comparables sur 1 000 tombées en un an` : "")))));
 }

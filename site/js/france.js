@@ -80,9 +80,9 @@ export async function dessinerFrance() {
   peindre();
 
   // ---------- les phrases, écrites à partir des chiffres
-  const rangs = codes.map((c) => [d.departements[c].nom, taux(c, null)]).filter(([, t]) => t != null).sort((a, b) => b[1] - a[1]);
+  // on compare les départements d'au moins 10 000 sociétés : dans les petits, une dizaine de chutes suffit à tout changer
+  const rangs = codes.filter((c) => somme(d.departements[c].societes) >= 10_000).map((c) => [d.departements[c].nom, taux(c, null)]).sort((a, b) => b[1] - a[1]);
   const [haut, bas] = [rangs[0], rangs.at(-1)];
-  const fois = haut[1] / bas[1];
-  $("#titre-france").textContent = `Le risque change de 1 à ${fois >= 10 ? Math.round(fois) : decimal(fois).replace(",0", "")} selon l'endroit.`;
-  $("#phrase-france").textContent = `Sur 1 000 sociétés, ${decimal(haut[1])} sont tombées en un an dans le département le plus touché (${haut[0]}), ${decimal(bas[1])} dans le moins touché (${bas[0]}). Le métier compte encore plus que l'adresse.`;
+  $("#titre-france").textContent = `Le risque change de 1 à ${Math.floor(haut[1] / bas[1])} selon le département.`;
+  $("#phrase-france").textContent = `Sur 1 000 sociétés, ${decimal(haut[1])} sont tombées en un an dans le département le plus touché (${haut[0]}), ${decimal(bas[1])} dans le moins touché (${bas[0]}). Le métier compte encore plus : touchez un secteur, la carte se redessine.`;
 }

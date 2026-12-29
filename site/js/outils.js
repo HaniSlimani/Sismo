@@ -13,6 +13,8 @@ export const pourcent = (part, chiffres = 1) => `${decimal(part * 100, chiffres)
 export const dateLongue = (d) => DATE_LONGUE.format(versDate(d)).replace(/^1 /, "1er ");
 export const dateCourte = (d) => DATE_COURTE.format(versDate(d));
 
+export const titre = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
 export function versDate(d) {
   return d instanceof Date ? d : new Date(`${String(d).slice(0, 10)}T00:00:00Z`);
 }

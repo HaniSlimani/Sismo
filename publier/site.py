@@ -1,7 +1,8 @@
 """
 Prépare les fichiers lus par le site, à partir de l'entrepôt.
 
-    python -m publier.site
+    python -m publier.site                tout
+    python -m publier.site quotidien      seulement ce qui change chaque jour
 
     battements.json    nombre d'entreprises jugées chaque jour depuis 2008
     france.json        un an de défaillances par département et par secteur, et la série mensuelle
@@ -10,7 +11,7 @@ Prépare les fichiers lus par le site, à partir de l'entrepôt.
 """
 
 import json
-from datetime import date
+import sys
 from pathlib import Path
 
 from collecte.outils import dire
@@ -132,14 +133,16 @@ def comparables(con):
     return {"moyenne": round(moyenne, 5), "tranches_age": TRANCHES_AGE[:-1], "groupes": groupes}
 
 
-def tout(jours=("2022-12-31", "2023-12-31", "2024-12-31", "2025-12-31"), dossier=PHOTOS, sortie=SORTIE):
-    con = ouvrir_base()
+def quotidien(con, sortie=SORTIE):
     ecrire("battements.json", battements(con), sortie)
     ecrire("france.json", france(con), sortie)
+
+
+def tout(con, jours=("2022-12-31", "2023-12-31", "2024-12-31", "2025-12-31"), dossier=PHOTOS, sortie=SORTIE):
+    quotidien(con, sortie)
     ecrire("signes.json", signes(con, list(jours), dossier), sortie)
     ecrire("comparables.json", comparables(con), sortie)
 
 
 if __name__ == "__main__":
-    dire(f"site, {date.today()}")
-    tout()
+    (quotidien if "quotidien" in sys.argv else tout)(ouvrir_base())

@@ -7,11 +7,14 @@
 -- Le script avance par petites tables : la mémoire d'un ordinateur ordinaire suffit.
 
 -- Les sociétés en activité, qui ne sont jamais passées devant le tribunal.
+-- On laisse de côté les sociétés fantômes : 440 000 sont « actives » sur le papier, mais leur code d'activité n'a pas bougé
+-- depuis avant 2008. Elles ne tombent jamais : les garder ferait paraître le modèle meilleur qu'il n'est.
 CREATE OR REPLACE TEMP TABLE vivantes AS
 SELECT p.siren, s.date_creation, p.categorie_juridique, p.naf, left(p.naf, 2) AS division, p.departement, p.commune, p.adresse
 FROM periodes p
 JOIN societes s USING (siren)
-WHERE p.date_debut <= $registre AND (p.date_fin IS NULL OR p.date_fin >= $registre) AND p.etat = 'A' AND s.date_creation <= $registre
+WHERE p.date_debut <= $registre AND (p.date_fin IS NULL OR p.date_fin >= $registre) AND p.etat = 'A' AND p.naf IS NOT NULL
+  AND s.date_creation <= $registre
   AND NOT EXISTS (SELECT 1 FROM procedures d WHERE d.siren = p.siren AND d.date_parution <= $photo)
 QUALIFY row_number() OVER (PARTITION BY p.siren ORDER BY p.date_debut DESC) = 1;
 

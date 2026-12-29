@@ -1,0 +1,50 @@
+name: reglages
+on:
+  push:
+    branches: [atelier]
+    paths: [".github/workflows/reglages.yml"]
+permissions:
+  contents: read
+  actions: read
+env:
+  DBT_PROFILES_DIR: ${{ github.workspace }}/entrepot
+  SISMO_FICHIERS: ${{ github.workspace }}/donnees/final
+  SISMO_BASE: ${{ github.workspace }}/donnees/sismo.duckdb
+  PYTHONPATH: ${{ github.workspace }}
+  COLLECTE: 52551579812
+  JUGEMENTS: 52557913265
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -q -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { path: donnees/final, name: final, run-id: "${{ env.COLLECTE }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { path: donnees/final, name: procedures, run-id: "${{ env.JUGEMENTS }}", github-token: "${{ github.token }}" }
+      - run: cd entrepot && dbt build | tail -5
+      - run: python -u -m modele.photographier 2016-12-31 2017-12-31 2018-12-31 2019-12-31 2020-12-31 2021-12-31 2022-12-31 2023-12-31 2024-12-31 2025-12-31 2025-05-31
+      - uses: actions/upload-artifact@v4
+        with: { name: base, path: donnees/sismo.duckdb, retention-days: 30, compression-level: 1 }
+      - uses: actions/upload-artifact@v4
+        with: { name: photos, path: donnees/photos, retention-days: 30, compression-level: 0 }
+  essai:
+    needs: photos
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        nom: [base, feuilles_255, feuilles_127, lent_1500, feuilles_31, plus_de_saines, depuis_2019, depuis_2021, sans_covid, sans_departement, categories_douces]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -q -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { path: donnees/photos, name: photos }
+      - run: python -u atelier/reglages.py ${{ matrix.nom }}

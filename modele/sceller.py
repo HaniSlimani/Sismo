@@ -80,14 +80,17 @@ def ouvrir(annee, phrase, dossier=DOSSIER):
 if __name__ == "__main__":
     from modele.apprendre import apprendre, charger, prevoir
     from modele.evaluer import PART_SAINES, TOURS, photos_avant
-    from modele.photographier import enregistrer, ouvrir_base
+    from modele.photographier import PHOTOS, enregistrer, ouvrir_base
 
     annee = int(sys.argv[1])
     phrase = os.environ.get("SISMO_CLE", "")
     if len(phrase) < 16:
         raise SystemExit("Il manque le secret SISMO_CLE (16 caractères au moins).")
-    photo = date(annee - 1, 12, 31)
-    enregistrer(ouvrir_base(), photo)
+    photo = f"{annee - 1}-12-31"
+    for jour in [*photos_avant(annee), photo]:
+        if not (PHOTOS / f"photo_{jour}.parquet").exists():
+            with ouvrir_base() as con:
+                enregistrer(con, date.fromisoformat(jour))
     modele = apprendre(charger(photos_avant(annee), part_saines=PART_SAINES), tours=TOURS)
-    vivantes = charger([str(photo)])
+    vivantes = charger([photo])
     sceller(vivantes.siren, prevoir(modele, vivantes), annee, phrase)

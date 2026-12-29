@@ -1,5 +1,6 @@
 """La lecture du texte est-elle juste ? On la compare aux annonces dont la nature est claire."""
 import duckdb
+
 F = "donnees/final/procedures.parquet"
 print(duckdb.sql(f"""
 WITH clair AS (SELECT CASE WHEN nature ILIKE '%ouverture de liquidation%' THEN 'liquidation' WHEN nature ILIKE '%ouverture%redressement%' THEN 'redressement'

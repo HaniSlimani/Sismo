@@ -1,18 +1,26 @@
 // La prévision 2027 : une liste chiffrée, une empreinte publiée avant le premier jugement, un relevé chaque jour.
 
-import { $, couleur, crayon, creer, dateLongue, decimal, lire, nombre, pourcent, suivreLargeur } from "./outils.js";
+import { $, couleur, crayon, creer, dateLongue, lire, nombre, pourcent, suivreLargeur } from "./outils.js";
 
 export async function dessinerScelle() {
   const d = await lire("donnees/scelle.json");
   const zone = $("#corps-scelle");
   const relevee = d.releves?.at(-1);
+  if (!d.empreinte) $("#titre-scelle").textContent = "La prévision 2027 sera scellée avant le premier jugement de l'année.";
   zone.replaceChildren(
-    creer("p", {}, `Le ${dateLongue(d.scelle_le)}, le modèle a classé ${nombre(d.societes)} sociétés de la plus fragile à la plus solide. Le classement est chiffré, et son empreinte est publiée ici : si une seule ligne changeait, l'empreinte ne correspondrait plus.`),
-    creer("p", { class: "empreinte" }, d.empreinte),
-    creer("p", {}, `Il attend ${nombre(d.attendu)} chutes de sociétés en 2027, dont ${pourcent(d.attendu_dix, 0)} parmi les 10 % classées les plus fragiles. Chaque matin, Sismo lit les nouveaux jugements, ouvre le classement et compte. Seuls les totaux sont publiés : aucune société n'est désignée comme fragile.`),
-    ...(relevee ? tenir(d, relevee) : [creer("p", { class: "verdict" }, "Le premier relevé tombera avec les premiers jugements de janvier 2027.")]),
+    ...(d.empreinte ? scelle(d) : [creer("p", {}, "Le modèle classera toutes les sociétés de la plus fragile à la plus solide. Le classement sera chiffré et son empreinte publiée ici. Puis, chaque matin de 2027, Sismo comptera combien de sociétés jugées étaient bien classées fragiles.")]),
+    ...(relevee ? tenir(d, relevee) : []),
     ...(d.repetition ? repetition(d.repetition) : []),
   );
+}
+
+function scelle(d) {
+  return [
+    creer("p", {}, `Le ${dateLongue(d.scelle_le)}, le modèle a classé ${nombre(d.societes)} sociétés de la plus fragile à la plus solide. Le classement est chiffré, et voici son empreinte : si une seule ligne changeait, elle ne correspondrait plus.`),
+    creer("p", { class: "empreinte" }, d.empreinte),
+    creer("p", {}, `Il attend ${nombre(d.attendu)} chutes de sociétés en 2027, dont ${pourcent(d.attendu_dix, 0)} parmi les 10 % classées les plus fragiles. Chaque matin, Sismo lit les nouveaux jugements, ouvre le classement et compte. Seuls les totaux sont publiés : aucune société n'est désignée comme fragile.`),
+    ...(d.releves?.length ? [] : [creer("p", { class: "verdict" }, "Le premier relevé tombera avec les premiers jugements de janvier 2027.")]),
+  ];
 }
 
 function tenir(d, r) {

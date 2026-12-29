@@ -1,0 +1,40 @@
+name: quotidien
+# Chaque matin : lire les jugements parus, refaire les totaux, faire le relevé de la prévision, mettre le site à jour.
+on:
+  schedule:
+    - cron: "40 5 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: site
+env:
+  DBT_PROFILES_DIR: ${{ github.workspace }}/entrepot
+  SISMO_FICHIERS: ${{ github.workspace }}/donnees/final
+  SISMO_BASE: ${{ github.workspace }}/donnees/sismo.duckdb
+  PYTHONPATH: ${{ github.workspace }}
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -q -r requirements.txt
+      - name: reprendre les fichiers publiés
+        run: |
+          mkdir -p donnees/final
+          for f in procedures societes periodes; do gh release download donnees -p "$f.parquet" -D donnees/final; done
+          git fetch -q --depth 1 origin gh-pages && git archive FETCH_HEAD donnees | tar -x -C site
+      - name: lire les journaux parus depuis
+        run: python -u -m collecte.quotidien
+      - name: refaire les totaux et les vérifier
+        run: cd entrepot && dbt build --select +fait_mois +fait_stock +defaillances dim_date dim_secteur dim_departement
+      - run: python -u -m publier.site quotidien && python -u -m publier.powerbi
+      - name: ouvrir la prévision et compter
+        env: { SISMO_CLE: "${{ secrets.SISMO_CLE }}" }
+        run: |
+          if gh release download prevision-2027 -D scelle; then python -u -m modele.relever 2027; else echo "pas encore de prévision scellée"; fi
+      - run: bash publier/deposer.sh "Relevé du $(date +%d/%m/%Y)"

@@ -1,7 +1,7 @@
 // Chercher une entreprise et dessiner sa vie : chaque annonce légale est une secousse.
 // Rien n'est stocké ici : les données viennent en direct de l'annuaire de l'État et du BODACC.
 
-import { $, annees, couleur, crayon, creer, dateCourte, dateLongue, decimal, lire, mois, nombre, suivreLargeur, versDate } from "./outils.js";
+import { $, annees, couleur, crayon, creer, dateCourte, dateLongue, decimal, lire, mois, nombre, suivreLargeur, titre, versDate } from "./outils.js";
 
 const ANNUAIRE = "https://recherche-entreprises.api.gouv.fr/search";
 const BODACC = "https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records";
@@ -190,8 +190,6 @@ export async function comparables(entreprise, s) {
 }
 
 // ---------- la fiche
-
-const titre = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 export async function montrer(entreprise) {
   const zone = $("#fiche");
