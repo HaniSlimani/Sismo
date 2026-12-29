@@ -1,4 +1,6 @@
-donnees/
+/donnees/
+/site/donnees/*
+!/site/donnees/carte.json
 *.duckdb
 *.duckdb.wal
 __pycache__/
@@ -10,3 +12,5 @@ dbt_packages/
 logs/
 .user.yml
 .env
+/scelle/*.chiffre
+/resultats/
