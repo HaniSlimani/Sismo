@@ -73,7 +73,7 @@ pip install -r requirements.txt
 gh release download donnees -R HaniSlimani/Sismo -p "*.parquet" -D donnees/final   # 1,1 Go
 cd entrepot && dbt build && cd ..                                                  # une minute
 python -m modele.photographier 2024-12-31                                          # une photo
-python -m connecteur.serveur                                                       # poser ses questions
+python -m connecteur.serveur                                                       # poser ses questions en français
 ```
 
 Repartir des sources plutôt que des fichiers publiés : lancer le workflow `collecte` avec `depuis = 2008`, environ 40 minutes.
