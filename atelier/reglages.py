@@ -1,25 +1,23 @@
-"""Derniers essais, sans l'indice réécrit. Jugés sur 2024 et 2025."""
+"""Le modèle est-il trop sûr de lui ? On compare ce qu'il annonce à ce qui arrive, avec et sans correction apprise l'année d'avant."""
 import sys, time
 import numpy as np
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from modele.apprendre import apprendre, charger, prevoir
 from modele.evaluer import attraper
 G = lambda feuilles, mini, **x: dict(num_leaves=feuilles, min_data_in_leaf=mini) | x
-ans = lambda a, b: [f"{x}-12-31" for x in range(a, b)]
-ESSAIS = {
-    "2021_63": dict(photos=ans(2021, 2025), reglages=G(63, 300)),
-    "poids06_127": dict(photos=ans(2016, 2025), oubli=0.6, reglages=G(127, 600)),
-    "poids06_63": dict(photos=ans(2016, 2025), oubli=0.6, reglages=G(63, 300)),
-    "poids08_127": dict(photos=ans(2016, 2025), oubli=0.8, reglages=G(127, 600)),
-    "poids04_127": dict(photos=ans(2016, 2025), oubli=0.4, reglages=G(127, 600)),
-    "poids06_127_lent": dict(photos=ans(2016, 2025), oubli=0.6, reglages=G(127, 600, learning_rate=0.025, feature_fraction=0.5), tours=1200),
-}
-nom = sys.argv[1]; e = ESSAIS[nom]
-for annee in (2024, 2025):
+R = {"127": (G(127, 600), 600), "63": (G(63, 600), 400), "31": (G(31, 1000), 500)}[sys.argv[1]]
+logit = lambda p: np.log(p / (1 - p)).reshape(-1, 1)
+avant = None
+for annee in (2023, 2024, 2025, 2026):
     t0 = time.time()
-    appris = charger([j for j in e["photos"] if j <= f"{annee - 2}-12-31"], part_saines=0.12, oubli=e.get("oubli", 1.0)).drop(columns=["employeur"], errors="ignore")
-    m = apprendre(appris, tours=e.get("tours", 600), reglages=e.get("reglages")); n = len(appris); del appris
-    juge = charger([f"{annee - 1}-12-31"]); s = prevoir(m, juge); v = juge.tombe_12m.astype(int).to_numpy()
-    haut = np.argsort(-s)[:10000]
-    print(f"RESULTAT {nom:20s} {annee} lignes={n} auc={roc_auc_score(v, s):.4f} 1%={attraper(v, s, .01):.2%} 5%={attraper(v, s, .05):.2%} 10%={attraper(v, s, .1):.2%} 20%={attraper(v, s, .2):.2%} premieres={v[haut].mean():.2%} attendu/vrai={s.sum() / v.sum():.2f} {time.time() - t0:.0f}s", flush=True)
-    del juge
+    appris = charger([f"{a}-12-31" for a in range(2016, annee - 1)], part_saines=0.12, oubli=0.6).drop(columns=["employeur"], errors="ignore")
+    m = apprendre(appris, tours=R[1], reglages=R[0]); del appris
+    juge = charger([f"{annee - 1}-12-31"]); s = np.clip(prevoir(m, juge), 1e-7, 1 - 1e-7); v = juge.tombe_12m.astype(int).to_numpy(); del juge
+    o = np.sort(s)[::-1]; n = round(len(s) * .1)
+    ligne = f"RESULTAT {sys.argv[1]} {annee} auc={roc_auc_score(v, s):.4f} vrai={v.sum()} attendu={s.sum():.0f} | 10%: vrai={attraper(v, s, .1):.1%} attendu={o[:n].sum() / s.sum():.1%} | 10000 premieres: vrai={v[np.argsort(-s)[:10000]].mean():.1%} attendu={o[:10000].mean():.1%}"
+    if avant is not None:
+        c = avant.predict_proba(logit(s))[:, 1]; oc = np.sort(c)[::-1]
+        ligne += f" | corrige: total={c.sum():.0f} 10%={oc[:n].sum() / c.sum():.1%} premieres={oc[:10000].mean():.1%} pente={avant.coef_[0][0]:.2f}"
+    avant = LogisticRegression(C=1e6, max_iter=200).fit(logit(s), v)
+    print(ligne, f"{time.time() - t0:.0f}s", flush=True)

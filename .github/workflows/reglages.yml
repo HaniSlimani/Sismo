@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        nom: [2021_63, poids06_127, poids06_63, poids08_127, poids04_127, poids06_127_lent]
+        nom: ["127", "63", "31"]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
