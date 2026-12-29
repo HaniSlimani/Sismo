@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Sismo"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "3c5a2621-3cd2-50a9-b06f-0f5a69d78110"
+  }
+}

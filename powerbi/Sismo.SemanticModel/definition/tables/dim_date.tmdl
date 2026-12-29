@@ -1,0 +1,57 @@
+table dim_date
+	lineageTag: 0550384b-83fa-5478-acb0-f348a09cf66d
+
+	column jour
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 54238dd1-4268-52e9-9d30-8a7e24f9e822
+		summarizeBy: none
+		sourceColumn: jour
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column annee
+		dataType: int64
+		lineageTag: a02738e9-233e-59c7-ab6e-1d4de99b48c2
+		summarizeBy: none
+		sourceColumn: annee
+
+	column mois
+		dataType: int64
+		lineageTag: 980dd4fd-908b-5d6f-8cee-8b38e3fe0fc1
+		summarizeBy: none
+		sourceColumn: mois
+
+	column nom_mois
+		dataType: string
+		lineageTag: f7da67ec-17e2-5b1c-b784-0c7c7a4094a3
+		summarizeBy: none
+		sourceColumn: nom_mois
+		sortByColumn: mois
+
+	column debut_mois
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 7aed89d5-71cf-53c1-8cae-4d57d75cc5af
+		summarizeBy: none
+		sourceColumn: debut_mois
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column trimestre
+		dataType: int64
+		lineageTag: 2a3a787b-c490-5d85-9f4c-11edbf7260d9
+		summarizeBy: none
+		sourceColumn: trimestre
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(Adresse, [RelativePath = "dim_date.csv"]), [Delimiter = ",", Columns = 6, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Entetes = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Types = Table.TransformColumnTypes(Entetes, {{"jour", type date}, {"annee", Int64.Type}, {"mois", Int64.Type}, {"nom_mois", type text}, {"debut_mois", type date}, {"trimestre", Int64.Type}}, "en-US")
+				in
+				    Types
+
+	annotation PBI_ResultType = Table

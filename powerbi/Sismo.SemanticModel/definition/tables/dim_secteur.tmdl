@@ -1,0 +1,32 @@
+table dim_secteur
+	lineageTag: a3dac223-8a5a-5363-a00f-10c493e5f7c6
+
+	column code_secteur
+		dataType: string
+		lineageTag: 4840f390-82c4-548e-a28c-d8ec269006ea
+		summarizeBy: none
+		sourceColumn: code_secteur
+
+	column secteur
+		dataType: string
+		lineageTag: abe76165-df03-510f-b12e-01e594514227
+		summarizeBy: none
+		sourceColumn: secteur
+
+	column secteur_court
+		dataType: string
+		lineageTag: b6288b24-162b-5f49-b87d-f6be20b59eaf
+		summarizeBy: none
+		sourceColumn: secteur_court
+
+	partition dim_secteur = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(Adresse, [RelativePath = "dim_secteur.csv"]), [Delimiter = ",", Columns = 3, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Entetes = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Types = Table.TransformColumnTypes(Entetes, {{"code_secteur", type text}, {"secteur", type text}, {"secteur_court", type text}}, "en-US")
+				in
+				    Types
+
+	annotation PBI_ResultType = Table

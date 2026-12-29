@@ -1,0 +1,88 @@
+table fait_chutes
+	lineageTag: d57aeb19-6a59-5139-9cf4-de0dedc63f80
+
+	measure Chutes = SUM(fait_chutes[chutes])
+		formatString: #,0
+		lineageTag: dafffb3c-5c59-5d2b-977a-40b3428a50cf
+
+	measure 'Chutes sur 12 mois' =
+			VAR dernier = MIN(EOMONTH(MAX(dim_date[jour]), 0), EOMONTH(CALCULATE(MAX(fait_chutes[mois]), REMOVEFILTERS()), 0))
+			VAR premier = CALCULATE(MIN(fait_chutes[mois]), REMOVEFILTERS())
+			RETURN IF(EDATE(premier, 11) <= dernier && MIN(dim_date[jour]) <= dernier, CALCULATE([Chutes], REMOVEFILTERS(dim_date), dim_date[jour] > EOMONTH(dernier, -12), dim_date[jour] <= dernier))
+		formatString: #,0
+		lineageTag: b2e51363-b55a-56ef-bd2e-7619f98eb89f
+
+	measure 'Chutes les 12 mois d''avant' =
+			VAR dernier = MIN(EOMONTH(MAX(dim_date[jour]), 0), EOMONTH(CALCULATE(MAX(fait_chutes[mois]), REMOVEFILTERS()), 0))
+			RETURN CALCULATE([Chutes], REMOVEFILTERS(dim_date), dim_date[jour] > EOMONTH(dernier, -24), dim_date[jour] <= EOMONTH(dernier, -12))
+		formatString: #,0
+		lineageTag: 03e052f1-0e9d-503b-acf2-a2383716aa9d
+
+	measure 'Évolution sur un an' = DIVIDE([Chutes sur 12 mois] - [Chutes les 12 mois d'avant], [Chutes les 12 mois d'avant])
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: bb109751-a93a-5015-bde7-944444a9ba91
+
+	measure 'Sociétés en activité' =
+			VAR dernier = MIN(EOMONTH(MAX(dim_date[jour]), 0), EOMONTH(CALCULATE(MAX(fait_chutes[mois]), REMOVEFILTERS()), 0))
+			RETURN CALCULATE(SUM(fait_societes[societes]), fait_societes[annee] = YEAR(dernier) - 1)
+		formatString: #,0
+		lineageTag: d13ca135-9c4a-506f-bbe0-70d94e589eab
+
+	measure 'Chutes pour 1 000 sociétés' = DIVIDE(CALCULATE([Chutes sur 12 mois], fait_chutes[nature] = "société"), [Sociétés en activité]) * 1000
+		formatString: 0.0
+		lineageTag: 491d59ac-72f0-5035-88c6-57cfd8caf50b
+
+	measure 'Liquidées directement' = DIVIDE(CALCULATE([Chutes sur 12 mois], fait_chutes[type] = "liquidation"), [Chutes sur 12 mois])
+		formatString: 0%
+		lineageTag: 16bd48f3-d77c-5c45-8125-7447c4134ab1
+
+	column mois
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: aaa5f41c-fc6a-56e2-8493-8ec4153b44e2
+		summarizeBy: none
+		sourceColumn: mois
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column code_secteur
+		dataType: string
+		lineageTag: 9b4d5d59-2ec4-5e90-990a-036e4c48e7ba
+		summarizeBy: none
+		sourceColumn: code_secteur
+
+	column code_departement
+		dataType: string
+		lineageTag: 93cde6ea-93b9-5fac-a0fc-ba874ac21594
+		summarizeBy: none
+		sourceColumn: code_departement
+
+	column type
+		dataType: string
+		lineageTag: 015d1718-fa0f-5334-9185-42184b5ad9f9
+		summarizeBy: none
+		sourceColumn: type
+
+	column nature
+		dataType: string
+		lineageTag: 02682891-49c0-5532-9828-273f864557d1
+		summarizeBy: none
+		sourceColumn: nature
+
+	column chutes
+		dataType: int64
+		lineageTag: b811562e-bd81-5871-bea4-c442450e4367
+		summarizeBy: none
+		sourceColumn: chutes
+
+	partition fait_chutes = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(Adresse, [RelativePath = "fait_chutes.csv"]), [Delimiter = ",", Columns = 6, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Entetes = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Types = Table.TransformColumnTypes(Entetes, {{"mois", type date}, {"code_secteur", type text}, {"code_departement", type text}, {"type", type text}, {"nature", type text}, {"chutes", Int64.Type}}, "en-US")
+				in
+				    Types
+
+	annotation PBI_ResultType = Table

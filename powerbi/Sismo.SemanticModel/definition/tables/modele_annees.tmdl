@@ -1,0 +1,48 @@
+table modele_annees
+	lineageTag: ebda5350-03a8-5290-a4b6-4bbf1aaf28cd
+
+	column annee
+		dataType: int64
+		lineageTag: 98249d96-42fc-5da5-875b-adccc80df9b8
+		summarizeBy: none
+		sourceColumn: annee
+
+	column chutes
+		dataType: int64
+		formatString: #,0
+		lineageTag: 3bfc7083-bf3f-595b-96f7-5c892bd5c3b4
+		summarizeBy: none
+		sourceColumn: chutes
+
+	column auc
+		dataType: double
+		formatString: 0.000
+		lineageTag: 5239ee34-5042-534e-83b3-e8be2516d6b3
+		summarizeBy: none
+		sourceColumn: auc
+
+	column trouvees_dans_10_pourcent
+		dataType: double
+		formatString: 0.0%
+		lineageTag: ccded4d5-5ac6-5ecc-83bc-376aae0e2a6c
+		summarizeBy: none
+		sourceColumn: trouvees_dans_10_pourcent
+
+	column taux_premieres
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 70d6068c-0dee-5a3a-9ce5-045c1a52dec4
+		summarizeBy: none
+		sourceColumn: taux_premieres
+
+	partition modele_annees = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(Adresse, [RelativePath = "modele_annees.csv"]), [Delimiter = ",", Columns = 5, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Entetes = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Types = Table.TransformColumnTypes(Entetes, {{"annee", Int64.Type}, {"chutes", Int64.Type}, {"auc", type number}, {"trouvees_dans_10_pourcent", type number}, {"taux_premieres", type number}}, "en-US")
+				in
+				    Types
+
+	annotation PBI_ResultType = Table

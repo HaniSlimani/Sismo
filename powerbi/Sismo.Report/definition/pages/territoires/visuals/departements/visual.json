@@ -1,0 +1,233 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "territoires_departements",
+  "position": {
+    "x": 520,
+    "y": 84,
+    "z": 13000,
+    "height": 612,
+    "width": 736,
+    "tabOrder": 13000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_departement"
+                    }
+                  },
+                  "Property": "departement"
+                }
+              },
+              "queryRef": "dim_departement.departement",
+              "nativeQueryRef": "departement",
+              "displayName": "Département"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fait_chutes"
+                    }
+                  },
+                  "Property": "Chutes sur 12 mois"
+                }
+              },
+              "queryRef": "fait_chutes.Chutes sur 12 mois",
+              "nativeQueryRef": "Chutes sur 12 mois",
+              "displayName": "Chutes"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fait_chutes"
+                    }
+                  },
+                  "Property": "Évolution sur un an"
+                }
+              },
+              "queryRef": "fait_chutes.Évolution sur un an",
+              "nativeQueryRef": "Évolution sur un an",
+              "displayName": "Sur un an"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fait_chutes"
+                    }
+                  },
+                  "Property": "Sociétés en activité"
+                }
+              },
+              "queryRef": "fait_chutes.Sociétés en activité",
+              "nativeQueryRef": "Sociétés en activité",
+              "displayName": "Sociétés"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fait_chutes"
+                    }
+                  },
+                  "Property": "Chutes pour 1 000 sociétés"
+                }
+              },
+              "queryRef": "fait_chutes.Chutes pour 1 000 sociétés",
+              "nativeQueryRef": "Chutes pour 1 000 sociétés",
+              "displayName": "Pour 1 000"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fait_chutes"
+                    }
+                  },
+                  "Property": "Liquidées directement"
+                }
+              },
+              "queryRef": "fait_chutes.Liquidées directement",
+              "nativeQueryRef": "Liquidées directement",
+              "displayName": "Liquidées directement"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fait_chutes"
+                  }
+                },
+                "Property": "Chutes pour 1 000 sociétés"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "dropShadow": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Détail par département'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "11D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#14213A'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

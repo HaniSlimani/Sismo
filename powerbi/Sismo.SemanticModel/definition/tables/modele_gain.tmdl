@@ -1,0 +1,43 @@
+table modele_gain
+	lineageTag: 50301c47-18cf-5e0b-8be6-0789e72a1232
+
+	measure 'Chutes trouvées' = MAX(modele_gain[part_trouvee])
+		formatString: 0%
+		lineageTag: 8268f94d-fecc-5d16-a749-c6e775551255
+
+	measure 'Au hasard' = MAX(modele_gain[au_hasard])
+		formatString: 0%
+		lineageTag: 9958b20e-b9c8-510a-95e8-1acea59fe188
+
+	column part_surveillee
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 4209389d-9477-5414-9d99-363f50d7f864
+		summarizeBy: none
+		sourceColumn: part_surveillee
+
+	column part_trouvee
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 9f2ed7e3-3856-511e-87bc-f058f52bcb47
+		summarizeBy: none
+		sourceColumn: part_trouvee
+
+	column au_hasard
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 2795a78c-3113-5bbf-b055-55f3295c8dac
+		summarizeBy: none
+		sourceColumn: au_hasard
+
+	partition modele_gain = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(Adresse, [RelativePath = "modele_gain.csv"]), [Delimiter = ",", Columns = 3, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Entetes = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Types = Table.TransformColumnTypes(Entetes, {{"part_surveillee", type number}, {"part_trouvee", type number}, {"au_hasard", type number}}, "en-US")
+				in
+				    Types
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,20 @@
+relationship b7f0b314-6908-57d8-9453-d9d297d4bab8
+	fromColumn: fait_chutes.mois
+	toColumn: dim_date.jour
+
+relationship a6920240-3dcd-58cb-bdd0-e0c1e02c222a
+	fromColumn: fait_chutes.code_secteur
+	toColumn: dim_secteur.code_secteur
+
+relationship 3da5b38e-48bc-5176-ba30-da08cef9b3b5
+	fromColumn: fait_chutes.code_departement
+	toColumn: dim_departement.code_departement
+
+relationship 4df0cf21-e623-534f-b73f-0cee2240db43
+	fromColumn: fait_societes.code_secteur
+	toColumn: dim_secteur.code_secteur
+
+relationship b0cc60f2-b217-5100-9f30-47cfd4f6d7e8
+	fromColumn: fait_societes.code_departement
+	toColumn: dim_departement.code_departement
+

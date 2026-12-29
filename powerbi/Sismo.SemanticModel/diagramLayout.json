@@ -1,0 +1,113 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 420,
+            "y": 200
+          },
+          "nodeIndex": "fait_chutes",
+          "nodeLineageTag": "d57aeb19-6a59-5139-9cf4-de0dedc63f80",
+          "size": {
+            "height": 320,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 60,
+            "y": 20
+          },
+          "nodeIndex": "dim_date",
+          "nodeLineageTag": "0550384b-83fa-5478-acb0-f348a09cf66d",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 60,
+            "y": 260
+          },
+          "nodeIndex": "dim_secteur",
+          "nodeLineageTag": "a3dac223-8a5a-5363-a00f-10c493e5f7c6",
+          "size": {
+            "height": 140,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 60,
+            "y": 440
+          },
+          "nodeIndex": "dim_departement",
+          "nodeLineageTag": "ba840cfc-e75b-51bf-b40b-e7c57d107f27",
+          "size": {
+            "height": 140,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 420,
+            "y": 560
+          },
+          "nodeIndex": "fait_societes",
+          "nodeLineageTag": "47e6fba5-a541-5b2e-908a-67e3ce1afa42",
+          "size": {
+            "height": 160,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 800,
+            "y": 200
+          },
+          "nodeIndex": "modele_gain",
+          "nodeLineageTag": "50301c47-18cf-5e0b-8be6-0789e72a1232",
+          "size": {
+            "height": 140,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 800,
+            "y": 380
+          },
+          "nodeIndex": "modele_annees",
+          "nodeLineageTag": "ebda5350-03a8-5290-a4b6-4bbf1aaf28cd",
+          "size": {
+            "height": 180,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "Toutes les tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "Toutes les tables",
+  "defaultDiagram": "Toutes les tables"
+}
