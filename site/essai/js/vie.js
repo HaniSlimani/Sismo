@@ -41,16 +41,23 @@ export class Vie {
   raconter(annonces, debut, fin) {
     Object.assign(this, { debut, fin });
     this.gouttes = annonces.map((a) => ({ a, x: this.x(a.date), force: a.force, grave: a.grave, chute: 0 }));
-    // une grande enseigne publie sans arrêt : au-delà de quelques annonces à la fois, on calme le relief
-    for (const g of this.gouttes) { if (g.grave) continue; let k = 0; for (const o of this.gouttes) if (!o.grave && Math.abs(o.x - g.x) < 0.012) k++; g.force /= Math.sqrt(Math.max(1, k / 3)); }
+    // une grande enseigne publie sans arrêt : on ramène le tout à une hauteur qui tient dans l'écran, les jugements à part
+    for (const grave of [false, true]) {
+      const lot = this.gouttes.filter((g) => Boolean(g.grave) === grave), crete = new Float32Array(L);
+      for (const g of lot) { const [large, haut] = this.mesure(g), c = g.x * L, r = ((large * 2.4) / 2) * L; for (let x = Math.max(0, Math.floor(c - r)); x <= Math.min(L - 1, c + r); x++) crete[x] += haut * Math.exp(-0.9 * ((((x + 0.5 - c) / L) * 2) / large) ** 2); }
+      const k = Math.min(1, (grave ? 0.27 : 0.125) / (Math.max(...crete) || 1));
+      for (const g of lot) g.part = k;
+    }
     // après le jugement, la braise refroidit ; après la clôture ou la radiation, la ligne est éteinte
     const rupture = this.gouttes.find((g) => g.grave)?.x ?? 9;
     const mort = [...annonces].reverse().find((a) => a.suite === "cloture" || a.sorte === "radiation");
     const silence = mort ? this.x(mort.date) + 0.012 : 9;
+    // un plan arrêté par le tribunal : la société continue, la ligne redevient blanche
+    const plan = annonces.filter((a) => a.suite === "plan").at(-1), paix = plan && !mort ? this.x(plan.date) + 0.01 : 9;
     for (let i = 0; i < 256; i++) {
       const u = (i + 0.5) / 256, apres = u - rupture;
       const feu = adoucir((apres + 0.026) / 0.024) * (0.4 + 0.5 * Math.exp(-Math.max(0, apres) / 0.05)), eteint = adoucir((u - silence) / 0.02);
-      this.chaleur[i] = feu * (1 - eteint) - eteint;
+      this.chaleur[i] = feu * (1 - eteint) * (1 - adoucir((u - paix) / 0.05)) - eteint;
     }
     this.rejouer();
     this.dater();
@@ -70,12 +77,15 @@ export class Vie {
 
   poser(lignes) { lignes.poser("relief", this.relief, [L, H]); lignes.poser("chaleur", this.chaleur, [256, 1]); }
 
+  /** La largeur et la hauteur d'une goutte, dans la nappe. */
+  mesure(g) { return [0.011 + 0.013 * g.force, (g.grave ? 0.2 : 0.17) * g.force * (g.part ?? 1)]; }
+
   /** Ajoute au relief la part de la goutte qui vient de tomber : un pic, et ses rides autour. */
   tomber(g, part) {
     const plus = part - g.chute;
     if (plus <= 0) return;
     g.chute = part;
-    const large = 0.011 + 0.013 * g.force, haut = (g.grave ? 0.2 : 0.17) * g.force * plus, portee = large * 5.2;
+    const [large, h] = this.mesure(g), haut = h * plus, portee = large * 5.2;
     const [cx, cy] = [g.x * L, 0.5 * H], [rx, ry] = [(portee / 2) * L, (portee / 2) * H];
     for (let y = Math.max(0, Math.floor(cy - ry)); y <= Math.min(H - 1, cy + ry); y++) {
       for (let x = Math.max(0, Math.floor(cx - rx)); x <= Math.min(L - 1, cx + rx); x++) {
@@ -94,7 +104,7 @@ export class Vie {
       let change = false;
       for (const g of this.gouttes) {
         if (g.chute >= 1 || g.x > this.plume) continue;
-        if (!g.chute) this.monde.ondes.frapperEn(g.x, 0.5, -(g.grave ? 26 : 9) * g.force);
+        if (!g.chute) this.monde.ondes.frapperEn(g.x, 0.5, -(g.grave ? 26 : 9) * g.force * Math.sqrt(g.part));
         this.tomber(g, Math.max(0.01, adoucir((this.plume - g.x) / 0.07))); change = true;
       }
       if (change) this.poser(this.monde.lignes);

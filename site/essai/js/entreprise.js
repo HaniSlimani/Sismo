@@ -361,7 +361,8 @@ export function brancherRecherche() {
     if (champ.value.trim()) { proposer(champ.value, true); return; }
     champ.value = "Camaïeu"; proposer("345086177", true); // rien d'écrit : on montre un exemple
   });
-  const demandee = /^#(\d{9})$/.exec(location.hash)?.[1];
-  if (demandee) { champ.value = demandee; proposer(demandee, true); }
+  const suivreAdresse = () => { const siren = /^#(\d{9})$/.exec(location.hash)?.[1]; if (siren) { champ.value = siren; proposer(siren, true); } };
+  suivreAdresse();
+  addEventListener("hashchange", suivreAdresse);
   for (const b of document.querySelectorAll("[data-siren]")) b.addEventListener("click", () => { champ.value = b.textContent; clearTimeout(minuterie); proposer(b.dataset.siren, true); });
 }
