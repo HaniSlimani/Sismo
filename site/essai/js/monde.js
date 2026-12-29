@@ -3,6 +3,7 @@
 
 import { N, Ondes } from "./ondes.js";
 import { Lignes } from "./lignes.js";
+import { LignesSimples } from "./lignes2d.js";
 import { adoucir, borner, melanger, multiplier, perspective, projeter, regarder, rejoindre } from "./calcul.js";
 import { calme } from "./outils.js";
 
@@ -13,7 +14,10 @@ const MARGE = 130;
 export class Monde {
   constructor(toile, rivage) {
     this.toile = toile;
-    const lignes = this.lignes = new Lignes(toile, rivage);
+    let lignes;
+    try { if (/[?&]simple/.test(location.search)) throw new Error("dessin simple demandé"); lignes = new Lignes(toile, rivage); }
+    catch { const neuve = toile.cloneNode(); toile.replaceWith(neuve); this.toile = toile = neuve; lignes = new LignesSimples(toile, rivage); }
+    this.lignes = lignes;
     this.ondes = new Ondes();
     this.poses = [];
     this.pose = null; this.k = 1; this.lever = calme() ? 1 : 0; this.presence = 0;
@@ -162,7 +166,7 @@ export class Monde {
 
   /** Si l'appareil peine, on baisse la finesse plutôt que la fluidité. */
   surveiller(ms) {
-    if (ms > 400 || this.photo) return;
+    if (ms > 400 || this.photo || this.lignes.simple) return;
     this.moyenne = melanger(this.moyenne ?? 16, ms, 0.04);
     this.images = (this.images ?? 0) + 1;
     if (this.images > 90 && this.moyenne > 26 && (this.finesse ?? 1) > 0.55) { this.finesse = (this.finesse ?? 1) * 0.82; this.images = 0; this.moyenne = 16; this.mesurer(); }
