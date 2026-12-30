@@ -41,7 +41,7 @@ export function clients({ scene, metiers, peindreNom, conducteur }) {
 
   /** Dresse la rue pour ce nombre de clients : plus ils sont nombreux, plus on recule. */
   function dresser() {
-    const n = rue.length, r = scene.L / scene.H, texte = $('[data-pas="clients"]'), haut = Math.min(0.56, (texte.offsetTop + texte.offsetHeight + 16) / scene.H), zone = [haut, 0.92];
+    const n = rue.length, r = (scene.L / scene.H) * scene.part, haut = Math.min(0.56, scene.sous($('[data-pas="clients"]'), 16)), zone = [haut, 0.92];
     const colonnes = Math.max(1, Math.min(n, Math.round(Math.sqrt((n * 1.013 * r) / (zone[1] - zone[0])))));
     decor = gradinsPour(scene, v, { colonnes, nombre: n, ordre: [...Array(n).keys()], zone, pente: 0.22, angle: 0.6, arrondi: 2.4, large: 0.94 }); entourer(scene, decor, "autourRue", 26);
     for (let i = 0; i < MAXIMUM; i++) { if (i >= n) decor.hasard.places[i * 4 + 1] = -500; habiller(i); }

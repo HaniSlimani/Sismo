@@ -29,10 +29,10 @@ export function savoir({ scene, questions, signes: observes, modele, mots }) {
 
   /** L'endroit d'où toutes les tours tiennent sous le texte. */
   function cadre({ large, haut }) {
-    const rapport = scene.L / scene.H, angle = 0.62, t = Math.tan(angle / 2), place = scene.etroit ? 0.50 : 0.50;   // la part de la hauteur laissée aux tours
-    const distance = Math.max((large / 2 + 0.7) / (t * rapport) + 1.4, (haut + 0.4) / (2 * t * place));
+    const rapport = scene.L / scene.H, angle = 0.62, t = Math.tan(angle / 2), place = scene.couche ? 0.66 : 0.50;   // la part de la hauteur laissée aux tours
+    const distance = Math.max((large / 2 + 0.7) / (t * rapport * scene.part) + 1.4, (haut + 0.4) / (2 * t * place));
     const unites = 2 * t * distance, pied = scene.etroit ? 0.83 : 0.84;                                              // où tombe le pied des tours dans l'écran
-    return { cible: [0, unites * (pied - 0.5), 0], distance, lacet: 0, pente: 0.05, angle, glisse: [0, 0], libre: 1.4 };
+    return { cible: [0, unites * (pied - 0.5), 0], distance, lacet: 0, pente: 0.05, angle, glisse: [1 - scene.part, 0], libre: 1.4 };
   }
 
   // les tours ne ferment pas : leur « rouge » monte, et les fenêtres s'allument une à une
@@ -48,7 +48,7 @@ export function savoir({ scene, questions, signes: observes, modele, mots }) {
   }
   const sortir = () => { mots.vider(); etiquettes = []; vu = null; };
 
-  const choisirAges = () => { const l = scene.L / scene.H < 0.8 ? [0, 2, 4, 6, 8, 10, 15, 20] : ages.slice(0, 21).map((x) => x.a); return ages.filter((x) => l.includes(x.a)); };
+  const choisirAges = () => { const l = scene.couche || scene.L / scene.H < 0.8 ? [0, 2, 4, 6, 8, 10, 15, 20] : ages.slice(0, 21).map((x) => x.a); return ages.filter((x) => l.includes(x.a)); };
   const poser = (texte) => (liste) => liste.map((x, i) => mots.mettre(tours, i, texte(x), null, { duree: 0, sorte: "pied", haut: -0.80, avant: 1.45 }));
 
   const pires = [...ages].sort((a, b) => b.v - a.v)[0], vieux = ages.find((x) => x.a === 20);
@@ -68,8 +68,9 @@ export function savoir({ scene, questions, signes: observes, modele, mots }) {
   const leSigne = (cle) => unParUn.find((x) => x.cle === cle).v;
   ecrire($("#dit-lesquels"), `Quand une entreprise de la même adresse est tombée il y a moins de trois ans, ${leSigne("voisines")} sur 1 000 suivent dans l'année. Changer de patron, lui, n'annonce rien : ${leSigne("direction")} contre ${leSigne("moyenne")}.`);
 
+  const serre = () => scene.etroit || scene.couche;   // peu de largeur : moins de tours, des mots plus courts
   return {
-    lesquels: { entrer: entrer(() => unParUn.filter((x) => !scene.etroit || !["fermeture", "siege"].includes(x.cle)), () => (scene.etroit ? { etage: 0.60, ecart: 0.5 } : { etage: 0.86, fenetres: 4, ecart: 1.1 }), poser((x) => (x.bleu ? "moyenne" : NOMS[x.cle][scene.etroit ? 1 : 0]))), sortir },
+    lesquels: { entrer: entrer(() => unParUn.filter((x) => !serre() || !["fermeture", "siege"].includes(x.cle)), () => (scene.etroit ? { etage: 0.60, ecart: 0.5 } : { etage: 0.86, fenetres: 4, ecart: 1.1 }), poser((x) => (x.bleu ? "moyenne" : NOMS[x.cle][serre() ? 1 : 0]))), sortir },
     examen: { entrer: entrer(() => rivaux, () => ({ bleu: 1, fenetres: scene.etroit ? 2 : 4, ecart: scene.etroit ? 1.5 : 2.2, etage: scene.etroit ? 0.5 : 0.78 }), poser((x) => x.nom)), sortir },
     age: { entrer: entrer(choisirAges, () => ({ etage: scene.etroit ? 0.66 : 0.74 }), poser((x) => (x.a === 20 ? "20 ans" : String(x.a)))), sortir },
     signes: { entrer: entrer(() => signes, () => (scene.etroit ? { etage: 0.44 } : { etage: 0.70, fenetres: 4, ecart: 1.5 }), poser((x) => (x.k === 0 ? "0 signe" : x.k === 5 ? "5 ou +" : String(x.k)))), sortir },

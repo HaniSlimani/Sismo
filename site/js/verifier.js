@@ -89,7 +89,7 @@ export function verifier({ scene, ville, decors, metiers, peindreNom, conducteur
           decors.recit.etat(); decors.recit.poser(); if (!groupe) return;
           const n = Math.round(groupe.taux * 1000), t = des(2027), tombent = melangerListe([...Array(ville.n).keys()], t).slice(0, n);
           tombent.forEach((i, k) => scene.apres(1.5 + (k / n) * 3.2, () => { if (conducteur.nom === "semblables") scene.tomber(ville, i, "l"); }));
-          scene.apres(5.2, () => { if (conducteur.nom === "semblables") for (let i = 0; i < ville.n; i++) ville.voile[i] = ville.chute[i] ? 0 : 0.6; });
+          scene.apres(5.2, () => { if (conducteur.nom === "semblables") for (let i = 0; i < ville.n; i++) { ville.voile[i] = ville.chute[i] ? 0 : 1; ville.rouge[i] = 2; } });
         },
         sortir() { for (let i = 0; i < ville.n; i++) if (ville.chute[i]) scene.relever(ville, i, Math.random() * 0.4); },
       },

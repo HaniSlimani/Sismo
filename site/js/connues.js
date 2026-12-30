@@ -18,7 +18,7 @@ export function connues({ scene, enseigne, mots, conducteur }) {
   let decor = null;
 
   function planter() {
-    const r = scene.L / scene.H, texte = $('[data-pas="connues"]'), haut = Math.min(0.55, (texte.offsetTop + texte.offsetHeight + (scene.etroit ? 34 : 46)) / scene.H), zone = [haut, 0.93];
+    const r = (scene.L / scene.H) * scene.part, haut = Math.min(0.55, scene.sous($('[data-pas="connues"]'), scene.etroit ? 34 : 46)), zone = [haut, 0.93];
     DOUZE.forEach((m, i) => batir(v.g, i, m, enseigne(m), 9 + i * 7.1, { bas: true }));
     decor = gradinsPour(scene, v, { colonnes: Math.min(6, Math.max(3, Math.round(Math.sqrt((12 * 1.013 * r) / (zone[1] - zone[0]))))), ordre: [...DOUZE.keys()], zone, pente: 0.2, angle: 0.6, arrondi: 2.6, large: 0.95 });
     entourer(scene, decor, "autourConnues", 26);

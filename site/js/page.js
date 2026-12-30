@@ -73,12 +73,12 @@ async function demarrer() {
   function planter() {
     const r = scene.L / scene.H, haute = r < 0.72;
     // la ville commence juste sous le plus long des textes qui l'accompagnent
-    const sousTexte = Math.max(...["depart", "seize", "janvier", "sept", "qui", "tri"].map((n) => { const e = $(`[data-pas="${n}"]`); return e.offsetTop + e.offsetHeight; })), haut = Math.min(0.42, Math.max(0.24, (sousTexte + 12) / scene.H));
+    const sousTexte = Math.max(...["depart", "seize", "janvier", "sept", "qui", "tri"].map((n) => { const e = $(`[data-pas="${n}"]`); return e.offsetTop + e.offsetHeight; })), haut = scene.couche ? scene.sous() : Math.min(0.42, Math.max(0.24, (sousTexte + 12) / scene.H));
     // autant de maisons par rue qu'il en faut pour remplir l'écran, de préférence un compte rond
-    const libre = Math.sqrt(((haute ? 877 : 1013) * r) / (0.94 - haut)), colonnes = [25, 40, 50].find((c) => Math.abs(c / libre - 1) < 0.09) ?? Math.round(Math.min(64, Math.max(22, libre)));
+    const libre = Math.sqrt(((haute ? 877 : 1013) * r * scene.part) / (0.94 - haut)), colonnes = [25, 40, 50].find((c) => Math.abs(c / libre - 1) < 0.09) ?? Math.round(Math.min(64, Math.max(22, libre)));
     decors.ville = gradinsPour(scene, ville, { colonnes, zone: [haut, haute ? 0.945 : 0.93], pente: haute ? 0.5 : 0.42, angle: haute ? 0.6 : 0.75, arrondi: haute ? 1.25 : 1.7, serre: haute, vedette: histoire.exemple });
-    scene.plafond = sousTexte;
-    decors.cent = gradinsPour(scene, cent, { colonnes: r < 0.8 ? 10 : 20, zone: haute ? [0.40, 0.90] : [0.40, 0.88], pente: 0.36, angle: 0.62, arrondi: 1.6 });
+    scene.plafond = scene.couche ? 46 : sousTexte;
+    decors.cent = gradinsPour(scene, cent, { colonnes: r < 0.8 ? 10 : scene.couche ? 13 : 20, zone: haute ? [0.40, 0.90] : [scene.couche ? 0.15 : 0.40, 0.88], pente: 0.36, angle: 0.62, arrondi: 1.6 });
     entourer(scene, decors.ville, "autourVille", haute ? 9 : 20); entourer(scene, decors.cent, "autourCent", 14);
     rideaux.planter();
     entourer(scene, { pas: 2.7, rayon: 400, largeurRang: 0, rangs: 0, hauteurs: [-500, -500, 0.6, 2, 3.4, 4.9, 6.4, 8, 9.6] }, "autourTours", 60);

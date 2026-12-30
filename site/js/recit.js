@@ -31,11 +31,11 @@ export function recit({ scene, ville, decors, mots, donnees, modele, conducteur 
     if (chutes === "toutes") for (const { i, m } of tombees) if (!ville.chute[i]) scene.tomber(ville, i, m.q);
   }
   /** Baisse les lumières qui n'ont rien à dire, pour qu'on voie les autres. */
-  const baisser = (phares = null) => { for (let i = 0; i < ville.n; i++) ville.voile[i] = ville.chute[i] ? 0 : phares?.has(i) ? 0.2 : 0.6; };
+  const baisser = (phares = null) => { for (let i = 0; i < ville.n; i++) { ville.voile[i] = ville.chute[i] ? 0 : phares?.has(i) ? 0.62 : 1; ville.rouge[i] = 2; } };
 
   /** Fait passer l'année, en neuf secondes. */
   function passer({ phares = null, dure = 9, retard = 0 } = {}) {
-    passe = { t: (-retard / dure) * 12, dure, phares, faites: 0, vues: 0 };
+    passe = { t: (-retard / dure) * 12, dure, phares, faites: 0, vues: 0 }; ville.rouge.fill(1.8);
     zones.rangee.replaceChildren(); zones.total.textContent = "\u00a0"; zones.mois.textContent = `${MOIS[0]} ${annee}`; zones.annee.classList.add("la"); zones.rejouer.hidden = true;
   }
   function finir() { passe = null; mots.vider(); scene.oublier(attente); zones.annee.classList.remove("la"); zones.rejouer.hidden = true; }
@@ -43,7 +43,11 @@ export function recit({ scene, ville, decors, mots, donnees, modele, conducteur 
   function avancer(dt) {
     const a = passe; if (!a) return;
     a.t += (dt / a.dure) * 12;
-    if (a.t >= 0 && a.t < 12) zones.mois.textContent = `${MOIS[Math.floor(a.t)]} ${annee}`;
+    if (a.t >= 0 && a.t < 12) {
+      zones.mois.textContent = `${MOIS[Math.floor(a.t)]} ${annee}`;
+      // la ville s'assombrit au fil de l'année : à la fin, on ne voit plus que les rideaux tombés
+      const nuit = (a.t / 12) * 0.8; for (let i = 0; i < ville.n; i++) ville.voile[i] = ville.chute[i] ? 0 : a.phares?.has(i) ? nuit * 0.5 : nuit;
+    }
     while (a.faites < tombees.length && tombees[a.faites].quand <= a.t) {
       const { i, m } = tombees[a.faites++], vue = a.phares?.has(i); a.vues += vue ? 1 : 0;
       scene.tomber(ville, i, m.q);
@@ -77,7 +81,7 @@ export function recit({ scene, ville, decors, mots, donnees, modele, conducteur 
   }
   function surveiller(n) {
     combien = n; const vues = tombees.filter(({ i }) => i < n).length;
-    for (let i = 0; i < ville.n; i++) { ville.phare[i] = 0; ville.voile[i] = i < n ? 0 : 0.62; }
+    for (let i = 0; i < ville.n; i++) { ville.phare[i] = 0; ville.voile[i] = ville.chute[i] ? 0 : i < n ? 0.3 : 1; ville.rouge[i] = i < n ? 2 : 1; }
     const c = $("#combien"); c.value = n; c.style.setProperty("--plein", `${((n - 10) / 490) * 100}%`);
     ecrire($("#dit-tri"), `En bas, les plus fragiles : le rouge s'y entasse. En surveillant les ${n} premières, on trouve ${vues} des ${tombees.length} faillites.`);
   }
@@ -95,8 +99,10 @@ export function recit({ scene, ville, decors, mots, donnees, modele, conducteur 
     rideau: {
       entrer({ premier }) {
         etat(); poser(); scene.ombreVoulue = 0.97; scene.basVoulu = 0.5;
+        // seule la rue du quai reste allumée : les enseignes de derrière passeraient sous le texte
+        decors.ville.ordre.slice(decors.ville.colonnes).forEach((i) => { ville.voile[i] = 0.8; });
         const [x, y, z] = scene.arrivee(ville, exemple), a = ville.g.placeB[exemple * 4 + 3];
-        scene.aller({ cible: [x, y + 0.75, z], distance: scene.etroit ? 7.6 : 7.2, lacet: a + 0.12, pente: 0.10, angle: 0.62, glisse: scene.etroit ? [0, -0.36] : [0.12, -0.42], libre: 3 }, premier ? 0 : 3);
+        scene.aller({ cible: [x, y + 0.75, z], distance: scene.etroit ? 7.6 : 7.2, lacet: a + 0.12, pente: 0.10, angle: 0.62, glisse: scene.couche ? [0.52, -0.1] : scene.etroit ? [0, -0.36] : [0.12, -0.42], libre: 3 }, premier ? 0 : 3);
         attente = scene.apres(calme() ? 0.6 : 4.4, () => scene.tomber(ville, exemple, "l"));
       },
     },

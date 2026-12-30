@@ -15,7 +15,13 @@ export class Scene {
 
   get L() { return this.canevas.clientWidth; }
   get H() { return this.canevas.clientHeight; }
-  get etroit() { return this.L < 700 || this.L / this.H < 0.8; }
+  /** Un téléphone couché : le texte se met à gauche, la ville à droite. */
+  get couche() { return this.H < 480 && this.L > this.H * 1.5; }
+  get etroit() { return !this.couche && (this.L < 700 || this.L / this.H < 0.8); }
+  /** La part de la largeur que prend la ville, collée à droite. */
+  get part() { return this.couche ? 0.55 : 1; }
+  /** La hauteur, entre 0 et 1, où la place commence sous un texte. */
+  sous(texte, marge) { return this.couche ? 0.15 : (texte.offsetTop + texte.offsetHeight + marge) / this.H; }
 
   /** Un groupe de bâtiments et tout ce qui peut lui arriver. Les valeurs « voulues » sont rejointes en douceur. */
   creer(nom, maisons, enseigne, { graine = 42, bas = false, phares = false } = {}) {
@@ -86,7 +92,7 @@ export class Scene {
     const lent = calme() ? 0 : 1;
     this.penche[0] = rejoindre(this.penche[0], this.souris[0] * lent, 2.5, dt); this.penche[1] = rejoindre(this.penche[1], this.souris[1] * lent, 2.5, dt);
     if (!this.tenu) { this.tire[0] = rejoindre(this.tire[0], 0, 1.4, dt); this.tire[1] = rejoindre(this.tire[1], 0, 1.4, dt); }
-    this.ombre[3] = rejoindre(this.ombre[3], this.ombreVoulue, 4, dt); this.ombre[1] = rejoindre(this.ombre[1], this.basVoulu, 4, dt); this.cote[1] = rejoindre(this.cote[1], this.coteVoulu, 4, dt); this.fondu = rejoindre(this.fondu, this.fonduVoulu, 3.2, dt);
+    const cote = this.couche ? 0.9 : this.coteVoulu; this.ombre[3] = rejoindre(this.ombre[3], this.couche ? 0.25 : this.ombreVoulue, 4, dt); this.ombre[1] = rejoindre(this.ombre[1], this.basVoulu, 4, dt); this.cote[1] = rejoindre(this.cote[1], cote, 4, dt); this.fondu = rejoindre(this.fondu, this.fonduVoulu, 3.2, dt);
     this.bouge = !!this.voyage || !!this.tenu || Math.abs(this.penche[0] - this.souris[0]) + Math.abs(this.penche[1] - this.souris[1]) > 0.02 || Math.abs(this.fondu - this.fonduVoulu) > 0.01;
     for (const v of Object.values(this.groupes)) if (v.g.visible) this.vivre(v, dt);
   }
@@ -147,7 +153,7 @@ export class Scene {
  * `zone` dit entre quelles hauteurs de l'écran la ville doit tenir, pour laisser la place au texte.
  */
 export function gradinsPour(scene, v, { colonnes, zone, nombre = v.n, pente = 0.42, angle = 0.75, arrondi = 1.7, serre = false, vedette = -1, ordre = null, large = 0.98 }) {
-  const rapport = scene.L / scene.H, rangs = Math.ceil(nombre / colonnes), P = { colonnes, rangs, pas: serre ? 2.6 : 2.7, largeurRang: 2.2 * colonnes, rayon: 150 }, hauteurVue = { vue: serre ? 2.2 : 2.45, marcheMin: serre ? 1.0 : 1.2 };
+  large *= scene.part; const rapport = scene.L / scene.H, rangs = Math.ceil(nombre / colonnes), P = { colonnes, rangs, pas: serre ? 2.6 : 2.7, largeurRang: 2.2 * colonnes, rayon: 150 }, hauteurVue = { vue: serre ? 2.2 : 2.45, marcheMin: serre ? 1.0 : 1.2 };
   const tri = [...Array(nombre).keys()], hasard = ordre ?? melangerListe([...tri], des(11));
   // l'entreprise qu'on ira voir de près a sa vitrine sur le quai, un peu à droite du milieu
   if (vedette >= 0) { const place = Math.round(colonnes * 0.55), ou = hasard.indexOf(vedette); [hasard[place], hasard[ou]] = [hasard[ou], hasard[place]]; }
@@ -159,7 +165,7 @@ export function gradinsPour(scene, v, { colonnes, zone, nombre = v.n, pente = 0.
     for (const r of [0, Math.floor(rangs / 2), rangs - 1]) for (const s of [-1, -0.5, 0, 0.5, 1]) { const a = (s * P.largeurRang) / 2 / P.rayon, R = P.rayon + r * P.pas; for (const dy of [0, 2.4]) bords.push([Math.sin(a) * R, y[r] + dy, P.rayon - Math.cos(a) * R + (dy ? 0 : 1.4)]); }
     cam = cadrer({ bords, milieu: [0, y[Math.floor(rangs / 2)], (-(rangs - 1) * P.pas) / 2] }, rapport, { angle, pente, zone, large });
   }
-  const oeil = cam.oeil, h = pose.hauteurs, vueLarge = { cible: cam.cible, distance: Math.hypot(oeil[1] - cam.cible[1], oeil[2] - cam.cible[2]), lacet: 0, pente, angle, glisse: cam.glisse };
+  const oeil = cam.oeil, h = pose.hauteurs, vueLarge = { cible: cam.cible, distance: Math.hypot(oeil[1] - cam.cible[1], oeil[2] - cam.cible[2]), lacet: 0, pente, angle, glisse: [1 - scene.part, cam.glisse[1]] };
   return {
     ...P, hauteurs: h, large: vueLarge, ordre: hasard, hasard: pose, tri: gradins(v.g, tri, colonnes, { ...P, ...hauteurVue, oeil }),
     reglages: { colline: [0, h[Math.min(4, h.length - 1)] / (Math.min(4, h.length - 1) * P.pas), 0, P.rayon], bassin: [420, 330, 1.3, -1.3], horizon: (h[rangs - 1] + 2 - oeil[1]) / Math.hypot(oeil[1], oeil[2] + rangs * P.pas), loin: [vueLarge.distance * 0.75, vueLarge.distance * 1.6 + 20] },

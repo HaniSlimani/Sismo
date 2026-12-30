@@ -13,8 +13,8 @@ export function duel({ scene, ville, decors, enseigne, duels }) {
 
   function pose() {
     const [a, b] = places.map((i) => scene.arrivee(ville, i)), l = places.reduce((s, i) => s + ville.g.corps[i * 4] * decors.ville.hasard.jeux[i], 0), rapport = scene.L / scene.H, angle = 0.6;
-    const distance = Math.max(7.9, (l + 0.3) / 2 / (Math.tan(angle / 2) * rapport));
-    return { cible: [(a[0] + b[0]) / 2, a[1] + 0.8, (a[2] + b[2]) / 2], distance, lacet: 0, pente: 0.11, angle, glisse: [0, scene.etroit ? 0.02 : 0.05], libre: 2 };
+    const distance = Math.max(scene.couche ? 9.6 : 7.9, (l + 0.3) / 2 / (Math.tan(angle / 2) * rapport * scene.part));
+    return { cible: [(a[0] + b[0]) / 2, a[1] + 0.8, (a[2] + b[2]) / 2], distance, lacet: 0, pente: 0.11, angle, glisse: scene.couche ? [1 - scene.part, 0.42] : [0, scene.etroit ? 0.02 : 0.05], libre: 2 };
   }
 
   function montrer() {
@@ -22,7 +22,7 @@ export function duel({ scene, ville, decors, enseigne, duels }) {
     places.forEach((i, n) => {
       const m = d[paire.qui[n]], l = garde.largeurs[n]; batir(ville.g, i, m, enseigne(m), 3 + ((file[k % file.length] * 7 + n * 31) % 89), { bas: true });
       ville.g.corps[i * 4] = l; ville.chute[i] = 0; ville.g.etat[i * 4] = 0; ville.voile[i] = 0; ville.choisi[i] = 0.25; ville.eteint[i] = 0; ville.rouge[i] = 1;
-      cotes[n].replaceChildren(creer("strong", {}, m.m), creer("span", {}, `${ans(m.a)}${m.r ? `, ${m.r}` : ""}`), creer("ul", {}, ...faits(m, scene.etroit ? 4 : 5).map((f) => creer("li", {}, f))));
+      cotes[n].replaceChildren(creer("strong", {}, m.m), creer("span", {}, `${ans(m.a)}${m.r ? `, ${m.r}` : ""}`), creer("ul", {}, ...faits(m, scene.couche ? 3 : scene.etroit ? 4 : 5).map((f) => creer("li", {}, f))));
       cotes[n].disabled = false; cotes[n].className = "cote"; cotes[n].setAttribute("aria-label", `${m.m}, ${ans(m.a)}. ${faits(m, 5).join(". ")}. Parier qu'elle est tombée.`);
     });
     ville.g.sale.add("corps").add("genre"); suivant.hidden = true;
