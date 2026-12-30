@@ -22,7 +22,7 @@ export function duel({ scene, ville, decors, enseigne, duels }) {
     places.forEach((i, n) => {
       const m = d[paire.qui[n]], l = garde.largeurs[n]; batir(ville.g, i, m, enseigne(m), 3 + ((file[k % file.length] * 7 + n * 31) % 89), { bas: true });
       ville.g.corps[i * 4] = l; ville.chute[i] = 0; ville.g.etat[i * 4] = 0; ville.voile[i] = 0; ville.choisi[i] = 0.25; ville.eteint[i] = 0; ville.rouge[i] = 1;
-      cotes[n].replaceChildren(creer("strong", {}, m.m), creer("span", {}, `${ans(m.a)}${m.r ? `, ${m.r}` : ""}`), creer("ul", {}, ...faits(m, scene.couche ? 3 : scene.etroit ? 4 : 5).map((f) => creer("li", {}, f))));
+      cotes[n].replaceChildren(creer("strong", {}, m.m), creer("span", {}, `${ans(m.a)}${m.r ? `, ${m.r}` : ""}`), creer("ul", {}, ...faits(m, scene.H < 700 ? 3 : scene.etroit ? 4 : 5).map((f) => creer("li", {}, f))));
       cotes[n].disabled = false; cotes[n].className = "cote"; cotes[n].setAttribute("aria-label", `${m.m}, ${ans(m.a)}. ${faits(m, 5).join(". ")}. Parier qu'elle est tombée.`);
     });
     ville.g.sale.add("corps").add("genre"); suivant.hidden = true;
@@ -47,10 +47,18 @@ export function duel({ scene, ville, decors, enseigne, duels }) {
     duel: {
       entrer({ premier }) {
         const { recit } = decors; const { ordre, colonnes } = decors.ville, m = Math.floor(colonnes / 2);
-        recit.etat(); recit.poser(); garde = scene.emprunter(ville, [ordre[m - 1], ordre[m]]); places = garde.places; for (let i = 0; i < ville.n; i++) ville.voile[i] = 0.72;
+        recit.etat(); recit.poser(); garde = scene.emprunter(ville, [ordre[m - 1], ordre[m]]); places = garde.places;
+        // les voisines du quai restent dans l'ombre, et les rues de derrière presque éteintes : leurs enseignes passeraient sous le texte
+        ordre.forEach((i, k) => { ville.voile[i] = k < colonnes ? 0.72 : 1; });
         const p = pose(); scene.ombreVoulue = 0.95; scene.basVoulu = 0.52; scene.nuit.bassin = [420, 330, 1.3, -3.9]; scene.aller(p, premier ? 0 : 2.6);
-        // le texte se cale sous les deux vitrines, là où elles seront à l'arrivée
-        const [x0, y0] = scene.viser(p, scene.arrivee(ville, places[0], 0, 1.45)), [x1] = scene.viser(p, scene.arrivee(ville, places[1], 0, 1.45)); zone.style.setProperty("--sol", `${Math.round(y0 + 14)}px`); zone.style.setProperty("--milieu", `${Math.round((x0 + x1) / 2)}px`); zone.style.setProperty("--ecart", `${Math.round(x1 - x0)}px`);
+        // chaque bouton couvre sa boutique, là où elle sera à l'arrivée, et son texte ne sort jamais de la page
+        const marge = $(".pas", zone).offsetLeft;
+        places.forEach((i, n) => {
+          const [x, y, z] = scene.arrivee(ville, i, 0, 1.45), a = ville.g.placeB[i * 4 + 3], l = (ville.g.corps[i * 4] * decors.ville.hasard.jeux[i]) / 2;
+          const [[g, bas], [d]] = [-1, 1].map((s) => scene.viser(p, [x + s * l * Math.cos(a), y, z - s * l * Math.sin(a)]));
+          Object.assign(cotes[n].style, { left: `${Math.round(g - marge)}px`, width: `${Math.round(d - g)}px`, paddingLeft: `${Math.round(Math.max(n ? 9 : 4, marge - g))}px`, paddingRight: `${Math.round(Math.max(7, d - scene.L + marge))}px` });
+          if (!n) zone.style.setProperty("--sol", `${Math.round(bas + 14)}px`);
+        });
         if (!paire || paire.fini) montrer(); else { k--; montrer(); }
       },
       sortir() { garde?.rendre(); garde = null; scene.nuit.bassin = decors.ville.reglages.bassin; },

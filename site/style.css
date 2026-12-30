@@ -63,8 +63,7 @@ input[type="range"]::-moz-range-thumb { width: 15px; height: 34px; background: v
 
 .score { display: flex; gap: 22px; margin-top: 12px; font-size: 17px; font-weight: 600; } .score span:last-child { color: var(--doux); font-weight: 420; }
 /* les deux boutons couvrent chacun leur vitrine, du haut de l'écran jusqu'en bas */
-.cote { position: absolute; top: calc(-1 * var(--haut)); left: calc(var(--milieu) - var(--ecart) / 2 - var(--marge)); width: calc(var(--ecart) - 14px); height: 100svh; padding: calc(var(--sol) + 2px) 0 0; transform: translateX(-50%); text-align: left; background: none; border: 0; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; }
-.cote + .cote { left: calc(var(--milieu) + var(--ecart) / 2 - var(--marge)); }
+.cote { position: absolute; top: calc(-1 * var(--haut)); height: 100svh; padding: calc(var(--sol) + 2px) 0 0; text-align: left; background: none; border: 0; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; }
 .cote > * { display: block; } .cote strong { font-size: 21px; font-weight: 680; line-height: 1.12; } .cote span { color: var(--doux); font-size: 16px; margin-top: 2px; }
 .cote ul { list-style: none; margin: 9px 0 0; padding: 0; font-size: 16px; line-height: 1.24; } .cote li { padding: 4px 0; border-top: 1px solid var(--filet); }
 .cote:disabled { cursor: default; color: inherit; } .cote.tombee strong { color: var(--rouge); } .cote.debout { opacity: .62; }
