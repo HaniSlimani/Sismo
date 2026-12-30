@@ -1,7 +1,7 @@
 // La ville : 1 000 bâtiments, une vraie entreprise dans chacun. Ici on décide où ils sont, ce qu'ils font et d'où on les regarde.
 
-import { adoucir, borner, melanger, multiplier, perspective, projeter, regarder, rejoindre } from "./calcul.js";
-import { FAMILLES, peindreEnseignes, peindreVitrines } from "./vitrines.js";
+import { borner, multiplier, perspective, projeter, regarder } from "./calcul.js";
+import { FAMILLES } from "./vitrines.js";
 
 /** Toujours le même hasard, pour que la ville soit la même à chaque visite. */
 export const des = (graine) => () => { graine = (graine * 16807) % 2147483647; return (graine - 1) / 2147483646; };
@@ -32,7 +32,7 @@ export function gradins(groupe, ordre, colonnes, { pas, rayon, largeurRang, oeil
     hauteurs.push(y + borner(vue - (pas * (oeil[1] - y - 1)) / (oeil[2] - z), marcheMin, vue));
   }
   for (let r = 0; r < rangs; r++) {
-    const rang = ordre.slice(r * colonnes, (r + 1) * colonnes), somme = rang.reduce((s, i) => s + groupe.corps[i * 4], 0), jeu = largeurRang / somme;
+    const rang = ordre.slice(r * colonnes, (r + 1) * colonnes), somme = rang.reduce((s, i) => s + groupe.corps[i * 4], 0), jeu = rang.length < colonnes ? 1 : largeurRang / somme;
     let x = (-somme * jeu) / 2;
     for (const i of rang) {
       const l = groupe.corps[i * 4] * jeu, a = (x + l / 2) / rayon, R = rayon + r * pas; x += l;
@@ -49,9 +49,9 @@ export function alentours(groupe, { pas, rayon, largeurRang }, hauteurs, rangs, 
     const derriere = r >= rangs, debut = derriere ? -(largeurRang / 2 + bord * 2.2) : largeurRang / 2 + 0.3, fin = derriere ? -debut : largeurRang / 2 + bord * 2.2;
     for (const cote of derriere ? [1] : [-1, 1]) for (let x = debut; x < fin && i < groupe.n; i++) {
       const l = 1.8 + tirer() * 0.9, a = (cote * (x + l / 2)) / rayon, R = rayon + r * pas; x += l;
-      groupe.corps.set([l, 1.9 + tirer() * 0.5, 0.35 + tirer() * 0.2, tirer() * 100], i * 4); groupe.genre.set([19, 0, 0, 0], i * 4);
+      groupe.corps.set([(l * R / rayon) * 1.02, 1.9 + tirer() * 0.5, 0.35 + tirer() * 0.2, tirer() * 100], i * 4); groupe.genre.set([19, 0, 0, 0], i * 4);
       groupe.placeA.set([Math.sin(a) * R, hauteurs[r], rayon - Math.cos(a) * R, -a], i * 4);
-      groupe.etat.set([0, 0, 0, 0.45 + 0.4 * borner(derriere ? (r - rangs + 1) / 5 : (x - debut) / (fin - debut))], i * 4); groupe.etat2.set([1, 0, 0, (R / rayon) * 1.004], i * 4);
+      groupe.etat.set([0, 0, 0, 0.45 + 0.4 * borner(derriere ? (r - rangs + 1) / 5 : (x - debut) / (fin - debut))], i * 4); groupe.etat2.set([1, 0, 0, 1], i * 4);
     }
   }
   groupe.placeB.set(groupe.placeA);
@@ -69,5 +69,3 @@ export function cadrer(points, rapport, { angle, pente, zone: [haut, bas], large
   const e = essayer(b);
   return { oeil: e.oeil, cible: points.milieu, angle, glisse: [0, e.y0 + e.y1 - haut - bas], tient: e };
 }
-
-export { adoucir, borner, melanger, projeter, rejoindre, peindreEnseignes, peindreVitrines };

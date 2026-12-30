@@ -4,7 +4,7 @@ import { $, creer, dateCourte, ecrire, nombre, nomDeVille, titre } from "./outil
 import { annonces, chercher, comparables, faits, signes, verdict } from "./entreprise.js";
 import { batir, des, melangerListe } from "./ville.js";
 
-const EXEMPLE = { siren: "345086177", nom: "Camaïeu" };
+const EXEMPLE = { siren: "389389545", nom: "Habitat France" };
 
 export function verifier({ scene, ville, decors, metiers, peindreNom, conducteur }) {
   const champ = $("#champ"), propositions = $("#propositions"), dit = $("#verdict"), liste = $("#ses-faits"), semblables = $('[data-pas="semblables"]'), papier = $("#annonces");
@@ -26,8 +26,8 @@ export function verifier({ scene, ville, decors, metiers, peindreNom, conducteur
 
   // ---------- la fiche
 
-  async function ouvrir(fiche) {
-    const moi = ++demande, nom = fiche.nom_complet.replace(/\s*\(.*$/, ""); champ.value = nom; propositions.replaceChildren(); history.replaceState(null, "", `#${fiche.siren}`);
+  async function ouvrir(fiche, adresse = true) {
+    const moi = ++demande, nom = fiche.nom_complet.replace(/\s*\(.*$/, ""); champ.value = nom; propositions.replaceChildren(); if (adresse) history.replaceState(null, "", `#${fiche.siren}`);
     ouverte = { fiche, nom, rideau: null }; if (garde) habiller(); ecrire(dit, "Lecture des annonces légales…"); dit.className = "verdict"; liste.replaceChildren();
     let lues; try { lues = await annonces(fiche.siren); } catch { if (moi === demande) ecrire(dit, "Le journal officiel des entreprises ne répond pas pour le moment. Réessayez dans une minute."); return; }
     const s = signes(lues, fiche), v = verdict(s, fiche); groupe = await comparables(fiche, s); if (moi !== demande) return;
@@ -55,13 +55,13 @@ export function verifier({ scene, ville, decors, metiers, peindreNom, conducteur
 
   // ---------- la recherche
 
-  async function proposer(texte, seul) {
+  async function proposer(texte, seul, adresse = true) {
     const moi = ++demande; if (texte.trim().length < 3) { propositions.replaceChildren(); return; }
     let trouvees = null; try { trouvees = await chercher(texte.trim(), 5); } catch { /* dit plus bas */ }
     if (moi !== demande) return;
     if (!trouvees) return propositions.replaceChildren(creer("li", {}, "L'annuaire des entreprises ne répond pas. Réessayez dans quelques secondes."));
     if (!trouvees.length) return propositions.replaceChildren(creer("li", {}, "Aucune société trouvée. Essayez avec le SIREN, les 9 premiers chiffres du SIRET."));
-    if (seul && trouvees.length === 1) return ouvrir(trouvees[0]);
+    if (seul && trouvees.length === 1) return ouvrir(trouvees[0], adresse);
     propositions.replaceChildren(...trouvees.map((e) => creer("li", {}, creer("button", { type: "button", onclick: () => ouvrir(e) }, creer("strong", {}, e.nom_complet), creer("span", {}, [e.siege?.libelle_commune && nomDeVille(e.siege.libelle_commune), metiers[e.activite_principale]?.[0], e.etat_administratif === "C" && "activité cessée"].filter(Boolean).join(", "))))));
   }
   champ.addEventListener("input", () => { clearTimeout(minuterie); minuterie = setTimeout(() => proposer(champ.value, false), 260); });
@@ -80,7 +80,7 @@ export function verifier({ scene, ville, decors, metiers, peindreNom, conducteur
           const { ordre, colonnes } = decors.ville; decors.recit.etat(); decors.recit.poser(); garde = scene.emprunter(ville, [ordre[Math.floor(colonnes / 2)]]);
           for (let i = 0; i < ville.n; i++) ville.voile[i] = 0.8;
           scene.nuit.bassin = [420, 330, 1.3, -2.2]; scene.ombreVoulue = 0.95; scene.basVoulu = scene.etroit ? 0.36 : 0.5; scene.coteVoulu = scene.etroit ? 0 : 0.86; scene.aller(pose(), premier ? 0 : 2.6); habiller();
-          if (!ouverte && !/^#\d{9}$/.test(location.hash)) proposer(EXEMPLE.siren, true);
+          if (!ouverte && !/^#\d{9}$/.test(location.hash)) proposer(EXEMPLE.siren, true, false);
         },
         sortir() { garde?.rendre(); garde = null; scene.nuit.bassin = decors.ville.reglages.bassin; },
       },

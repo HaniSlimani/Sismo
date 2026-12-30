@@ -1,38 +1,112 @@
-// Assemble la page. Chaque partie est indépendante : si l'une échoue, les autres s'affichent quand même.
+// La page : elle réunit la scène, le récit et les outils, puis fait tourner le tout.
 
-import { $, dateLongue, lire, nombre, souderTout } from "./outils.js";
-import { Sismogramme } from "./sismogramme.js";
-import { brancherRecherche } from "./entreprise.js";
-import { brancherListe } from "./portefeuille.js";
-import { dessinerFrance } from "./france.js";
-import { dessinerSignes } from "./signes.js";
-import { dessinerPrevision } from "./prevision.js";
-import { dessinerScelle } from "./scelle.js";
+import { $, calme, lire, souderTout } from "./outils.js";
+import { Nuit } from "./nuit.js";
+import { NuitSimple } from "./simple.js";
+import { Scene, entourer, gradinsPour } from "./scene.js";
+import { Etiquettes } from "./etiquettes.js";
+import { Conducteur } from "./conducteur.js";
+import { recit } from "./recit.js";
+import { duel } from "./duel.js";
+import { savoir } from "./savoir.js";
+import { ouvrir } from "./ouvrir.js";
+import { verifier } from "./verifier.js";
+import { clients } from "./clients.js";
+import { pari } from "./pari.js";
+import { survol } from "./survol.js";
+import { presenter } from "./dire.js";
+import { peindreEnseignes, peindreVitrines, repeindre } from "./vitrines.js";
 
-const REPERES = [
-  { date: "2008-01-04", texte: "début des données" },
-  { date: "2009-06-15", texte: "crise financière" },
-  { date: "2020-03-17", texte: "confinement, puis aides de l'État" },
-];
+let canevas = $("#ville");
+const COLONNES = 8, CASE = [512, 64];
 
-async function ouvrirPage() {
-  const [battements, france] = await Promise.all([lire("donnees/battements.json"), lire("donnees/france.json")]);
-  const minutes = (365.25 * 24 * 60) / france.total;
-  $("#titre").textContent = `En France, une entreprise tombe toutes les ${Math.floor(minutes)} minutes.`;
-  $("#total-an").textContent = nombre(france.total);
-  $("#maj").textContent = `Jugements lus jusqu'au journal du ${dateLongue(battements.fin)}.`;
-  new Sismogramme($("#tambour"), $("#lecture"), { ...battements, reperes: REPERES });
+/** Combien de vrais pixels par pixel d'écran : le plus net possible, sans faire souffrir l'appareil. */
+const finesse = { max: 2, k: 1, temps: [], attente: 0 };
+function ajuster(nuit, dt) {
+  const f = finesse; f.temps.push(dt); if (f.temps.length < 45) return;
+  const t = f.temps.sort((a, b) => a - b)[22]; f.temps = [];
+  if (t > 0.026 && f.k > 0.45) f.k *= 0.82; else if (t > 0.0185 && t < 0.026 && f.k > 0.75) f.k *= 0.92; else return;
+  mesurer(nuit);
+}
+function mesurer(nuit) {
+  const l = canevas.clientWidth, h = canevas.clientHeight, d = Math.min(devicePixelRatio || 1, nuit.simple ? 1.5 : finesse.max, Math.sqrt(4.2e6 / (l * h)));
+  nuit.tailler(l * d * finesse.k, h * d * finesse.k);
+}
+/** Avant de commencer, on chronomètre quelques images : une petite carte graphique reçoit une image un peu moins fine, et reste fluide. */
+function chronometrer(nuit, scene) {
+  if (nuit.simple || new URLSearchParams(location.search).has("net")) return;
+  const { gl } = nuit, un = new Uint8Array(4), temps = [];
+  const debut = performance.now(), image = () => { const a = performance.now(); scene.dessiner(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, un); return performance.now() - a; };
+  // une carte graphique au repos tourne au ralenti : on la réveille avant de mesurer
+  do temps.push(image()); while (performance.now() - debut < 260 && temps.length < 40);
+  const t = temps.slice(-5).sort((a, b) => a - b)[Math.floor(Math.min(5, temps.length) / 2)]; finesse.mesure = t;
+  if (t > 12) { finesse.k = Math.max(0.55, Math.sqrt(12 / t)); mesurer(nuit); }
 }
 
-souderTout(document.body);
-brancherRecherche();
-brancherListe();
-document.fonts.load("12px B612").finally(() => {
-  ouvrirPage().catch((e) => console.error(e));
-  // une section n'apparaît que si ses chiffres sont arrivés
-  for (const [id, dessiner] of Object.entries({ france: dessinerFrance, signes: dessinerSignes, prevision: dessinerPrevision, scelle: dessinerScelle })) {
-    const section = document.getElementById(id);
-    section.hidden = false;
-    dessiner().then(() => souderTout(section)).catch((e) => { section.hidden = true; $(`nav a[href="#${id}"]`).hidden = true; console.error(id, e); });
+/** La ville en relief si la carte graphique le permet, sinon la même en aplats. */
+function allumer() {
+  if (!new URLSearchParams(location.search).has("simple")) try { return new Nuit(canevas); } catch (e) { console.info("ville dessinée sans carte graphique :", e.message); }
+  // un canevas qui a refusé un dessin n'en accepte pas toujours un autre : on en prend un neuf
+  const neuf = canevas.cloneNode(); canevas.replaceWith(neuf); canevas = neuf; document.documentElement.classList.add("simple");
+  return new NuitSimple(canevas);
+}
+
+async function demarrer() {
+  souderTout(document.body);
+  const [donnees, modele, duels, questions, survie, metiers, scelle, signes] = await Promise.all(["ville", "modele", "duels", "questions", "survie", "metiers", "scelle", "signes"].map((f) => lire(`donnees/${f}.json`)).concat(document.fonts.load('600 40px "Mona Sans"')));
+  const nuit = allumer(), scene = new Scene(canevas, nuit);
+  // une enseigne par métier rencontré dans la page, peinte une fois pour toutes
+  const noms = [...new Set([...donnees.maisons, ...duels.duels.flatMap((d) => [d.tombe, d.tient])].map((m) => m.m).concat(survie.metiers.map((m) => m.nom)))], enseigne = (m) => Math.max(0, noms.indexOf(m.m));
+  // les dernières cases attendent l'entreprise qu'on cherchera, puis une liste de clients
+  const LIBRES = 62, libre = noms.length, planche = peindreEnseignes([...noms, ...Array(LIBRES).fill("")], CASE, COLONNES);
+  nuit.texture("vitrines", peindreVitrines()); nuit.texture("enseignes", planche); nuit.planche = [COLONNES, Math.ceil((libre + LIBRES) / COLONNES), 0, 0];
+  const peints = [], peindreNom = (nom, n = 0) => { if (peints[n] !== nom) { peints[n] = nom; repeindre(planche, nom, libre + n, CASE, COLONNES); nuit.texture("enseignes", planche); } return libre + n; };
+  mesurer(nuit);
+
+  const ville = scene.creer("ville", donnees.maisons, enseigne, { phares: true }), cent = scene.creer("cent", Array.from({ length: 100 }, () => ({ m: "Restaurant", f: "resto" })), enseigne, { graine: 7, bas: true });
+  const mots = new Etiquettes($("#etiquettes"), scene), conducteur = new Conducteur(), decors = {};
+  const histoire = recit({ scene, ville, decors, mots, donnees, modele, conducteur }); decors.recit = histoire;
+
+  /** Range chaque décor pour la taille de l'écran. */
+  function planter() {
+    const r = scene.L / scene.H, haute = r < 0.72;
+    // la ville commence juste sous le plus long des textes qui l'accompagnent
+    const sousTexte = Math.max(...["depart", "seize", "janvier", "sept", "qui", "tri"].map((n) => { const e = $(`[data-pas="${n}"]`); return e.offsetTop + e.offsetHeight; })), haut = Math.min(0.42, Math.max(0.24, (sousTexte + 12) / scene.H));
+    // autant de maisons par rue qu'il en faut pour remplir l'écran, de préférence un compte rond
+    const libre = Math.sqrt(((haute ? 877 : 1013) * r) / (0.94 - haut)), colonnes = [25, 40, 50].find((c) => Math.abs(c / libre - 1) < 0.09) ?? Math.round(Math.min(64, Math.max(22, libre)));
+    decors.ville = gradinsPour(scene, ville, { colonnes, zone: [haut, haute ? 0.945 : 0.93], pente: haute ? 0.5 : 0.42, angle: haute ? 0.6 : 0.75, arrondi: haute ? 1.25 : 1.7, serre: haute, vedette: histoire.exemple });
+    decors.cent = gradinsPour(scene, cent, { colonnes: r < 0.8 ? 10 : 20, zone: haute ? [0.40, 0.90] : [0.40, 0.88], pente: 0.36, angle: 0.62, arrondi: 1.6 });
+    entourer(scene, decors.ville, "autourVille", haute ? 9 : 20); entourer(scene, decors.cent, "autourCent", 14);
+    entourer(scene, { pas: 2.7, rayon: 400, largeurRang: 0, rangs: 0, hauteurs: [-500, -500, 0.6, 2, 3.4, 4.9, 6.4, 8, 9.6] }, "autourTours", 60);
   }
-});
+  planter();
+  Object.assign(conducteur.pas, histoire.pas, duel({ scene, ville, decors, enseigne, duels }), savoir({ scene, questions, signes, modele, mots }), ouvrir({ scene, decors, cent, enseigne, survie, conducteur }));
+  const recherche = verifier({ scene, ville, decors, metiers, peindreNom, conducteur }); const liste = clients({ scene, decors, cent, metiers, peindreNom });
+  Object.assign(conducteur.pas, recherche.pas, { clients: liste.clients }, pari({ scene, ville, decors, scelle, modele }));
+  const deLaVille = [ville, (i) => presenter(donnees.maisons[i])];
+  survol({ scene, mots, conducteur, dire: { seize: deLaVille, sept: deLaVille, qui: deLaVille, tri: deLaVille, clients: [cent, liste.dire] } });
+
+  // les lumières s'allument une à une, comme quand la nuit tombe
+  if (!calme()) for (let i = 0; i < ville.n; i++) ville.g.etat2[i * 4] = 1 + Math.random() * 6;
+  scene.montrer(decors.ville, "ville", "autourVille"); scene.placer(ville, decors.ville.hasard); scene.aller(decors.ville.large, 0); chronometrer(nuit, scene); scene.decor = null; scene.fondu = 0;
+
+  let [large, haut] = [scene.L, scene.H];
+  addEventListener("resize", () => {
+    mesurer(nuit); if (scene.L === large && Math.abs(scene.H - haut) < 130) return; [large, haut] = [scene.L, scene.H];
+    const ou = conducteur.nom; conducteur.pas[ou]?.sortir?.(); planter(); scene.decor = null; conducteur.nom = ""; conducteur.aller(ou);
+  });
+  addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") scene.souris = [(e.clientX / scene.L) * 2 - 1, (e.clientY / scene.H) * 2 - 1]; });
+
+  const sismo = { scene, conducteur, nuit, finesse, arret: false, un: (dt, voir = true) => { conducteur.avancer(dt); scene.avancer(dt); if (voir) scene.dessiner(); } };
+  window.sismo = sismo; let avant = performance.now(), tour = false, reste = 0;
+  const image = (t) => {
+    requestAnimationFrame(image); const dt = (t - avant) / 1000; avant = t; if (sismo.arret || document.hidden) return;
+    // quand rien ne bouge sauf l'eau, une image sur deux suffit
+    if (!scene.bouge && (tour = !tour)) { reste += dt; return; }
+    if (scene.bouge && dt < 0.2) ajuster(nuit, dt); sismo.un(Math.min(dt + reste, 0.07)); reste = 0;
+  };
+  recherche.suivreAdresse(); requestAnimationFrame((t) => { avant = t; image(t); });
+  document.documentElement.dataset.pret = "oui";
+}
+
+demarrer().catch((e) => { console.error(e); document.documentElement.classList.add("sans-ville"); });

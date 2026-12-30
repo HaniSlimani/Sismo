@@ -19,8 +19,10 @@ export class Etiquettes {
     const { scene } = this; if (!scene.nuit.vue) return;
     for (const m of [...this.liste]) {
       if (scene.temps > m.fin || !m.v.g.visible) { this.enlever(m); continue; }
-      const [x, y, w] = scene.ecran(scene.lieu(m.v, m.i, m.haut, m.avant)); m.large ||= m.e.offsetWidth; m.haute ||= m.e.offsetHeight;
-      const vu = w > 0 && x > -20 && x < scene.L + 20 && y > 40, pied = m.sorte === "pied", aGauche = !pied && x + m.large > scene.L - 10;   // près du bord droit, le mot passe de l'autre côté du trait
+      const [x, y, w] = scene.ecran(scene.lieu(m.v, m.i, m.haut, m.avant)); 
+      // le mot va du côté où il y a de la place
+      if (!m.large) { m.gauche = m.sorte !== "pied" && x > scene.L * (scene.etroit ? 0.5 : 0.72); m.e.style.maxWidth = `${Math.max(130, (m.gauche ? x : scene.L - x) - 8)}px`; m.large = m.e.offsetWidth; m.haute = m.e.offsetHeight; }
+      const vu = w > 0 && x > -20 && x < scene.L + 20 && y > 40, pied = m.sorte === "pied", aGauche = m.gauche;   // près du bord droit, le mot passe de l'autre côté du trait
       m.e.style.transform = `translate(${(aGauche ? x - m.large : pied ? x - m.large / 2 : x).toFixed(1)}px, ${(y - m.haute).toFixed(1)}px)`;
       m.e.style.textAlign = aGauche ? "right" : "left"; m.e.classList.toggle("droite", aGauche); m.e.style.opacity = vu ? 1 : 0;
     }

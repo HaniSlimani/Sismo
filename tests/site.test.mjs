@@ -5,8 +5,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { direSuite, etapeLue, remettreALEndroit, reparer, signes, traduire } from "../site/js/entreprise.js";
-import { lireNumeros, sirenValide } from "../site/js/portefeuille.js";
+import { lireNumeros, sirenValide } from "../site/js/clients.js";
+import { faits } from "../site/js/dire.js";
+import { direSuite, etapeLue, remettreALEndroit, reparer, signes, traduire, verdict } from "../site/js/entreprise.js";
 
 const jour = (d) => d.toISOString().slice(0, 10);
 
@@ -21,7 +22,7 @@ test("le jour et le mois remis à l'endroit", () => {
   ]) assert.equal(jour(remettreALEndroit(lue, parution)), vraie, `${lue} ${parution}`);
 });
 
-test("un jugement devient une secousse grave", () => {
+test("un jugement est compris, même rangé sous « autre »", () => {
   const annonce = (jugement) => traduire({ id: "A1", dateparution: "2024-01-07", parution: "20240004", familleavis: "collective", typeavis: "annonce", jugement: JSON.stringify(jugement) });
   const clair = annonce({ famille: "Jugement prononçant", nature: "Jugement de conversion en liquidation judiciaire", date: "2023-12-28" });
   assert.deepEqual([clair.grave, clair.ouverture, clair.jugement], [true, true, "2023-12-28"]);
@@ -33,6 +34,27 @@ test("un jugement devient une secousse grave", () => {
 test("les numéros collés dans la liste", () => {
   assert.ok(sirenValide("389389545") && !sirenValide("389389546") && !sirenValide("000000000"));
   assert.deepEqual(lireNumeros("389 389 545\n30613890001294 ; 123456789"), { bons: ["389389545", "306138900"], faux: ["123456789"] });
+  // plusieurs numéros sur la même ligne, séparés par une simple espace, avec ou sans établissement
+  assert.deepEqual(lireNumeros("389389545 306138900").bons, ["389389545", "306138900"]);
+  assert.deepEqual(lireNumeros("389 389 545 00012 306 138 900").bons, ["389389545", "306138900"]);
+});
+
+test("le rideau de chaque entreprise dit où elle en est", () => {
+  const annonce = (nature, date) => traduire({ id: "A1", dateparution: date, parution: "20240004", familleavis: "collective", typeavis: "annonce", jugement: JSON.stringify({ nature, date }) });
+  const etat = (liste, fiche = {}) => verdict(signes(liste, { date_creation: "2001-05-02" }), fiche).rideau;
+  assert.equal(etat([]), "ouvert");
+  assert.equal(etat([], { etat_administratif: "C" }), "eteint");
+  assert.equal(etat([annonce("Jugement d'ouverture de liquidation judiciaire", "2024-01-05")]), "tombe");
+  assert.equal(etat([annonce("Jugement d'ouverture d'une procédure de redressement judiciaire", "2024-01-05")]), "moitie");
+  assert.equal(etat([annonce("Jugement d'ouverture d'une procédure de redressement judiciaire", "2023-01-05"), annonce("Jugement arrêtant le plan de redressement", "2024-01-05")]), "ouvert");
+});
+
+test("les faits d'un duel sont en français simple, et le risque du métier vient en dernier", () => {
+  const f = faits({ m: "Restaurant", a: 4, c: "arretes", cm: 26, fp: 1, pe: 2, k: 1000, x: 33 }, 5);
+  assert.equal(f[0], "Doit plus que ce qu'elle possède");
+  assert.ok(f.includes("Plus de comptes depuis deux ans"));
+  assert.equal(f.at(-1), "33 sur 1 000 tombent par an dans ce métier");
+  assert.equal(f.length, 5);
 });
 
 test("une société sauvée par un plan n'est pas montrée comme encore au tribunal", () => {

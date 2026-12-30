@@ -37,10 +37,13 @@ export function faits(m, combien = 6) {
   if (m.fp === 0 && m.c === "publics") f.push("Possède plus que ce qu'elle doit");
   if (m.k != null) f.push(`${nombre(m.k)} € de capital au départ`);
   // le risque de son métier vient toujours en dernier : c'est ce que tout le monde peut deviner
-  return [...f.slice(0, combien - 1), ...(m.x ? [`Dans ce métier, ${m.x} sur 1 000 tombent chaque année`] : [])];
+  return [...f.slice(0, combien - 1), ...(m.x ? [`${m.x} sur 1 000 tombent par an dans ce métier`] : [])];
 }
 
 const RAISONS = { metier: "son métier", lieu: "son coin", age: "son âge", depart: "son capital de départ", comptes: "ses comptes", bilan: "son bilan", direction: "ses changements de dirigeants", adresse: "son adresse", etablissements: "ses établissements", changements: "ses changements récents" };
 /** Les deux ou trois choses qui ont le plus fait monter sa note. */
 export const raisons = (m, combien = 2) => Object.entries(m.w ?? {}).filter(([, p]) => p > 0.12).sort((a, b) => b[1] - a[1]).slice(0, combien).map(([r]) => RAISONS[r]);
 export const lister = (l) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} et ${l.at(-1)}`);
+
+/** Une entreprise de la ville en deux lignes : ce qu'elle est, et ce qu'elle est devenue. */
+export const presenter = (m) => [m.m, `${ans(m.a)}${m.r ? `, ${m.r}` : ""}${m.t ? `, ${m.q === "l" ? "liquidation" : "redressement"} en ${MOIS[m.t - 1]}` : ", toujours debout"}`];

@@ -4,14 +4,15 @@ Prépare les fichiers lus par le site, à partir de l'entrepôt.
     python -m publier.site                tout
     python -m publier.site quotidien      seulement ce qui change chaque jour
 
-    battements.json    nombre d'entreprises jugées chaque jour depuis 2008
     france.json        un an de défaillances par département et par secteur, et la série mensuelle
+    metiers.json       le nom courant et le genre de chaque métier
     signes.json        taux de chute observé quand un signe est présent
     comparables.json   taux de chute observé par secteur, âge et état des comptes
     modele.json        ce que vaut le modèle, écrit par modele.evaluer
     scelle.json        la prévision scellée et ses relevés, avec la répétition sur l'année passée
 """
 
+import csv
 import json
 import sys
 from pathlib import Path
@@ -22,6 +23,7 @@ from modele.photographier import PHOTOS, ouvrir_base
 
 SORTIE = Path("site/donnees")
 RESULTATS = Path("resultats")
+METIERS = Path("publier/metiers.csv")
 QUATRE_PHOTOS = tuple(f"{a}-12-31" for a in range(DERNIERE - 4, DERNIERE))
 TRANCHES_AGE = [0, 1, 2, 3, 5, 7, 10, 15, 25, 1000]
 
@@ -31,16 +33,6 @@ def ecrire(nom, contenu, dossier=SORTIE):
     chemin.parent.mkdir(parents=True, exist_ok=True)
     chemin.write_text(json.dumps(contenu, ensure_ascii=False, separators=(",", ":"), default=str), encoding="utf-8")
     dire(f"{nom} : {chemin.stat().st_size / 1000:.0f} ko")
-
-
-def battements(con):
-    """Une valeur par jour, du 1er janvier 2008 à la dernière parution lue."""
-    lignes = con.execute("""
-        SELECT d.jour, count(o.id)
-        FROM dim_date d LEFT JOIN ouvertures o ON o.date_jugement = d.jour
-        WHERE d.jour <= (SELECT max(date_parution) FROM ouvertures)
-        GROUP BY d.jour ORDER BY d.jour""").fetchall()
-    return {"debut": lignes[0][0], "fin": lignes[-1][0], "jours": [n for _, n in lignes]}
 
 
 def dernier_mois_complet(con):
@@ -148,8 +140,9 @@ def modele(resultats=RESULTATS, sortie=SORTIE):
 
 
 def quotidien(con, sortie=SORTIE):
-    ecrire("battements.json", battements(con), sortie)
     ecrire("france.json", france(con), sortie)
+    with METIERS.open(encoding="utf-8") as fichier:
+        ecrire("metiers.json", {m["code"]: [m["nom"], m["famille"]] for m in csv.DictReader(fichier)}, sortie)
 
 
 def tout(con, jours=QUATRE_PHOTOS, dossier=PHOTOS, sortie=SORTIE):

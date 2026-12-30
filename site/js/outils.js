@@ -7,7 +7,7 @@ const NOMBRE = new Intl.NumberFormat("fr-FR");
 const DATE_LONGUE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const DATE_COURTE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-export const nombre = (n) => NOMBRE.format(n);
+export const nombre = (n) => NOMBRE.format(n).replace(/\u202f/g, "\u00a0");
 export const decimal = (n, chiffres = 1) => n.toLocaleString("fr-FR", { minimumFractionDigits: chiffres, maximumFractionDigits: chiffres });
 export const pourcent = (part, chiffres = 1) => `${decimal(part * 100, chiffres)} %`;
 export const dateLongue = (d) => DATE_LONGUE.format(versDate(d)).replace(/^1 /, "1er ");
@@ -40,7 +40,9 @@ export function lire(adresse) {
 }
 
 /** Typographie française : « ces signes ? » restent collés à leur mot en fin de ligne. */
-export const souder = (t) => t.replace(/« /g, "«\u00a0").replace(/ (?=[»?!:;%])/g, "\u00a0").replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u202f");
+export const souder = (t) => t.replace(/'/g, "’").replace(/« /g, "«\u00a0").replace(/ (?=[»?!:;%])/g, "\u00a0").replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0");
+/** Écrit un texte dans un élément, avec la bonne typographie. */
+export const ecrire = (element, texte) => { element.textContent = souder(texte); };
 export function souderTout(element) {
   const textes = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   while (textes.nextNode()) {
@@ -61,33 +63,4 @@ export function creer(nom, attributs = {}, ...enfants) {
   return e;
 }
 
-const SVG = "http://www.w3.org/2000/svg";
-export function svg(nom, attributs = {}, ...enfants) {
-  const e = document.createElementNS(SVG, nom);
-  for (const [cle, valeur] of Object.entries(attributs)) if (valeur != null) e.setAttribute(cle, valeur);
-  e.append(...enfants);
-  return e;
-}
-
-/** Prépare un canevas net sur tous les écrans et rend son crayon. */
-export function crayon(canevas, largeur, hauteur) {
-  const finesse = Math.min(window.devicePixelRatio || 1, 2.5);
-  canevas.width = Math.round(largeur * finesse);
-  canevas.height = Math.round(hauteur * finesse);
-  canevas.style.height = `${hauteur}px`;
-  const c = canevas.getContext("2d");
-  c.setTransform(finesse, 0, 0, finesse, 0, 0);
-  return c;
-}
-
-export const couleur = (nom) => getComputedStyle(document.documentElement).getPropertyValue(`--${nom}`).trim();
 export const calme = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** Relance un dessin quand la largeur change. */
-export function suivreLargeur(element, dessiner) {
-  let avant = 0;
-  new ResizeObserver(([e]) => {
-    const l = Math.round(e.contentRect.width);
-    if (l && l !== avant) { avant = l; dessiner(l); }
-  }).observe(element);
-}

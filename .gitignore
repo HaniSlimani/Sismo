@@ -1,6 +1,5 @@
 /donnees/
-/site/donnees/*
-!/site/donnees/carte.json
+/site/donnees/
 *.duckdb
 *.duckdb.wal
 __pycache__/

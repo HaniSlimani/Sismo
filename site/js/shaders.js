@@ -144,16 +144,21 @@ vec3 facade(vec2 q, vec3 d, float f) {
     vec2 cel = vec2((q.x / l + 0.5) * n, (q.y - REZ) / he), id = floor(cel), p = (fract(cel) - vec2(0.5, 0.5)) * vec2(l / n, he);
     float lf = bureau ? 0.23 : 0.125, hf = he * 0.33;
     float vitre = cadre(p, vec2(-lf, -hf), vec2(lf, hf), f), bord = cadre(p, vec2(-lf - 0.035, -hf - 0.035), vec2(lf + 0.035, hf + 0.045), f);
-    float volets = bureau ? 0.0 : cadre(vec2(abs(p.x), p.y), vec2(lf + 0.03, -hf), vec2(lf + 0.135, hf), f) * step(0.35, hasard(g + 15.0));
-    r = mix(r, bois * 1.6 * lumiere * (0.7 + 0.5 * bandes(p.y, 0.045, 0.6, f)), volets);
+    if (lointain < 0.5) {
+      float volets = bureau ? 0.0 : cadre(vec2(abs(p.x), p.y), vec2(lf + 0.03, -hf), vec2(lf + 0.135, hf), f) * step(0.35, hasard(g + 15.0));
+      r = mix(r, bois * 1.6 * lumiere * (0.7 + 0.5 * bandes(p.y, 0.045, 0.6, f)), volets);
+    }
     r = mix(r, vec3(0.7, 0.68, 0.62) * lumiere, bord * 0.75);
     float chez = hasard2(id + g * 7.3), veille = step(0.86, chez) * (0.10 + 0.22 * hasard(chez * 77.0));
     vec3 ciel = vec3(0.020, 0.031, 0.060) * (0.7 + 0.9 * smoothstep(-hf, hf, p.y)) + chaud * 0.10;
     vec3 lueur = mix(vec3(1.0, 0.62, 0.30), vec3(0.42, 0.60, 1.0), step(0.965, chez)) * veille * (0.75 + 0.25 * smoothstep(-hf, hf, p.y));
+    if (lointain > 0.5) r = mix(r, ciel + lueur, vitre);
+    else {
     float croisee = max(trait(p.x, 0.008, f), trait(p.y - hf * 0.35, 0.007, f)) * (1.0 - smoothstep(0.015, 0.05, f));
     r = mix(r, (ciel + lueur) * (1.0 - 0.75 * croisee), vitre);
     float balcon = (1.0 - step(0.55, hasard(g + 16.0))) * cadre(p, vec2(-lf - 0.09, -hf - 0.03), vec2(lf + 0.09, -hf + 0.12), f);
     r *= 1.0 - balcon * mix(bandes(p.x, 0.035, 0.45, f), 0.45, 0.2);
+    }
   }
 
   // la devanture : un cadre de bois peint, une porte, une vitrine, un rideau de fer qui peut tomber devant
@@ -171,21 +176,20 @@ vec3 facade(vec2 q, vec3 d, float f) {
   }
   float baie = cadre(q, a, b, f);
   if (baie > 0.001) {
-    float porteG = step(0.5, hasard(g + 17.0)), xp = porteG > 0.5 ? a.x + 0.19 : b.x - 0.19;
     vec3 piece = dedans(q, d, a, b, fam, g, f, hangar) * force * allume;
-    piece += vec3(0.010, 0.016, 0.030) * smoothstep(0.25, 1.0, q.y) * (1.0 - smoothstep(0.03, 0.1, f)); // un peu de ciel dans la vitre
-    vec3 noir = vec3(0.010, 0.015, 0.028) + nuit * 0.25 * smoothstep(0.0, 1.0, q.y);
-    piece += noir * (1.0 - allume * 0.8);
-    // l'allège, les montants, la porte
-    float allege = hangar ? 0.0 : 1.0 - smoothstep(0.21 - f, 0.21 + f, q.y);
-    float porte = hangar ? 0.0 : cadre(q, vec2(xp - 0.17, 0.0), vec2(xp + 0.17, haut), f);
-    vec3 menuis = bois * (nuit * 2.0 + c * 0.22 * allume + alerte * 0.4);
-    float pas = hangar ? 9.0 : 0.62; float montant = hangar ? 0.0 : max(trait(mod(q.x - xp + 40.0 * pas, pas) - 0.0, 0.013, f), trait(mod(q.x - xp + 40.0 * pas, pas) - pas, 0.013, f));
-    float imposte = hangar ? 0.0 : trait(q.y - haut + 0.17, 0.011, f);
-    float huis = max(trait(abs(q.x - xp) - 0.155, 0.018, f), 0.0) * porte;
-    float plein = clamp(max(allege * (1.0 - porte), max(max(montant * (1.0 - porte), imposte), huis)), 0.0, 1.0) * mix(1.0, 0.22, smoothstep(0.014, 0.05, f));
-    plein = max(plein, porte * (1.0 - smoothstep(0.10 - f, 0.10 + f, q.y)));
-    piece = mix(piece, menuis, plein);
+    if (lointain < 0.5) {
+      float porteG = step(0.5, hasard(g + 17.0)), xp = porteG > 0.5 ? a.x + 0.19 : b.x - 0.19;
+      piece += vec3(0.010, 0.016, 0.030) * smoothstep(0.25, 1.0, q.y) * (1.0 - smoothstep(0.03, 0.1, f)); // un peu de ciel dans la vitre
+      piece += (vec3(0.010, 0.015, 0.028) + nuit * 0.25 * smoothstep(0.0, 1.0, q.y)) * (1.0 - allume * 0.8);
+      if (!hangar) {
+        // l'allège, les montants, l'imposte, la porte
+        float allege = 1.0 - smoothstep(0.21 - f, 0.21 + f, q.y), porte = cadre(q, vec2(xp - 0.17, 0.0), vec2(xp + 0.17, haut), f), m = mod(q.x - xp + 24.8, 0.62);
+        float montant = max(trait(m, 0.013, f), trait(m - 0.62, 0.013, f)), imposte = trait(q.y - haut + 0.17, 0.011, f), huis = trait(abs(q.x - xp) - 0.155, 0.018, f) * porte;
+        float plein = clamp(max(allege * (1.0 - porte), max(max(montant * (1.0 - porte), imposte), huis)), 0.0, 1.0) * mix(1.0, 0.22, smoothstep(0.014, 0.05, f));
+        plein = max(plein, porte * (1.0 - smoothstep(0.10 - f, 0.10 + f, q.y)));
+        piece = mix(piece, bois * (nuit * 2.0 + c * 0.22 * allume + alerte * 0.4), plein);
+      }
+    } else piece += vec3(0.012, 0.018, 0.034) * (1.0 - allume);
     // le rideau de fer
     float bas = mix(b.y + 0.02, a.y, rideau), tombe = smoothstep(bas - f, bas + f, q.y);
     float lame = bandes(q.y - bas, 0.062, 0.5, f), relief = 0.62 + 0.5 * lame;

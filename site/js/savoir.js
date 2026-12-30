@@ -6,7 +6,7 @@ import { FAMILLES } from "./vitrines.js";
 
 const ECART = 0.62;
 
-export function savoir({ scene, questions, modele, mots }) {
+export function savoir({ scene, questions, signes: observes, modele, mots }) {
   const N = 21, tours = scene.creer("tours", Array.from({ length: N + 1 }, () => ({ f: "bureau" })), () => 0), { g } = tours; // la dernière place est pour le quai
   const sur1000 = (t) => Math.round(t * 1000);
   // par âge : chaque année jusqu'à 20 ans, un âge sur deux ou sur cinq quand l'écran est étroit
@@ -19,7 +19,7 @@ export function savoir({ scene, questions, modele, mots }) {
     for (let i = 0; i < N; i++) {
       const x = liste[i], k = i * 4, etages = x ? Math.ceil(x.v / fenetres) + 1 + ((i * 5) % 3 === 0 ? 1 : 0) : 0;
       g.corps.set([LARGE, etages * etage + 0.10, 0.05, 11 + i * 3.7], k); g.genre.set([FAMILLES.indexOf("bureau"), x?.v ?? 0, fenetres === 4 ? 4 : 3, etage], k);
-      g.placeA.set(x ? [-total / 2 + LARGE / 2 + i * (LARGE + ecart), 0, 0, 0] : [0, -500, 0, 0], k); g.etat[k + 1] = 0; tours.rouge[i] = 0; tours.chute[i] = 0; tours.phare[i] = bleu; g.etat[k + 2] = bleu;
+      g.placeA.set(x ? [-total / 2 + LARGE / 2 + i * (LARGE + ecart), 0, 0, 0] : [0, -500, 0, 0], k); g.etat[k + 1] = 0; tours.rouge[i] = 0; tours.chute[i] = 0; tours.phare[i] = g.etat[k + 2] = x?.bleu ?? bleu;
     }
     g.corps.set([240, 0, 0, 3], N * 4); g.genre.set([7, 0, 3, 1], N * 4); g.placeA.set([0, -0.02, 0, 0], N * 4);
     g.placeB.set(g.placeA); for (const t of ["corps", "genre", "placeA", "placeB"]) g.sale.add(t);
@@ -62,7 +62,14 @@ export function savoir({ scene, questions, modele, mots }) {
   ecrire($("#titre-examen"), `Sur toute la France : ${rivaux[3].v} % des faillites.`);
   ecrire($("#dit-examen"), `Voilà ce que Sismo voit venir en surveillant une entreprise sur dix. Une fenêtre, c'est 1 % des ${nombre(modele.chutes)} faillites de ${modele.annee}. Aux examens d'avant : ${avant.map((a) => `${Math.round(a.dix * 100)} % en ${a.annee}`).join(", ")}.`);
 
+  // les signes un par un, du pire au plus anodin, avec la moyenne en bleu pour comparer
+  const NOMS = { voisines: ["voisine tombée", "voisine"], sans_comptes: ["plus de comptes", "comptes"], fonds_propres_negatifs: ["dettes > biens", "dettes"], en_retard: ["comptes en retard", "retard"], fermeture: ["site fermé", "fermeture"], siege: ["siège déménagé", "siège"], direction: ["nouveau patron", "patron"] };
+  const unParUn = [...observes.signes.filter((s) => NOMS[s.cle]).map((s) => ({ cle: s.cle, taux: s.taux })), { cle: "moyenne", taux: observes.moyenne, bleu: 1 }].sort((a, b) => b.taux - a.taux).map((x) => ({ ...x, v: sur1000(x.taux) }));
+  const leSigne = (cle) => unParUn.find((x) => x.cle === cle).v;
+  ecrire($("#dit-lesquels"), `Quand une entreprise de la même adresse est tombée il y a moins de trois ans, ${leSigne("voisines")} sur 1 000 suivent dans l'année. Changer de patron, lui, n'annonce rien : ${leSigne("direction")} contre ${leSigne("moyenne")}.`);
+
   return {
+    lesquels: { entrer: entrer(() => unParUn.filter((x) => !scene.etroit || !["fermeture", "siege"].includes(x.cle)), () => (scene.etroit ? { etage: 0.60, ecart: 0.5 } : { etage: 0.86, fenetres: 4, ecart: 1.1 }), poser((x) => (x.bleu ? "moyenne" : NOMS[x.cle][scene.etroit ? 1 : 0]))), sortir },
     examen: { entrer: entrer(() => rivaux, () => ({ bleu: 1, fenetres: scene.etroit ? 2 : 4, ecart: scene.etroit ? 1.5 : 2.2, etage: scene.etroit ? 0.5 : 0.78 }), poser((x) => x.nom)), sortir },
     age: { entrer: entrer(choisirAges, () => ({ etage: scene.etroit ? 0.66 : 0.74 }), poser((x) => (x.a === 20 ? "20 ans" : String(x.a)))), sortir },
     signes: { entrer: entrer(() => signes, () => (scene.etroit ? { etage: 0.44 } : { etage: 0.70, fenetres: 4, ecart: 1.5 }), poser((x) => (x.k === 0 ? "0 signe" : x.k === 5 ? "5 ou +" : String(x.k)))), sortir },
