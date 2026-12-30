@@ -34,7 +34,7 @@ export class NuitSimple {
   point([x, y, z]) { const [a, b, w] = projeter(this.vue, [x, y, z]); return [a * this.l, b * this.h, w]; }
 
   batiment({ g, k, p }) {
-    const { c } = this, [larg, haut, toit] = g.corps.subarray(k, k + 3), l = larg * (g.etat2[k + 3] || 1), sorte = g.genre[k + 2], [rideau, rouge, phare, voile] = g.etat.subarray(k, k + 4), eteint = Math.min(1, g.etat2[k]), co = Math.cos(p[3]), si = Math.sin(p[3]), jour = 1 - voile * 0.85;
+    const { c } = this, [larg, haut, toit] = g.corps.subarray(k, k + 3), l = larg * (g.etat2[k + 3] || 1), sorte = g.genre[k + 2], [rideau, rouge, phare, voile] = g.etat.subarray(k, k + 4), eteint = Math.min(1, g.etat2[k]), co = Math.cos(p[3]), si = Math.sin(p[3]), jour = 1 - voile * 0.74;
     const ici = (x, y, z = 0) => this.point([p[0] + co * x + si * z, p[1] + y, p[2] - si * x + co * z]);
     const forme = (couleur, ...pts) => { const q = pts.map(([x, y, z]) => ici(x, y, z)); if (q.some((a) => a[2] < 0.2)) return; c.fillStyle = `rgb(${melange([4, 6, 13], couleur, jour).join(" ")})`; c.beginPath(); q.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.fill(); };
     const d = l / 2; if (haut < 0.05) return forme([26, 29, 40], [-d, -4, RUE], [d, -4, RUE], [d, 0, 0], [-d, 0, 0]);
