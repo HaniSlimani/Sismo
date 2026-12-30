@@ -1,17 +1,20 @@
 // Petites fonctions utilisées partout dans la page.
 
+import { L } from "./langue.js";
+
 export const $ = (selecteur, dans = document) => dans.querySelector(selecteur);
 export const $$ = (selecteur, dans = document) => [...dans.querySelectorAll(selecteur)];
 
-const NOMBRE = new Intl.NumberFormat("fr-FR");
-const DATE_LONGUE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-const DATE_COURTE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+// chaque langue a sa façon d'écrire les nombres et les dates
+const [NOMBRE, DATE_LONGUE, DATE_COURTE] = [["fr-FR"], ["en-GB"]].map(([l]) => [new Intl.NumberFormat(l), ...["long", "short"].map((month) => new Intl.DateTimeFormat(l, { day: "numeric", month, year: "numeric", timeZone: "UTC" }))]).reduce((a, b) => a.map((fr, i) => ({ fr, en: b[i] })));
+const selon = (formes) => L(formes.fr, formes.en);
 
-export const nombre = (n) => NOMBRE.format(n).replace(/\u202f/g, "\u00a0");
-export const decimal = (n, chiffres = 1) => n.toLocaleString("fr-FR", { minimumFractionDigits: chiffres, maximumFractionDigits: chiffres });
-export const pourcent = (part, chiffres = 1) => `${decimal(part * 100, chiffres)} %`;
-export const dateLongue = (d) => DATE_LONGUE.format(versDate(d)).replace(/^1 /, "1er ");
-export const dateCourte = (d) => DATE_COURTE.format(versDate(d));
+export const nombre = (n) => selon(NOMBRE).format(n).replace(/\u202f/g, "\u00a0");
+export const decimal = (n, chiffres = 1) => n.toLocaleString(L("fr-FR", "en-GB"), { minimumFractionDigits: chiffres, maximumFractionDigits: chiffres });
+export const pourcent = (part, chiffres = 1) => `${decimal(part * 100, chiffres)}${L(" %", "%")}`;
+export const euros = (n) => L(`${nombre(n)} €`, `€${nombre(n)}`);
+export const dateLongue = (d) => L(DATE_LONGUE.fr.format(versDate(d)).replace(/^1 /, "1er "), DATE_LONGUE.en.format(versDate(d)));
+export const dateCourte = (d) => selon(DATE_COURTE).format(versDate(d));
 
 export const titre = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -39,8 +42,9 @@ export function lire(adresse) {
   return lus.get(adresse);
 }
 
-/** Typographie française : « ces signes ? » restent collés à leur mot en fin de ligne. */
-export const souder = (t) => t.replace(/'/g, "’").replace(/« /g, "«\u00a0").replace(/ (?=[»?!:;%])/g, "\u00a0").replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0");
+/** Typographie : « ces signes ? » restent collés à leur mot en fin de ligne, et un nombre à ce qu'il compte. */
+const COMPTE = /(\d(?:er)?) (?=(?:millions?|ans?|mois|years?|months?|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre|January|February|March|April|May|June|July|August|September|October|November|December)\b)/g;
+export const souder = (t) => t.replace(/'/g, "’").replace(/« /g, "«\u00a0").replace(/ (?=[»?!:;%])/g, "\u00a0").replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0").replace(COMPTE, "$1\u00a0");
 /** Écrit un texte dans un élément, avec la bonne typographie. */
 export const ecrire = (element, texte) => { element.textContent = souder(texte); };
 export function souderTout(element) {

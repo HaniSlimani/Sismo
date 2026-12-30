@@ -2,7 +2,7 @@
 
 Qui va faire faillite dans un an ? 1 000 vraies entreprises françaises, une année qui passe, et un modèle qui essaie de deviner lesquelles vont tomber.
 
-**[Voir la ville](https://hanislimani.github.io/Sismo/)**
+**[Voir la ville](https://hanislimani.github.io/Sismo/)**, ou [en anglais](https://hanislimani.github.io/Sismo/?en)
 
 ![1 000 entreprises, 16 faillites, et les 100 que Sismo surveillait](docs/ville.jpg)
 
@@ -156,6 +156,6 @@ Aucune liste de sociétés fragiles n'est publiée : l'annoncer peut suffire à 
 
 ## Sources
 
-[BODACC](https://bodacc-datadila.opendatasoft.com) (DILA), [SIRENE](https://www.data.gouv.fr/datasets/base-sirene-des-entreprises-et-de-leurs-etablissements-siren-siret) (INSEE), [ratios financiers](https://data.economie.gouv.fr/explore/dataset/ratios_inpi_bce/) et [détail des bilans](https://www.data.gouv.fr/datasets/donnees-financieres-detaillees-des-entreprises-format-parquet) (INPI, ministère du Travail, Signaux faibles), sous Licence Ouverte 2.0. Contours des départements : IGN, via [france-geojson](https://github.com/gregoiredavid/france-geojson). Totaux de contrôle : [Banque de France](https://www.banque-france.fr/fr/statistiques/entreprises/defaillances-dentreprises-2026-10). Police : B612, [licence OFL](site/polices/OFL.txt).
+[BODACC](https://bodacc-datadila.opendatasoft.com) (DILA), [SIRENE](https://www.data.gouv.fr/datasets/base-sirene-des-entreprises-et-de-leurs-etablissements-siren-siret) (INSEE), [ratios financiers](https://data.economie.gouv.fr/explore/dataset/ratios_inpi_bce/) et [détail des bilans](https://www.data.gouv.fr/datasets/donnees-financieres-detaillees-des-entreprises-format-parquet) (INPI, ministère du Travail, Signaux faibles), sous Licence Ouverte 2.0. Totaux de contrôle : [Banque de France](https://www.banque-france.fr/fr/statistiques/entreprises/defaillances-dentreprises-2026-10). Police : [Mona Sans](https://github.com/github/mona-sans), [licence OFL](site/polices/OFL.txt).
 
 © 2026 Hani Slimani. Tous droits réservés sur le code et sur le site ; les données restent sous la licence de leurs producteurs.

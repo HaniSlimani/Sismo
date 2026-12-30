@@ -7,6 +7,8 @@ import test from "node:test";
 
 import { lireNumeros, sirenValide } from "../site/js/clients.js";
 import { faits } from "../site/js/dire.js";
+import { Gestes } from "../site/js/gestes.js";
+import { METIERS_EN } from "../site/js/mots_en.js";
 import { direSuite, etapeLue, remettreALEndroit, reparer, signes, traduire, verdict } from "../site/js/entreprise.js";
 
 const jour = (d) => d.toISOString().slice(0, 10);
@@ -80,4 +82,38 @@ test("les annonces abîmées sont réparées avant d'être lues", () => {
   const lue = traduire({ id: "A1", dateparution: "2017-05-02", parution: "20170085", familleavis: "collective", typeavis: "annonce",
     jugement: JSON.stringify({ nature: abimer("Jugement prononçant la résolution du plan de redressement et la liquidation judiciaire"), date: "2017-04-20" }) });
   assert.deepEqual([lue.ouverture, lue.suite], [true, null]);
+});
+
+// ce qu'envoie un pavé tactile : les doigts prennent de la vitesse, puis la lancée s'éteint toute seule
+function lancee(force, { cadence = 8, inertie = 325, debut = 0, duree = 2500 } = {}) {
+  const mouvements = [];
+  for (let k = 0; k * cadence < duree; k++) {
+    const delta = Math.round(k < 5 ? (force * (k + 1)) / 5 : force * Math.exp(-((k - 5) * cadence) / inertie)); if (!delta) break;
+    mouvements.push([delta, debut + k * cadence]);
+  }
+  return mouvements;
+}
+const pas = (mouvements, cran = false) => { const g = new Gestes(); return mouvements.reduce((n, [delta, t]) => n + g.lire(delta, t, cran), 0); };
+
+test("un coup de doigts fait défiler un écran, quels que soient sa force et le pavé", () => {
+  for (const force of [15, 30, 60, 120, 240]) for (const cadence of [7, 11, 16]) for (const inertie of [180, 325, 500, 700]) assert.equal(pas(lancee(force, { cadence, inertie })), 1, `${force} ${cadence} ${inertie}`);
+  assert.equal(pas([[2, 0], [2, 10], [2, 20]]), 0);
+  assert.equal(pas([...lancee(60, { duree: 500 }), ...lancee(60, { debut: 500 })]), 2);
+  assert.equal(pas([...lancee(60, { duree: 800 }), ...lancee(60, { debut: 1000 }).map(([d, t]) => [-d, t])]), 0);
+});
+
+test("un cran de molette fait défiler un écran, et une rafale n'en saute pas trois", () => {
+  assert.equal(pas([[100, 0]], true), 1);
+  assert.equal(pas([[100, 0], [100, 45], [100, 90]], true), 1);
+  assert.equal(pas([0, 600, 1200, 1800].map((t) => [100, t]), true), 4);
+});
+
+test("tous les textes et tous les métiers ont leur version anglaise", () => {
+  const metiers = new Set(readFileSync(new URL("../publier/metiers.csv", import.meta.url), "utf8").trim().split("\n").slice(1).map((l) => /^[^,]*,("[^"]*"|[^,]*)/.exec(l)[1].replaceAll('"', "")));
+  assert.deepEqual([...metiers].filter((m) => !METIERS_EN[m]), []);
+  // dans la page, tout texte écrit d'avance porte sa traduction ; ceux que le programme écrit lui-même sont à part
+  const page = readFileSync(new URL("../site/index.html", import.meta.url), "utf8"), corps = page.slice(page.indexOf("<header")), balise = String.raw`((?:\s+[\w-]+(?:="[^"]*")?)*)\s*>`;
+  const reste = corps.replace(new RegExp(`<(\\w+)(?=[^>]*data-en=)${balise}.*?</\\1>`, "gs"), "").replace(new RegExp(`<(\\w+) id="titre-[^>]*>.*?</\\1>`, "gs"), "").replace(new RegExp(`</?\\w+${balise}`, "g"), "\n");
+  const sans = reste.split("\n").map((l) => l.trim()).filter((l) => /[a-zà-ÿ]{3}/.test(l) && !["smo", "Sismo", "Deux autres"].includes(l) && !l.startsWith("<path"));
+  assert.deepEqual(sans, []);
 });

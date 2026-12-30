@@ -12,7 +12,7 @@ export class Etiquettes {
     const m = { e, v, i, sorte, avant, haut: haut ?? v.g.corps[i * 4 + 1] + v.g.corps[i * 4 + 2], fin: duree ? this.scene.temps + duree : Infinity, large: 0 };
     this.liste.push(m); this.suivre(); return m;
   }
-  enlever(m) { if (!m || m.fini) return; m.fini = true; m.e.style.opacity = 0; setTimeout(() => m.e.remove(), 380); this.liste = this.liste.filter((x) => x !== m); }
+  enlever(m) { if (!m || m.fini) return; m.fini = true; m.e.classList.add("parti"); m.e.style.opacity = 0; setTimeout(() => m.e.remove(), 200); this.liste = this.liste.filter((x) => x !== m); }
   vider() { for (const m of [...this.liste]) this.enlever(m); }
 
   suivre() {

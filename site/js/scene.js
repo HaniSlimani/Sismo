@@ -10,9 +10,10 @@ const versOeil = ({ cible, distance, lacet, pente }) => [cible[0] + Math.sin(lac
 
 export class Scene {
   constructor(canevas, nuit) {
-    Object.assign(this, { canevas, nuit, groupes: {}, temps: 0, voyage: null, pose: null, souris: [0, 0], penche: [0, 0], tire: [0, 0], ecoute: new Set(), plusTard: [], ombre: [1, 0.55, 0, 0.55], ombreVoulue: 0.35, basVoulu: 0.55, cote: [0.55, 0], coteVoulu: 0, fondu: 0, fonduVoulu: 1 });
+    Object.assign(this, { canevas, nuit, groupes: {}, temps: 0, voyage: null, pose: null, souris: [0, 0], penche: [0, 0], tire: [0, 0], ecoute: new Set(), plusTard: [], ombre: [1, 0.55, 0, 0.55], ombreVoulue: 0.35, basVoulu: 0.55, cote: [0.55, 0], coteVoulu: 0, fondu: 0, fonduVoulu: 1, vu: 1 });
   }
 
+  // « vu » : sur un téléphone, les barres du navigateur cachent le bas de l'image, jusqu'à une part « vu » de sa hauteur
   get L() { return this.canevas.clientWidth; }
   get H() { return this.canevas.clientHeight; }
   /** Un téléphone couché : le texte se met à gauche, la ville à droite. */
@@ -22,6 +23,8 @@ export class Scene {
   get part() { return this.couche ? 0.55 : 1; }
   /** La hauteur, entre 0 et 1, où la place commence sous un texte. */
   sous(texte, marge) { return this.couche ? 0.15 : (texte.offsetTop + texte.offsetHeight + marge) / this.H; }
+  /** Assombrit l'image derrière un texte, sur toute sa hauteur. */
+  voiler(texte, force) { this.ombreVoulue = force; this.basVoulu = this.couche ? 0.5 : borner(0.86 - this.sous(texte, 0), 0.12, 0.62); }
 
   /** Un groupe de bâtiments et tout ce qui peut lui arriver. Les valeurs « voulues » sont rejointes en douceur. */
   creer(nom, maisons, enseigne, { graine = 42, bas = false, phares = false } = {}) {
@@ -35,7 +38,7 @@ export class Scene {
 
   /** Change de décor : quels groupes on voit, et les réglages de l'eau, du ciel et de la brume qui vont avec. */
   montrer(decor, ...noms) {
-    if (this.decor && this.decor !== decor) this.fondu = Math.min(this.fondu, 0.06);
+    if (this.decor && this.decor !== decor) this.trancher();
     this.coteVoulu = 0; this.decor = decor; Object.assign(this.nuit, decor.reglages, { terrasse: 2.7 });
     for (const [nom, v] of Object.entries(this.groupes)) v.g.visible = noms.includes(nom);
   }
@@ -74,12 +77,21 @@ export class Scene {
     this.voyage = { de: structuredClone(this.pose), vers, t: 0, duree };
   }
 
+  /** Change de plan d'un coup, comme au cinéma : on est déjà sur place, un peu en retrait, et l'on avance doucement. */
+  couper(pose, duree = 1.6) { this.trancher(); this.aller({ ...pose, distance: pose.distance * (calme() ? 1 : 1.14) }, 0); this.aller(pose, duree); }
+  /** L'image s'éteint un instant. Quand elle revient, rideaux et lumières sont déjà comme ils doivent être : rien ne bouge en retard. */
+  trancher(noir = 0.04) { this.fondu = Math.min(this.fondu, noir); this.net = true; }
+  figer() {
+    this.net = false; this.ombre[3] = this.couche ? 0.25 : this.ombreVoulue; this.ombre[1] = this.basVoulu; this.cote[1] = this.couche ? 0.9 : this.coteVoulu;
+    for (const v of Object.values(this.groupes)) if (v.g.visible) for (let i = 0, k = 0; i < v.n; i++, k += 4) { v.retard[i] = v.eclair[i] = v.vit[i] = 0; v.g.etat.set([v.chute[i], v.chute[i] > 0 ? v.rouge[i] : 0, v.phare[i], v.voile[i]], k); v.g.etat2[k] = v.eteint[i]; v.g.etat2[k + 1] = v.choisi[i]; }
+  }
+
   /** Fait quelque chose dans quelques secondes, à l'heure de la scène : si elle s'arrête, l'attente aussi. */
   apres(delai, faire) { const x = { quand: this.temps + delai, faire }; this.plusTard.push(x); return x; }
   oublier(x) { this.plusTard = this.plusTard.filter((y) => y !== x); }
 
   avancer(dt) {
-    this.temps += dt;
+    this.temps += dt; if (this.net) this.figer();
     for (const x of this.plusTard.filter((y) => y.quand <= this.temps)) { this.oublier(x); x.faire(); }
     const w = this.voyage;
     if (w) {
@@ -92,7 +104,8 @@ export class Scene {
     const lent = calme() ? 0 : 1;
     this.penche[0] = rejoindre(this.penche[0], this.souris[0] * lent, 2.5, dt); this.penche[1] = rejoindre(this.penche[1], this.souris[1] * lent, 2.5, dt);
     if (!this.tenu) { this.tire[0] = rejoindre(this.tire[0], 0, 1.4, dt); this.tire[1] = rejoindre(this.tire[1], 0, 1.4, dt); }
-    const cote = this.couche ? 0.9 : this.coteVoulu; this.ombre[3] = rejoindre(this.ombre[3], this.couche ? 0.25 : this.ombreVoulue, 4, dt); this.ombre[1] = rejoindre(this.ombre[1], this.basVoulu, 4, dt); this.cote[1] = rejoindre(this.cote[1], cote, 4, dt); this.fondu = rejoindre(this.fondu, this.fonduVoulu, 3.2, dt);
+    // en prenant du recul, des façades éclairées passent derrière le texte : l'ombre s'y fait plus épaisse, le temps du voyage
+    const recul = w && w.t < 0.85 && w.de.distance < w.vers.distance * 0.7, cote = this.couche ? 0.9 : this.coteVoulu; this.ombre[3] = rejoindre(this.ombre[3], this.couche ? 0.25 : recul ? Math.max(this.ombreVoulue, 0.94) : this.ombreVoulue, recul ? 12 : 4, dt); this.ombre[1] = rejoindre(this.ombre[1], recul ? Math.min(this.basVoulu, 0.45) : this.basVoulu, recul ? 12 : 4, dt); this.cote[1] = rejoindre(this.cote[1], cote, 4, dt); this.fondu = rejoindre(this.fondu, this.fonduVoulu, 4.4, dt);
     this.bouge = !!this.voyage || !!this.tenu || Math.abs(this.penche[0] - this.souris[0]) + Math.abs(this.penche[1] - this.souris[1]) > 0.02 || Math.abs(this.fondu - this.fonduVoulu) > 0.01;
     for (const v of Object.values(this.groupes)) if (v.g.visible) this.vivre(v, dt);
   }

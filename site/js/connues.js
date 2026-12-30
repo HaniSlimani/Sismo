@@ -2,7 +2,7 @@
 // Les dates sont celles des jugements publiés au BODACC pour la société qui portait l'enseigne.
 
 import { $, calme } from "./outils.js";
-import { MOIS } from "./dire.js";
+import { leMois } from "./dire.js";
 import { entourer, gradinsPour } from "./scene.js";
 import { batir } from "./ville.js";
 
@@ -18,7 +18,7 @@ export function connues({ scene, enseigne, mots, conducteur }) {
   let decor = null;
 
   function planter() {
-    const r = (scene.L / scene.H) * scene.part, haut = Math.min(0.55, scene.sous($('[data-pas="connues"]'), scene.etroit ? 34 : 46)), zone = [haut, 0.93];
+    const r = (scene.L / scene.H) * scene.part, haut = Math.min(0.55, scene.sous($('[data-pas="connues"]'), scene.etroit ? 34 : 46)), zone = [haut, 0.93 * scene.vu];
     DOUZE.forEach((m, i) => batir(v.g, i, m, enseigne(m), 9 + i * 7.1, { bas: true }));
     decor = gradinsPour(scene, v, { colonnes: Math.min(6, Math.max(3, Math.round(Math.sqrt((12 * 1.013 * r) / (zone[1] - zone[0]))))), ordre: [...DOUZE.keys()], zone, pente: 0.2, angle: 0.6, arrondi: 2.6, large: 0.95 });
     entourer(scene, decor, "autourConnues", 26);
@@ -37,7 +37,7 @@ export function connues({ scene, enseigne, mots, conducteur }) {
           for (let i = 0; i < v.n; i++) { v.chute[i] = 0; v.rouge[i] = 1; v.eteint[i] = 0; v.g.etat[i * 4] = 0; v.g.etat[i * 4 + 1] = 0; }
           scene.montrer(decor, "connues", "autourConnues"); scene.ombreVoulue = 0.9; scene.basVoulu = 0.62; scene.placer(v, decor.hasard); scene.aller({ ...decor.large, distance: decor.large.distance * (calme() ? 1 : 1.16) }, 0.01); if (premier) scene.fondu = 0;
           scene.aller(decor.large, 5);
-          tombees.forEach((x, k) => scene.apres(1.5 + k * 0.62, () => { if (conducteur.nom !== "connues") return; scene.tomber(v, x.i, "l"); const [an, mois] = x.liquidee.split("-"); mots.mettre(v, x.i, `${MOIS[mois - 1]} ${an}`, null, { sorte: "rouge", duree: 1.5 }); }));
+          tombees.forEach((x, k) => scene.apres(1.5 + k * 0.62, () => { if (conducteur.nom !== "connues") return; scene.tomber(v, x.i, "l"); const [an, mois] = x.liquidee.split("-"); mots.mettre(v, x.i, `${leMois(mois - 1)} ${an}`, null, { sorte: "rouge", duree: 1.5 }); }));
         },
         sortir() { mots.vider(); },
       },

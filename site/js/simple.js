@@ -56,7 +56,7 @@ export class NuitSimple {
     if (pres && planche) {
       // l'enseigne vient de la même planche que la version en relief : lettres claires sur fond noir
       const [col, rang] = [g.genre[k + 1] % this.planche[0], Math.floor(g.genre[k + 1] / this.planche[0])], [x0, y0] = ici(a, REZ - 0.03, 0.06), [x1, y1] = ici(b, REZ - 0.24, 0.06), lx = Math.min(x1 - x0, (y1 - y0) * 8);
-      c.save(); c.globalCompositeOperation = "screen"; c.globalAlpha = jour * (rouge > 0.5 || eteint > 0.5 ? 0.45 : 1); c.drawImage(planche, col * 512, rang * 64, 512, 64, (x0 + x1 - lx) / 2, y0, lx, y1 - y0); c.restore();
+      c.save(); c.globalCompositeOperation = "screen"; c.globalAlpha = jour * (rouge > 0.5 || eteint > 0.5 ? 0.45 : 1); c.drawImage(planche, col * 512 + 2, rang * 64, 508, 64, (x0 + x1 - lx) / 2, y0, lx, y1 - y0); c.restore();
     }
     if (haut > 1.7 && pres) for (const x of [-0.28, 0, 0.28]) forme([14, 20, 40], [x * l - 0.13, 1.42], [x * l + 0.13, 1.42], [x * l + 0.13, 1.85], [x * l - 0.13, 1.85]);
     if (phare > 0.02) { const [x, y] = ici(0, haut), [, y2] = ici(0, haut + 4.5 * phare), large = Math.max(1, Math.abs(ici(0.3, haut)[0] - x)), q = c.createLinearGradient(0, y, 0, y2); q.addColorStop(0, rouge > 0.5 ? "rgb(255 84 66 / .95)" : "rgb(169 211 255 / .8)"); q.addColorStop(1, "rgb(169 211 255 / 0)"); c.fillStyle = q; c.fillRect(x - large / 2, y2, large, y - y2); }

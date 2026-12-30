@@ -1,7 +1,8 @@
 // Lire une vraie entreprise : la trouver dans l'annuaire de l'État, puis comprendre ses annonces légales au BODACC.
 // Rien n'est stocké ici : les deux services publics répondent en direct.
 
-import { annees, dateLongue, lire, mois, nombre, versDate } from "./outils.js";
+import { annees, dateLongue, euros, lire, mois, versDate } from "./outils.js";
+import { L, secteur as nomDeSecteur } from "./langue.js";
 
 const ANNUAIRE = "https://recherche-entreprises.api.gouv.fr/search";
 const BODACC = "https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales";
@@ -79,7 +80,20 @@ export const reparer = (t) => t.replace(/([ÂÃ])(.)/gs, (tout, a, b) => {
 });
 const lireBloc = (t) => { try { return JSON.parse(t, (_, v) => (typeof v === "string" ? reparer(v) : v)) ?? {}; } catch { return {}; } };
 
-/** Une annonce brute devient : quand, quoi, et si c'est grave. */
+// Le journal officiel n'écrit qu'en français : en anglais, on dit l'essentiel de chaque annonce.
+const NATURES_EN = [
+  [/extension/i, "Proceedings extended to another company"], [/créances/i, "List of claims filed"], [/rétablissement professionnel/i, "Debt relief procedure"], [/conversion.*liquidation/i, "Converted to liquidation"],
+  [/résolution du plan.*liquidation/i, "Plan cancelled, liquidation opened"], [/résolution du plan.*redressement/i, "Plan cancelled, receivership opened"], [/résolution/i, "Plan cancelled"],
+  [/ouverture.*liquidation/i, "Liquidation opened"], [/ouverture.*redressement/i, "Receivership opened"], [/ouverture.*sauvegarde/i, "Court protection opened"],
+  [/clôture.*insuffisance/i, "Proceedings closed, not enough assets"], [/clôture.*extinction/i, "Proceedings closed, debts paid"], [/clôture/i, "Proceedings closed"],
+  [/modifi.*plan/i, "Plan amended"], [/plan de (redressement|continuation)/i, "Recovery plan approved"], [/plan de sauvegarde/i, "Protection plan approved"], [/plan de cession/i, "Sale plan approved"], [/plan/i, "Plan approved by the court"],
+  [/interdiction|faillite personnelle/i, "Sanction ruling"], [/cessation des paiements/i, "Insolvency date changed"], [/liquidation/i, "Liquidation ruling"], [/redressement/i, "Receivership ruling"], [/sauvegarde/i, "Court protection ruling"],
+];
+const MODIFICATIONS_EN = [[/administration|représentant|dirigeant|gérant|président/i, "management"], [/siège/i, "head office"], [/capital/i, "capital"], [/dénomination|désignation|sigle|nom commercial/i, "name"], [/activité|objet social/i, "activity"], [/forme juridique/i, "legal form"], [/adresse/i, "address"], [/établissement/i, "sites"], [/exercice/i, "financial year"], [/fusion|scission|apport/i, "merger"], [/dissolution/i, "dissolution"]];
+const jugementEn = (t) => NATURES_EN.find(([r]) => r.test(t))?.[1] ?? "Court ruling";
+const modificationEn = (t) => { const quoi = MODIFICATIONS_EN.filter(([r]) => r.test(t)).map(([, m]) => m); return quoi.length ? `Change: ${quoi.join(", ")}` : "Change in the register"; };
+
+/** Une annonce brute devient : quand, quoi, et si c'est grave. Son `texte` se lit dans la langue de la page. */
 export function traduire(a) {
   if (!a.dateparution || a.typeavis === "annulation") return null;
   const date = remettreALEndroit(a.dateparution, a.parution);
@@ -87,12 +101,14 @@ export function traduire(a) {
   if (a.familleavis === "dpc") {
     const d = lireBloc(a.depot);
     const cachee = /confidentialit/i.test(d.descriptif ?? "");
-    return { ...base, cloture: d.dateCloture, cachee,
-      texte: d.dateCloture ? `Comptes de l'exercice clos le ${dateLongue(d.dateCloture)}${cachee ? ", déposés mais confidentiels" : ""}` : "Dépôt des comptes" };
+    return { ...base, cloture: d.dateCloture, cachee, get texte() {
+      if (!d.dateCloture) return L("Dépôt des comptes", "Accounts filed"); const le = dateLongue(d.dateCloture);
+      return L(`Comptes de l'exercice clos le ${le}${cachee ? ", déposés mais confidentiels" : ""}`, `Accounts for the year ended ${le}${cachee ? ", filed but confidential" : ""}`);
+    } };
   }
   if (a.familleavis === "modification") {
     const t = lireBloc(a.modificationsgenerales).descriptif ?? "Modification";
-    return { ...base, direction: /administration|représentant|dirigeant|gérant|président/i.test(t), siege: /siège/i.test(t), texte: t.replace(/\s*\.$/, "") };
+    return { ...base, direction: /administration|représentant|dirigeant|gérant|président/i.test(t), siege: /siège/i.test(t), get texte() { return L(t.replace(/\s*\.$/, ""), modificationEn(t)); } };
   }
   if (a.familleavis === "collective") {
     const j = lireBloc(a.jugement);
@@ -101,12 +117,12 @@ export function traduire(a) {
     const nature = DIRE_ETAPE[etape] ?? j.nature ?? "Procédure collective";
     const ouverture = /ouverture|conversion|résolution du plan.*(liquidation|redressement)/i.test(nature) && !/extension|réouverture|créances/i.test(nature);
     const suite = /^plan arrêté|plan de (redressement|sauvegarde|continuation)/i.test(nature) && !/résolution|modifi|rejet/i.test(nature) ? "plan" : /clôture/i.test(nature) ? "cloture" : null;
-    return { ...base, grave: true, ouverture, suite, jugement, texte: `${nature}${jugement ? `, le ${dateLongue(jugement)}` : ""}` };
+    return { ...base, grave: true, ouverture, suite, jugement, nature, get texte() { return `${L(nature, jugementEn(nature))}${jugement ? `, ${L("le ", "")}${dateLongue(jugement)}` : ""}`; } };
   }
-  if (a.familleavis === "creation" || a.familleavis === "immatriculation") return { ...base, texte: "Immatriculation au registre du commerce" };
-  if (a.familleavis === "vente") return { ...base, texte: lireBloc(a.acte).vente?.categorieVente ?? "Vente ou cession de fonds" };
-  if (a.familleavis === "radiation") return { ...base, texte: "Radiation du registre du commerce" };
-  return { ...base, texte: "Autre annonce" };
+  if (a.familleavis === "creation" || a.familleavis === "immatriculation") return { ...base, get texte() { return L("Immatriculation au registre du commerce", "Entered in the trade register"); } };
+  if (a.familleavis === "vente") { const quoi = lireBloc(a.acte).vente?.categorieVente ?? "Vente ou cession de fonds"; return { ...base, get texte() { return L(quoi, "Sale or purchase of a business"); } }; }
+  if (a.familleavis === "radiation") return { ...base, get texte() { return L("Radiation du registre du commerce", "Removed from the trade register"); } };
+  return { ...base, get texte() { return L("Autre annonce", "Other notice"); } };
 }
 
 // ---------- ce que disent les annonces
@@ -132,10 +148,10 @@ export function signes(evenements, entreprise, jour = new Date()) {
 }
 
 const DIRE_COMPTES = {
-  jeune: "trop jeunes pour avoir déposé des comptes",
-  absents: "sans comptes publiés depuis deux ans",
-  caches: "avec des comptes déposés mais confidentiels",
-  publics: "avec des comptes publics et à jour",
+  jeune: ["trop jeunes pour avoir déposé des comptes", "too young to have filed accounts"],
+  absents: ["sans comptes publiés depuis deux ans", "no accounts published for two years"],
+  caches: ["avec des comptes déposés mais confidentiels", "accounts filed but confidential"],
+  publics: ["avec des comptes publics et à jour", "accounts public and up to date"],
 };
 
 /** Les sociétés du même secteur, du même âge et dans le même état de comptes : combien sont tombées en un an ? */
@@ -147,48 +163,51 @@ export async function comparables(entreprise, s) {
   const rang = bornes.findLastIndex((b) => s.age >= b);
   const case_ = d.groupes[secteur]?.[comptes]?.[rang];
   if (!case_ || s.age < 0) return null;
-  const age = rang === bornes.length - 1 ? `de plus de ${bornes[rang]} ans` : rang === 0 ? "de moins d'un an" : `de ${bornes[rang]} à ${bornes[rang + 1]} ans`;
-  return {
-    taux: case_[1], observees: case_[0], moyenne: d.moyenne,
-    nom: `${france.secteurs.find((x) => x.code === secteur)?.nom ?? "Tous secteurs"}, ${age}, ${DIRE_COMPTES[comptes]}`,
-  };
+  const nom = france.secteurs.find((x) => x.code === secteur)?.nom ?? "Tous secteurs", [de, a] = [bornes[rang], bornes[rang + 1]];
+  return { taux: case_[1], observees: case_[0], moyenne: d.moyenne, get nom() {
+    const age = rang === bornes.length - 1 ? L(`de plus de ${de} ans`, `over ${de} years old`) : rang === 0 ? L("de moins d'un an", "under a year old") : L(`de ${de} à ${a} ans`, `${de} to ${a} years old`);
+    return `${nomDeSecteur(nom)}, ${age}, ${L(...DIRE_COMPTES[comptes])}`;
+  } };
 }
 
-// ---------- le dire en français
+// ---------- le dire simplement
 
 /** La suite d'une procédure, pour ne pas laisser croire qu'une société sauvée par un plan est encore devant le tribunal. */
 export function direSuite(s, avant = "") {
   if (!s.suite) return "";
   const quand = dateLongue(s.suite.jugement ?? s.suite.date);
-  return avant + (s.suite.suite === "plan" ? `Le tribunal a ensuite arrêté un plan, le ${quand} : l'activité continue.` : `Procédure clôturée le ${quand}.`);
+  return avant + (s.suite.suite === "plan" ? L(`Le tribunal a ensuite arrêté un plan, le ${quand} : l'activité continue.`, `The court then approved a plan on ${quand}: the business goes on.`) : L(`Procédure clôturée le ${quand}.`, `Proceedings closed on ${quand}.`));
 }
 
 /** Ce qu'il faut retenir, en une phrase, et l'état de son rideau : ouvert, à moitié, tombé ou éteint. */
 export function verdict(s, entreprise) {
   if (s.procedure) {
-    const quand = dateLongue(s.procedure.jugement ?? s.procedure.date), t = s.procedure.texte.toLowerCase(), sauvee = s.suite?.suite === "plan";
-    const [quoi, rideau] = /liquidation/.test(t) ? ["En liquidation judiciaire depuis", "tombe"] : /redressement/.test(t) ? ["En redressement judiciaire depuis", "moitie"] : /sauvegarde/.test(t) ? ["En sauvegarde depuis", "moitie"] : ["Procédure collective ouverte", "moitie"];
-    // sauvée par un plan ou procédure finie : on parle au passé
-    const phrase = s.suite ? `${quoi.replace("En ", "Placée en ").replace(" depuis", "")} le ${quand}.${direSuite(s, " ")}` : `${quoi} le ${quand}.`;
-    return { phrase, rideau: sauvee ? "ouvert" : rideau, grave: !sauvee };
+    const t = s.procedure.nature.toLowerCase(), sauvee = s.suite?.suite === "plan";
+    const [fr, en, rideau] = /liquidation/.test(t) ? ["liquidation judiciaire", "in liquidation", "tombe"] : /redressement/.test(t) ? ["redressement judiciaire", "in receivership", "moitie"] : /sauvegarde/.test(t) ? ["sauvegarde", "under court protection", "moitie"] : [null, null, "moitie"];
+    return { rideau: sauvee ? "ouvert" : rideau, grave: !sauvee, get phrase() {
+      const quand = dateLongue(s.procedure.jugement ?? s.procedure.date);
+      if (!fr) return `${L(`Procédure collective ouverte le ${quand}.`, `Insolvency proceedings opened on ${quand}.`)}${direSuite(s, " ")}`;
+      // sauvée par un plan ou procédure finie : on parle au passé
+      return s.suite ? `${L(`Placée en ${fr} le ${quand}.`, `Placed ${en} on ${quand}.`)}${direSuite(s, " ")}` : L(`En ${fr} depuis le ${quand}.`, `${en[0].toUpperCase()}${en.slice(1)} since ${quand}.`);
+    } };
   }
-  if (entreprise.etat_administratif === "C") return { phrase: `Elle a cessé son activité${entreprise.date_fermeture ? ` le ${dateLongue(entreprise.date_fermeture)}` : ""}, sans jugement de faillite publié.`, rideau: "eteint", grave: false };
-  return { phrase: "Aucun redressement et aucune liquidation publiés depuis 2008.", rideau: "ouvert", grave: false };
+  if (entreprise.etat_administratif === "C") return { rideau: "eteint", grave: false, get phrase() { const le = entreprise.date_fermeture && dateLongue(entreprise.date_fermeture); return L(`Elle a cessé son activité${le ? ` le ${le}` : ""}, sans jugement de faillite publié.`, `It stopped trading${le ? ` on ${le}` : ""}, with no bankruptcy ruling published.`); } };
+  return { rideau: "ouvert", grave: false, get phrase() { return L("Aucun redressement et aucune liquidation publiés depuis 2008.", "No receivership and no liquidation published since 2008."); } };
 }
 
 export function faits(s, liste, entreprise) {
   const f = [];
-  if (s.dernier) f.push(`Derniers comptes connus : exercice clos le ${dateLongue(s.dernier.cloture)}, publiés le ${dateLongue(s.dernier.date)}${s.comptesCaches ? ", confidentiels" : ""}.`);
-  else f.push(s.age < 2.5 ? "Pas encore de comptes déposés, c'est normal à cet âge." : "Aucun dépôt de comptes trouvé. La loi l'impose chaque année à presque toutes les sociétés commerciales.");
+  if (s.dernier) { const [clos, le] = [dateLongue(s.dernier.cloture), dateLongue(s.dernier.date)]; f.push(L(`Derniers comptes connus : exercice clos le ${clos}, publiés le ${le}${s.comptesCaches ? ", confidentiels" : ""}.`, `Last known accounts: year ended ${clos}, published on ${le}${s.comptesCaches ? ", confidential" : ""}.`)); }
+  else f.push(s.age < 2.5 ? L("Pas encore de comptes déposés, c'est normal à cet âge.", "No accounts filed yet, which is normal at this age.") : L("Aucun dépôt de comptes trouvé. La loi l'impose chaque année à presque toutes les sociétés commerciales.", "No accounts found. French law requires nearly every commercial company to file them each year."));
   if (s.dernier && s.procedure) {
     const silence = Math.floor(mois(s.dernier.cloture, s.procedure.jugement ?? s.procedure.date));
-    if (silence >= 18) f.push(`Le jour du jugement, ces comptes avaient déjà ${silence < 36 ? `${silence} mois` : `${Math.floor(silence / 12)} ans`}.`);
+    if (silence >= 18) f.push(L(`Le jour du jugement, ces comptes avaient déjà ${silence < 36 ? `${silence} mois` : `${Math.floor(silence / 12)} ans`}.`, `On the day of the ruling, those accounts were already ${silence < 36 ? `${silence} months` : `${Math.floor(silence / 12)} years`} old.`));
   }
-  if (s.dernier && s.sansComptes && !s.procedure) f.push(`Plus aucun exercice publié depuis ${Math.floor(mois(s.dernier.cloture, new Date()) / 12)} ans.`);
-  if (s.direction) f.push(`${s.direction === 1 ? "Un changement" : `${s.direction} changements`} de direction dans les douze derniers mois.`);
-  if (s.siege) f.push(`Siège déménagé ${s.siege === 1 ? "une fois" : `${s.siege} fois`} depuis deux ans.`);
+  if (s.dernier && s.sansComptes && !s.procedure) { const n = Math.floor(mois(s.dernier.cloture, new Date()) / 12); f.push(L(`Plus aucun exercice publié depuis ${n} ans.`, `No accounts published for ${n} years.`)); }
+  if (s.direction) f.push(L(`${s.direction === 1 ? "Un changement" : `${s.direction} changements`} de direction dans les douze derniers mois.`, `${s.direction === 1 ? "One change" : `${s.direction} changes`} of management in the last twelve months.`));
+  if (s.siege) f.push(L(`Siège déménagé ${s.siege === 1 ? "une fois" : `${s.siege} fois`} depuis deux ans.`, `Head office moved ${s.siege === 1 ? "once" : `${s.siege} times`} in the last two years.`));
   const exercices = Object.entries(entreprise.finances ?? {}).sort().at(-1);
-  if (exercices?.[1]?.ca) f.push(`Chiffre d'affaires public ${exercices[0]} : ${nombre(exercices[1].ca)} €${exercices[1].resultat_net == null ? "" : `, résultat ${nombre(exercices[1].resultat_net)} €`}.`);
-  if (!liste.length) f.push("Aucune annonce au BODACC depuis 2008.");
+  if (exercices?.[1]?.ca) { const [an, { ca, resultat_net: net }] = exercices; f.push(L(`Chiffre d'affaires public ${an} : ${euros(ca)}${net == null ? "" : `, résultat ${euros(net)}`}.`, `Public ${an} turnover: ${euros(ca)}${net == null ? "" : `, net result ${euros(net)}`}.`)); }
+  if (!liste.length) f.push(L("Aucune annonce au BODACC depuis 2008.", "No legal notice since 2008."));
   return f;
 }

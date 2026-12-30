@@ -131,7 +131,10 @@ export function repeindre(toile, nom, i, [l, h], colonnes) {
     if (c.measureText(texte).width < l * 0.94) break;
   }
   const k = Math.min(1, (l * 0.95) / c.measureText(texte).width);
+  // le premier point de la case dit, en gris, quelle part de la largeur le nom occupe
+  const part = Math.ceil((c.measureText(texte).width * k / l) * 255);
   c.save(); c.translate(x + l / 2, y + h * 0.53); c.scale(k, Math.max(k, 0.82)); c.fillText(texte, 0, 0); c.restore();
+  c.fillStyle = `rgb(${part} ${part} ${part})`; c.fillRect(x, y, 1, 1);
 }
 
 /** Toutes les enseignes de la page, une par case. */

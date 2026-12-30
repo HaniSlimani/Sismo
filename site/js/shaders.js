@@ -55,7 +55,7 @@ void main() {
 }`;
 
 export const BLOC_FRAGMENT = `${TETE}${COMMUN}
-uniform sampler2D vitrines, enseignes; uniform vec4 planche; // colonnes et rangs des enseignes, libre
+uniform sampler2D vitrines, enseignes; uniform vec4 planche; // colonnes et rangs des enseignes, largeur et hauteur d'une case
 uniform float reflets, lointain;
 in vec3 local; in vec3 monde; in vec3 normale; flat in float v_piece; flat in vec4 v_corps; flat in vec4 v_genre; flat in vec4 v_etat; flat in vec4 v_etat2; flat in float v_tour;
 out vec4 sortie;
@@ -209,10 +209,12 @@ vec3 bandeau(vec2 u, float f) {
   vec3 c = LUMIERES[int(v_genre.x)], bois = BOIS[int(floor(hasard(g + 11.0) * 12.0))];
   float allume = (1.0 - eteint) * (1.0 - smoothstep(0.1, 0.9, rideau));
   float rang = floor(v_genre.y / planche.x), col = v_genre.y - rang * planche.x;
-  float lg = v_corps.x - (hangar ? 0.48 * v_corps.x : 0.14), rapport = lg / 0.21 / 8.0;   // une case fait 8 fois plus long que haut
-  vec2 t = vec2((u.x - 0.5) * max(rapport, 0.72) / 0.96 + 0.5, u.y); float dans = step(0.0, t.x) * step(t.x, 1.0);
+  float lg = v_corps.x - (hangar ? 0.48 * v_corps.x : 0.14), rapport = lg / 0.21 / 8.0 / 0.96;   // une case fait 8 fois plus long que haut
+  // le premier point de la case dit quelle part le nom en occupe : trop long pour son bandeau, il se serre puis rapetisse, mais on ne le coupe jamais
+  float part = texelFetch(enseignes, ivec2(vec2(col, rang) * planche.zw), 0).r, trop = max(1.0, part * 1.07 / rapport), petit = max(1.0, trop / 1.25);
+  vec2 t = vec2((u.x - 0.5) * rapport * trop + 0.5, (u.y - 0.5) * petit + 0.5); float dans = step(0.0, t.x) * step(t.x, 1.0) * step(0.0, t.y) * step(t.y, 1.0);
   t = clamp(t, vec2(0.004, 0.02), vec2(0.996, 0.98));
-  float lettre = textureLod(enseignes, vec2((col + t.x) / planche.x, (rang + 1.0 - t.y) / planche.y), max(0.0, log2(max(f, 1e-4) / 0.21 * 64.0))).r * dans;
+  float lettre = textureLod(enseignes, vec2((col + t.x) / planche.x, (rang + 1.0 - t.y) / planche.y), max(0.0, log2(max(f, 1e-4) * petit / 0.21 * 64.0))).r * dans;
   float spots = 0.55 + 0.6 * smoothstep(0.0, 1.0, u.y);
   vec3 fond = bois * (vec3(0.030, 0.043, 0.082) * 2.4 + mix(c, vec3(1.0, 0.86, 0.66), 0.5) * 0.62 * spots * allume );
   fond = mix(fond, vec3(0.085, 0.006, 0.006), min(rouge, 1.0));   // une enseigne éteinte, qu'on lit encore dans la lumière rouge

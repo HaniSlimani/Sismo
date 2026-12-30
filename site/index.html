@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-titre-en="Sismo: who goes bankrupt next?">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,156 +17,154 @@
 <link rel="preload" href="polices/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="js/page.js"></script>
+<noscript><style>html { scroll-snap-type: none; } .ecran { height: auto; } .pas { position: static; padding: 40px var(--marge); opacity: 1; } .papier { opacity: 1; } #barre button, #suite, .choix, .metier, .curseur, form { display: none; }</style></noscript>
 </head>
 <body>
 <canvas id="ville" aria-hidden="true"></canvas>
 <div id="etiquettes" aria-hidden="true"></div>
 
-<header>
-  <a class="marque" href="#recit">Sismo</a>
-  <nav aria-label="Dans la page"><a href="#duel">Jouer</a><a href="#ouvrir">Ouvrir sa boîte</a><a href="#verifier">Vérifier une entreprise</a></nav>
+<header id="barre">
+  <canvas id="guirlande" aria-hidden="true"></canvas>
+  <a class="marque" href="#depart" aria-label="Sismo, retour au début" data-en-aria-label="Sismo, back to the start">S<span>ı</span>smo</a>
+  <nav id="chapitres" aria-label="Chapitres" data-en-aria-label="Chapters"><a href="#depart" data-ecrans="depart connues rideau seize janvier sept qui tri" style="--n: 8" data-en="The year">L'année</a><a href="#duel" data-ecrans="duel" style="--n: 1" data-en="Play">Jouer</a><a href="#examen" data-ecrans="examen age comptes lesquels signes" style="--n: 5" data-en="The study">L'étude</a><a href="#ouvrir" data-ecrans="ouvrir redressement" style="--n: 2" data-en="Open a shop">Ouvrir sa boîte</a><a href="#verifier" data-ecrans="verifier semblables clients" style="--n: 3" data-en="Look up">Vérifier</a><a href="#pari" data-ecrans="pari" style="--n: 1" data-en="2027">2027</a><a href="#methode" data-ecrans="methode" style="--n: 1" data-en="Method">Méthode</a></nav>
+  <button id="sommaire" type="button" aria-haspopup="dialog" aria-controls="menu"><span></span></button>
+  <button id="langue" type="button"><span></span></button>
 </header>
 
 <main>
-<section id="recit" class="recit" style="--pas: 8" aria-label="Une année dans une ville de 1 000 entreprises">
-  <div class="fixe">
-    <div class="pas ici" data-pas="depart">
-      <h1>Qui va faire faillite dans un an ?</h1>
-      <p>Voici 1 000 vraies entreprises françaises, tirées au hasard. Une lumière, une entreprise.</p>
-    </div>
-    <div class="pas" data-pas="connues">
-      <h2>Une faillite, c'est un rideau qui tombe.</h2>
-      <p>Habitat, San Marina, Go Sport, Kookaï, Naf Naf, Casa : six sociétés liquidées entre 2023 et 2025. Celles-là, tout le monde en a parlé.</p>
-    </div>
-    <div class="pas" data-pas="rideau">
-      <h2>Les autres, personne n'en parle.</h2>
-      <p id="exemple"></p>
-    </div>
-    <div class="pas" data-pas="seize">
-      <h2 id="titre-seize">16 sur 1 000, en un an.</h2>
-      <p>À l'échelle du pays, ça fait <span data-chiffre="chutes">52 307</span> sociétés en <span data-chiffre="annee">2026</span>. Le tribunal a ouvert leur liquidation (rideau fermé) ou leur redressement (rideau à moitié).</p>
-    </div>
-    <div class="pas" data-pas="janvier">
-      <h2>On revient au 1<sup>er</sup> janvier.</h2>
-      <p>Sismo lit ce qui est déjà public ce jour-là, les annonces légales et les comptes. Puis il en met 100 sous surveillance.</p>
-    </div>
-    <div class="pas" data-pas="sept">
-      <h2 id="titre-sept">Il en avait vu venir 7 sur 16.</h2>
-      <p id="dit-sept">En ne surveillant qu'une entreprise sur dix. Il a appris sur les faillites de 2017 à 2025, jamais sur celles de 2026.</p>
-    </div>
-    <div class="pas" data-pas="qui">
-      <h2>Qui choisit les 100 ?</h2>
-      <div class="choix" role="group" aria-label="Qui choisit les 100 entreprises à surveiller">
-        <button type="button" data-qui="hasard">Le hasard</button><button type="button" data-qui="banque">Les banques</button><button type="button" data-qui="sismo" aria-pressed="true">Sismo</button>
-      </div>
-      <p id="dit-qui" aria-live="polite"></p>
-    </div>
-    <div class="pas" data-pas="tri">
-      <h2>Les mêmes, rangées par fragilité.</h2>
-      <p id="dit-tri" aria-live="polite"></p>
-      <label class="curseur"><span>Combien en surveiller ?</span><input type="range" id="combien" min="10" max="500" step="10" value="100"></label>
-    </div>
-    <div class="annee" aria-live="off"><span class="mois"></span><span class="tombees"></span><span class="total"></span></div>
-    <button class="rejouer" type="button" hidden>Rejouer<span> l'année</span></button>
+<section class="ecran" id="depart"><div class="pas" data-pas="depart">
+  <h1 data-en="Who goes bankrupt next?">Qui va faire faillite dans un an ?</h1>
+  <p data-en="Here are 1,000 real French companies, picked at random. One light, one company.">Voici 1 000 vraies entreprises françaises, tirées au hasard. Une lumière, une entreprise.</p>
+</div></section>
+<section class="ecran" id="connues"><div class="pas" data-pas="connues">
+  <h2 data-en="A bankruptcy is a shutter coming down.">Une faillite, c'est un rideau qui tombe.</h2>
+  <p data-en="Habitat, San Marina, Go Sport, Kookaï, Naf Naf, Casa: six companies liquidated between 2023 and 2025. Those made the news.">Habitat, San Marina, Go Sport, Kookaï, Naf Naf, Casa : six sociétés liquidées entre 2023 et 2025. Celles-là, tout le monde en a parlé.</p>
+</div></section>
+<section class="ecran" id="rideau"><div class="pas" data-pas="rideau">
+  <h2 data-en="Nobody talks about the others.">Les autres, personne n'en parle.</h2>
+  <p id="exemple"></p>
+</div></section>
+<section class="ecran" id="seize"><div class="pas" data-pas="seize">
+  <h2 id="titre-seize">16 sur 1 000, en un an.</h2>
+  <p id="dit-seize"></p>
+</div></section>
+<section class="ecran" id="janvier"><div class="pas" data-pas="janvier">
+  <h2 data-en="Back to 1 January.">On revient au 1<sup>er</sup> janvier.</h2>
+  <p data-en="Sismo reads what is already public that day: legal notices and accounts. Then it puts 100 companies under watch.">Sismo lit ce qui est déjà public ce jour-là, les annonces légales et les comptes. Puis il en met 100 sous surveillance.</p>
+</div></section>
+<section class="ecran" id="sept"><div class="pas" data-pas="sept">
+  <h2 id="titre-sept">Il en avait vu venir 7 sur 16.</h2>
+  <p id="dit-sept"></p>
+</div></section>
+<section class="ecran" id="qui"><div class="pas" data-pas="qui">
+  <h2 data-en="Who picks the 100?">Qui choisit les 100 ?</h2>
+  <div class="choix" role="group" aria-label="Qui choisit les 100 entreprises à surveiller" data-en-aria-label="Who picks the 100 companies to watch">
+    <button type="button" data-qui="hasard" data-en="Chance">Le hasard</button><button type="button" data-qui="banque" data-en="The banks">Les banques</button><button type="button" data-qui="sismo" aria-pressed="true">Sismo</button>
   </div>
+  <p id="dit-qui" aria-live="polite"></p>
+</div></section>
+<section class="ecran" id="tri"><div class="pas" data-pas="tri">
+  <h2 data-en="The same shops, sorted by risk.">Les mêmes, rangées par fragilité.</h2>
+  <p id="dit-tri" aria-live="polite"></p>
+  <label class="curseur"><span data-en="How many to watch?">Combien en surveiller ?</span><input type="range" id="combien" min="10" max="500" step="10" value="100"></label>
+</div></section>
+<section class="ecran" id="duel"><div class="pas" data-pas="duel">
+  <h2 data-en="Your turn. Which one goes under?">À vous. Laquelle va tomber ?</h2>
+  <p class="dit" aria-live="polite"></p>
+  <div class="score"></div>
+  <button type="button" class="cote"></button><button type="button" class="cote"></button>
+  <button type="button" class="suivant" hidden>Deux autres</button>
+</div></section>
+<section class="ecran" id="examen"><div class="pas" data-pas="examen">
+  <h2 id="titre-examen"></h2>
+  <p id="dit-examen"></p>
+</div></section>
+<section class="ecran" id="age"><div class="pas" data-pas="age">
+  <h2 id="titre-age"></h2>
+  <p id="dit-age"></p>
+</div></section>
+<section class="ecran" id="comptes"><div class="pas" data-pas="comptes">
+  <h2 data-en="Stopped publishing its accounts? Watch out.">Elle ne publie plus ses comptes ? Méfiance.</h2>
+  <p id="dit-comptes"></p>
+</div></section>
+<section class="ecran" id="lesquels"><div class="pas" data-pas="lesquels">
+  <h2 id="titre-lesquels"></h2>
+  <p id="dit-lesquels"></p>
+</div></section>
+<section class="ecran" id="signes"><div class="pas" data-pas="signes">
+  <h2 data-en="Every extra sign adds up.">Chaque signe de plus compte.</h2>
+  <p id="dit-signes"></p>
+</div></section>
+<section class="ecran" id="ouvrir"><div class="pas" data-pas="ouvrir">
+  <h2 id="titre-ouvrir" data-en="What if you opened your own?">Et si vous vous lanciez ?</h2>
+  <label class="metier"><span data-en="My trade:">Mon métier :</span><select id="metier"></select></label>
+  <p id="dit-ouvrir" aria-live="polite"></p>
+  <div class="film"><strong id="an"></strong><div id="bilan"></div></div>
+  <div id="metiers-connus" class="choix"><button type="button" data-metier="Restaurant" data-en="Restaurant">Restaurant</button><button type="button" data-metier="Maçon" data-en="Bricklayer">Maçon</button><button type="button" data-metier="Coiffeur" data-en="Hairdresser">Coiffeur</button><button type="button" data-metier="Développeur informatique" data-en="Developer">Développeur</button><button type="button" data-metier="Avocat ou notaire" data-en="Lawyer">Avocat</button></div>
+</div></section>
+<section class="ecran" id="redressement"><div class="pas" data-pas="redressement">
+  <h2 id="titre-redressement" data-en="A half-closed shutter rarely goes back up.">Un rideau à moitié baissé remonte rarement.</h2>
+  <p id="dit-redressement"></p>
+  <div class="film"><strong id="an-redressement"></strong><div id="bilan-redressement"></div></div>
+</div></section>
+<section class="ecran" id="verifier"><div class="pas" data-pas="verifier">
+  <h2 data-en="Check a company.">Vérifiez une entreprise.</h2>
+  <form id="recherche" role="search">
+    <label class="cache" for="champ" data-en="Company name or SIREN number">Nom ou SIREN de l'entreprise</label>
+    <input id="champ" type="search" placeholder="Nom ou SIREN" data-en-placeholder="Name or SIREN" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-controls="propositions"><button type="submit" data-en="Search">Chercher</button>
+    <ul id="propositions" aria-label="Entreprises trouvées" data-en-aria-label="Companies found"></ul>
+  </form>
+  <p id="verdict" class="verdict" aria-live="polite"></p>
+  <ul id="ses-faits" class="faits"></ul>
+  <button type="button" id="ses-annonces" class="plus" hidden></button>
+</div></section>
+<section class="ecran" id="semblables" hidden><div class="pas" data-pas="semblables">
+  <h2 id="titre-semblables"></h2>
+  <p id="dit-semblables"></p>
+</div></section>
+<section class="ecran" id="clients"><div class="pas" data-pas="clients">
+  <h2 data-en="And all your customers at once?">Et tous vos clients, d'un coup ?</h2>
+  <p data-en="Here are twelve well-known French brands. Paste your customers' SIREN numbers instead: each one gets its own shop. The list stays in your browser.">Voici douze enseignes connues. Collez vos SIREN à la place : chacun aura sa boutique. La liste reste dans votre navigateur.</p>
+  <form id="liste"><label class="cache" for="numeros" data-en="Your SIREN or SIRET numbers">Vos numéros SIREN ou SIRET</label><textarea id="numeros" rows="1" spellcheck="false" placeholder="Vos SIREN ou SIRET, jusqu'à 60" data-en-placeholder="Up to 60 SIREN or SIRET numbers"></textarea><button type="submit" data-en="Check">Vérifier</button></form>
+  <p id="avancement" aria-live="polite"></p>
+  <button type="button" id="voir-liste" class="plus" hidden></button>
+</div></section>
+<section class="ecran" id="pari"><div class="pas" data-pas="pari">
+  <h2 id="titre-pari"></h2>
+  <p id="dit-pari"></p>
+</div></section>
+
+<div id="methode" class="papier">
+<section id="limites">
+  <h2 data-en="What Sismo cannot do">Ce que Sismo ne sait pas faire</h2>
+  <p data-en="Point at one company. Even among those it ranks at the very top, most survive. It tells you who to look at first, never who to turn down.">Désigner une entreprise. Même parmi celles qu'il classe tout en haut, la plupart tiennent. Il dit qui regarder en premier, jamais à qui refuser un crédit ou une commande.</p>
+  <p data-en="See what is not public: unpaid taxes and social contributions, a big customer lost. The French state's own tool, Signaux faibles, has that data. In similar conditions, 40 of its alerts in 100 are right, against 19 for Sismo.">Voir ce qui n'est pas public : les impayés d'impôts et de cotisations, un gros client perdu. L'outil de l'État, Signaux faibles, a ces données. À conditions proches, 40 de ses alertes sur 100 tombent juste, contre 19 pour Sismo.</p>
+  <p data-en="Read hidden accounts. In 2015, a quarter of filed accounts were confidential. In 2026, three quarters.">Lire les comptes cachés. En 2015, un quart des comptes déposés étaient confidentiels. En 2026, les trois quarts.</p>
+  <p data-en="Count everyone. The town and the forecasts cover commercial companies (SARL, SAS, SA), not sole traders.">Compter tout le monde. La ville et les prévisions portent sur les sociétés commerciales (SARL, SAS, SA), pas sur les entrepreneurs individuels.</p>
+  <p data-en="I do not publish any list of fragile companies: naming them can be enough to bring them down. No director's name is used either.">Je ne publie aucune liste d'entreprises fragiles : l'annoncer peut suffire à les faire tomber. Aucun nom de dirigeant n'est utilisé non plus.</p>
 </section>
 
-<section id="duel" class="recit" style="--pas: 1" aria-label="Le duel contre le modèle">
-  <div class="fixe"><div class="pas" data-pas="duel">
-    <h2>À vous. Laquelle va tomber ?</h2>
-    <p class="dit" aria-live="polite"></p>
-    <div class="score"></div>
-    <button type="button" class="cote"></button><button type="button" class="cote"></button>
-    <button type="button" class="suivant" hidden>Deux autres</button>
-  </div></div>
-</section>
-
-<section id="savoir" class="recit" style="--pas: 5" aria-label="Ce qui annonce une faillite">
-  <div class="fixe">
-    <div class="pas" data-pas="examen"><h2 id="titre-examen"></h2><p id="dit-examen"></p></div>
-    <div class="pas" data-pas="age"><h2 id="titre-age">L'âge le plus dangereux : 4 ans.</h2><p id="dit-age"></p></div>
-    <div class="pas" data-pas="comptes"><h2>Elle ne publie plus ses comptes ? Méfiance.</h2><p id="dit-comptes"></p></div>
-    <div class="pas" data-pas="lesquels"><h2 id="titre-lesquels">Le pire signe : une voisine tombée.</h2><p id="dit-lesquels"></p></div>
-    <div class="pas" data-pas="signes"><h2>Chaque signe de plus compte.</h2><p id="dit-signes"></p></div>
-  </div>
-</section>
-
-<section id="ouvrir" class="recit" style="--pas: 2" aria-label="Que deviennent les entreprises, métier par métier">
-  <div class="fixe">
-    <div class="pas" data-pas="ouvrir">
-      <h2>Et si vous vous lanciez ?</h2>
-      <label class="metier"><span>Mon métier :</span><select id="metier"></select></label>
-      <p id="dit-ouvrir" aria-live="polite"></p>
-      <div class="film"><strong id="an"></strong><div id="bilan"></div></div>
-      <div id="metiers-connus" class="choix"><button type="button" data-metier="Restaurant">Restaurant</button><button type="button" data-metier="Maçon">Maçon</button><button type="button" data-metier="Coiffeur">Coiffeur</button><button type="button" data-metier="Développeur informatique">Développeur</button><button type="button" data-metier="Avocat ou notaire">Avocat</button></div>
-    </div>
-    <div class="pas" data-pas="redressement">
-      <h2>Un rideau à moitié baissé remonte rarement.</h2>
-      <p id="dit-redressement"></p>
-      <div class="film"><strong id="an-redressement"></strong><div id="bilan-redressement"></div></div>
-    </div>
-  </div>
-</section>
-
-<section id="verifier" class="recit" style="--pas: 1" aria-label="Vérifier une vraie entreprise">
-  <div class="fixe">
-    <div class="pas" data-pas="verifier">
-      <h2>Vérifiez une entreprise.</h2>
-      <form id="recherche" role="search">
-        <label class="cache" for="champ">Nom ou SIREN de l'entreprise</label>
-        <input id="champ" type="search" placeholder="Nom ou SIREN" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-controls="propositions"><button type="submit">Chercher</button>
-        <ul id="propositions" aria-label="Entreprises trouvées"></ul>
-      </form>
-      <p id="verdict" class="verdict" aria-live="polite"></p>
-      <ul id="ses-faits"></ul>
-    </div>
-    <div class="pas" data-pas="semblables" hidden>
-      <h2 id="titre-semblables"></h2>
-      <p id="dit-semblables"></p>
-    </div>
-  </div>
-</section>
-<section id="annonces" class="papier" hidden></section>
-
-<section id="clients" class="recit" style="--pas: 1" aria-label="Vérifier une liste de clients">
-  <div class="fixe"><div class="pas" data-pas="clients">
-    <h2>Et tous vos clients, d'un coup ?</h2>
-    <p>Voici douze enseignes connues. Collez vos SIREN à la place : chacun aura sa boutique. La liste reste dans votre navigateur.</p>
-    <form id="liste"><label class="cache" for="numeros">Vos numéros SIREN ou SIRET</label><textarea id="numeros" rows="2" spellcheck="false" placeholder="Vos SIREN ou SIRET, jusqu'à 60"></textarea><button type="submit">Vérifier</button></form>
-    <p id="avancement" aria-live="polite"></p>
-  </div></div>
-</section>
-<section id="verifiees" class="papier" hidden></section>
-
-<section id="pari" class="recit" style="--pas: 1" aria-label="La prévision de l'année suivante">
-  <div class="fixe"><div class="pas" data-pas="pari">
-    <h2 id="titre-pari"></h2>
-    <p id="dit-pari"></p>
-  </div></div>
-</section>
-
-<section id="limites" class="papier">
-  <h2>Ce que Sismo ne sait pas faire</h2>
-  <p>Désigner une entreprise. Même parmi celles qu'il classe tout en haut, la plupart tiennent. Il dit qui regarder en premier, jamais à qui refuser un crédit ou une commande.</p>
-  <p>Voir ce qui n'est pas public : les impayés d'impôts et de cotisations, un gros client perdu. L'outil de l'État, Signaux faibles, a ces données. À conditions proches, 40 de ses alertes sur 100 tombent juste, contre 19 pour Sismo.</p>
-  <p>Lire les comptes cachés. En 2015, un quart des comptes déposés étaient confidentiels. En 2026, les trois quarts.</p>
-  <p>Compter tout le monde. La ville et les prévisions portent sur les sociétés commerciales (SARL, SAS, SA), pas sur les entrepreneurs individuels.</p>
-  <p>Je ne publie aucune liste d'entreprises fragiles : l'annoncer peut suffire à les faire tomber. Aucun nom de dirigeant n'est utilisé non plus.</p>
-</section>
-
-<section id="fabrique" class="papier">
-  <h2>Comment c'est fait</h2>
+<section id="fabrique">
+  <h2 data-en="How it's made">Comment c'est fait</h2>
   <dl>
-    <div><dt>42 millions d'annonces légales</dt><dd>Tout le BODACC depuis 2008, le répertoire SIRENE de l'INSEE et 6,7 millions de bilans. Rien que des données publiques et gratuites.</dd></div>
-    <div><dt>Un entrepôt testé</dt><dd>DuckDB et dbt, 45 contrôles à chaque passage. Le total doit tomber à 3 % près sur celui de la Banque de France, sinon rien n'est publié.</dd></div>
-    <div><dt>Une photo chaque 31 décembre</dt><dd>Toutes les sociétés, avec seulement ce qui était déjà publié ce jour-là. Le modèle (LightGBM) apprend sur les années passées et il est jugé sur une année qu'il n'a jamais vue.</dd></div>
-    <div><dt>Une ville à l'échelle</dt><dd>1 000 sociétés tirées au sort, une dans chaque millième du classement. Les proportions sont celles du pays : la part de faillites, ce que Sismo en trouve, ce que les banques en trouvent. Les duels suivent la même règle.</dd></div>
-    <div><dt>Un indice qui trichait</dt><dd>SIRENE corrige « emploie des salariés » après une faillite. Vue d'aujourd'hui, une entreprise tombée en 2025 a l'air vide avant même de tomber : le modèle lisait l'avenir. Indice retiré, et tous les autres passés au même test.</dd></div>
-    <div><dt>Une prévision sous scellé</dt><dd>L'empreinte de la liste 2027 a été publiée avant le premier jugement de l'année, et elle est datée dans <a href="https://github.com/HaniSlimani/Sismo/blob/main/scelle/empreinte_2027.json">l'historique du dépôt</a>. Si une seule ligne changeait, elle ne correspondrait plus : <span id="empreinte"></span></dd></div>
-    <div><dt>Tout tourne seul</dt><dd>GitHub Actions relève les jugements chaque matin et refait l'étude chaque année. Cette page est écrite sans bibliothèque, la ville est dessinée par la carte graphique.</dd></div>
+    <div><dt data-en="42 million legal notices">42&nbsp;millions d'annonces légales</dt><dd data-en="The whole BODACC, France's official company gazette, since 2008, plus the SIRENE register and 6.7 million balance sheets. Only free, public data.">Tout le BODACC depuis 2008, le répertoire SIRENE de l'INSEE et 6,7&nbsp;millions de bilans. Rien que des données publiques et gratuites.</dd></div>
+    <div><dt data-en="A tested data warehouse">Un entrepôt testé</dt><dd data-en="DuckDB and dbt, 45 checks on every run. The total must land within 3% of the Banque de France figure, or nothing is published.">DuckDB et dbt, 45 contrôles à chaque passage. Le total doit tomber à 3 % près sur celui de la Banque de France, sinon rien n'est publié.</dd></div>
+    <div><dt data-en="A snapshot every 31 December">Une photo chaque 31 décembre</dt><dd data-en="Every company, with only what was already published that day. The model (LightGBM) learns from past years and is judged on a year it has never seen.">Toutes les sociétés, avec seulement ce qui était déjà publié ce jour-là. Le modèle (LightGBM) apprend sur les années passées et il est jugé sur une année qu'il n'a jamais vue.</dd></div>
+    <div><dt data-en="A town to scale">Une ville à l'échelle</dt><dd data-en="1,000 companies drawn at random, one from each thousandth of the ranking. The proportions are the country's: the share of bankruptcies, what Sismo finds, what the banks find. The duels follow the same rule.">1 000 sociétés tirées au sort, une dans chaque millième du classement. Les proportions sont celles du pays : la part de faillites, ce que Sismo en trouve, ce que les banques en trouvent. Les duels suivent la même règle.</dd></div>
+    <div><dt data-en="A clue that cheated">Un indice qui trichait</dt><dd data-en="SIRENE corrects “has employees” after a bankruptcy. Seen from today, a company that fell in 2025 looks empty before it even fell: the model was reading the future. Clue removed, and every other one put through the same test.">SIRENE corrige « emploie des salariés » après une faillite. Vue d'aujourd'hui, une entreprise tombée en 2025 a l'air vide avant même de tomber : le modèle lisait l'avenir. Indice retiré, et tous les autres passés au même test.</dd></div>
+    <div><dt data-en="A sealed forecast">Une prévision sous scellé</dt><dd><span data-en="The fingerprint of the 2027 list was published before the year's first judgment, and it is dated in <a href='https://github.com/HaniSlimani/Sismo/blob/main/scelle/empreinte_2027.json'>the repository's history</a>. If a single line changed, it would no longer match:">L'empreinte de la liste 2027 a été publiée avant le premier jugement de l'année, et elle est datée dans <a href="https://github.com/HaniSlimani/Sismo/blob/main/scelle/empreinte_2027.json">l'historique du dépôt</a>. Si une seule ligne changeait, elle ne correspondrait plus :</span> <span id="empreinte"></span></dd></div>
+    <div><dt data-en="It all runs by itself">Tout tourne seul</dt><dd data-en="GitHub Actions collects the judgments every morning and redoes the study every year. This page uses no library; the town is drawn by the graphics card.">GitHub Actions relève les jugements chaque matin et refait l'étude chaque année. Cette page est écrite sans bibliothèque, la ville est dessinée par la carte graphique.</dd></div>
   </dl>
-  <p class="signature">Un projet de <a href="https://hanislimani.github.io/">Hani Slimani</a>, en M1 MIAGE à Université Paris Cité. <a href="https://github.com/HaniSlimani/Sismo">Tout le code est sur GitHub</a>.</p>
+  <p class="signature" data-en="A project by <a href='https://hanislimani.github.io/'>Hani Slimani</a>, first-year Master's student in IT and business (MIAGE) at Université Paris Cité. <a href='https://github.com/HaniSlimani/Sismo'>All the code is on GitHub</a>.">Un projet de <a href="https://hanislimani.github.io/">Hani Slimani</a>, en M1 MIAGE à Université Paris Cité. <a href="https://github.com/HaniSlimani/Sismo">Tout le code est sur GitHub</a>.</p>
 </section>
+</div>
 </main>
+
+<div class="annee" aria-live="off"><span class="mois"></span><span class="tombees"></span><span class="total"></span></div>
+<button class="rejouer" type="button" hidden data-en="Replay<span> the year</span>">Rejouer<span> l'année</span></button>
+<button id="suite" type="button" aria-label="Écran suivant" data-en-aria-label="Next screen"><svg viewBox="0 0 34 14" aria-hidden="true"><path d="M2 2 17 11 32 2"/></svg></button>
+
+<dialog id="panneau" aria-labelledby="titre-panneau"><div class="defile"><button type="button" class="fermer" data-en="Close">Fermer</button><h2 id="titre-panneau"></h2><div id="dans-panneau"></div></div></dialog>
+<dialog id="menu" aria-label="Chapitres" data-en-aria-label="Chapters"><button type="button" class="fermer" data-en="Close">Fermer</button><nav></nav></dialog>
 </body>
 </html>
