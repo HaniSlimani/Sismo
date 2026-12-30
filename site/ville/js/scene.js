@@ -10,7 +10,7 @@ const versOeil = ({ cible, distance, lacet, pente }) => [cible[0] + Math.sin(lac
 
 export class Scene {
   constructor(canevas, nuit) {
-    Object.assign(this, { canevas, nuit, groupes: {}, temps: 0, voyage: null, pose: null, souris: [0, 0], penche: [0, 0], tire: [0, 0], ecoute: new Set(), plusTard: [], ombre: [1, 0.55, 0, 0.55], ombreVoulue: 0.35, basVoulu: 0.55, fondu: 0, fonduVoulu: 1 });
+    Object.assign(this, { canevas, nuit, groupes: {}, temps: 0, voyage: null, pose: null, souris: [0, 0], penche: [0, 0], tire: [0, 0], ecoute: new Set(), plusTard: [], ombre: [1, 0.55, 0, 0.55], ombreVoulue: 0.35, basVoulu: 0.55, cote: [0.55, 0], coteVoulu: 0, fondu: 0, fonduVoulu: 1 });
   }
 
   get L() { return this.canevas.clientWidth; }
@@ -27,7 +27,17 @@ export class Scene {
     return v;
   }
 
-  montrer(...noms) { for (const [nom, v] of Object.entries(this.groupes)) v.g.visible = noms.includes(nom); }
+  /** Change de décor : quels groupes on voit, et les réglages de l'eau, du ciel et de la brume qui vont avec. */
+  montrer(decor, ...noms) {
+    if (this.decor && this.decor !== decor) this.fondu = Math.min(this.fondu, 0.06);
+    this.coteVoulu = 0; this.decor = decor; Object.assign(this.nuit, decor.reglages, { terrasse: 2.7 });
+    for (const [nom, v] of Object.entries(this.groupes)) v.g.visible = noms.includes(nom);
+  }
+  /** Où tomberait un point à l'écran, vu depuis une pose où l'on n'est pas encore ? Sert à poser le texte au bon endroit. */
+  viser(pose, point) {
+    const p = { lacet: 0, pente: 0.2, angle: 0.7, glisse: [0, 0], ...pose }, [x, y] = projeter(multiplier(perspective(p.angle, this.L / this.H, 0.15, 900, p.glisse), regarder(versOeil(p), p.cible)), point);
+    return [x * this.L, y * this.H];
+  }
 
   /** Pose les bâtiments d'un groupe, tout de suite ou en les faisant voler jusqu'à leur nouvelle place. */
   placer(v, { places, jeux }, duree = 0) {
@@ -44,10 +54,17 @@ export class Scene {
   tomber(v, i, sorte = "l") { if (v.chute[i]) return; v.chute[i] = sorte === "l" ? 1 : 0.52; v.vit[i] = 0; v.eclair[i] = 1; }
   relever(v, i, retard = 0) { v.chute[i] = 0; v.retard[i] = retard; }
 
+  /** Emprunte des vitrines de la ville pour y mettre d'autres entreprises. Rend une fonction qui remet tout comme avant. */
+  emprunter(v, places) {
+    const { g } = v, copie = (t) => places.map((i) => t.slice(i * 4, i * 4 + 4)), corps = copie(g.corps), genre = copie(g.genre);
+    return { places, largeurs: corps.map((c) => c[0]), rendre: () => { places.forEach((i, n) => { g.corps.set(corps[n], i * 4); g.genre.set(genre[n], i * 4); v.chute[i] = 0; v.eteint[i] = 0; v.choisi[i] = 0; g.etat[i * 4] = 0; }); g.sale.add("corps").add("genre"); } };
+  }
+
   /** Va regarder ailleurs. La distance change par multiplication : un zoom paraît alors régulier. */
   aller(pose, duree = 1.8) {
     const vers = { lacet: 0, pente: 0.2, angle: 0.7, glisse: [0, 0], ...pose };
-    if (!this.pose || !duree || calme()) { this.voyage = null; if (this.pose && calme() && duree) this.fondu = 0.15; this.pose = structuredClone(vers); return; }
+    if (!this.pose || !duree || calme() || this.ailleurs !== this.decor) {
+      this.ailleurs = this.decor; this.voyage = null; if (this.pose && calme() && duree) this.fondu = 0.15; this.pose = structuredClone(vers); return; }
     this.voyage = { de: structuredClone(this.pose), vers, t: 0, duree };
   }
 
@@ -69,7 +86,7 @@ export class Scene {
     const lent = calme() ? 0 : 1;
     this.penche[0] = rejoindre(this.penche[0], this.souris[0] * lent, 2.5, dt); this.penche[1] = rejoindre(this.penche[1], this.souris[1] * lent, 2.5, dt);
     if (!this.tenu) { this.tire[0] = rejoindre(this.tire[0], 0, 1.4, dt); this.tire[1] = rejoindre(this.tire[1], 0, 1.4, dt); }
-    this.ombre[3] = rejoindre(this.ombre[3], this.ombreVoulue, 4, dt); this.ombre[1] = rejoindre(this.ombre[1], this.basVoulu, 4, dt); this.fondu = rejoindre(this.fondu, this.fonduVoulu, 3.2, dt);
+    this.ombre[3] = rejoindre(this.ombre[3], this.ombreVoulue, 4, dt); this.ombre[1] = rejoindre(this.ombre[1], this.basVoulu, 4, dt); this.cote[1] = rejoindre(this.cote[1], this.coteVoulu, 4, dt); this.fondu = rejoindre(this.fondu, this.fonduVoulu, 3.2, dt);
     this.bouge = !!this.voyage || !!this.tenu || Math.abs(this.penche[0] - this.souris[0]) + Math.abs(this.penche[1] - this.souris[1]) > 0.02 || Math.abs(this.fondu - this.fonduVoulu) > 0.01;
     for (const v of Object.values(this.groupes)) if (v.g.visible) this.vivre(v, dt);
   }
@@ -116,43 +133,42 @@ export class Scene {
 
   dessiner() {
     const { nuit, pose } = this, p = { ...pose, lacet: pose.lacet + (this.penche[0] * 0.030 + this.tire[0]) * (pose.libre ?? 1), pente: borner(pose.pente + (this.penche[1] * 0.018 + this.tire[1]) * (pose.libre ?? 1), 0.03, 1.2) };
-    nuit.temps = this.temps; nuit.ombre = this.ombre; nuit.fondu = this.fondu;
+    nuit.temps = this.temps; nuit.ombre = this.ombre; nuit.cote = this.cote; nuit.fondu = this.fondu;
     nuit.poser({ oeil: versOeil(p), cible: p.cible, angle: p.angle, glisse: p.glisse, recul: p.distance });
     nuit.dessiner();
     for (const f of this.ecoute) f(this);
   }
 }
 
-/** Le plan de la ville pour cet écran : combien de colonnes, quelle pente, et d'où l'on voit tout. */
-export function plan(scene, v, vedette = 0) {
-  const rapport = scene.L / scene.H, colonnes = rapport < 0.72 ? 25 : rapport < 1.25 ? 40 : 50, rangs = 1000 / colonnes;
-  const etroit = colonnes === 25; // en hauteur, la ville se serre un peu
-  const P = { colonnes, rangs, pas: etroit ? 2.6 : 2.7, largeurRang: 2.2 * colonnes, rayon: 150 };
-  const pente = etroit ? 0.5 : 0.42, angle = etroit ? 0.6 : 0.75, arrondi = etroit ? 1.25 : 1.7, zone = etroit ? [0.30, 0.945] : [0.29, 0.93];
-  const hasard = melangerListe([...Array(v.n).keys()], des(11)), tri = [...Array(v.n).keys()];
+/**
+ * Un décor : des bâtiments rangés en gradins au bord de l'eau, et l'endroit d'où on les voit tous.
+ * `zone` dit entre quelles hauteurs de l'écran la ville doit tenir, pour laisser la place au texte.
+ */
+export function gradinsPour(scene, v, { colonnes, zone, pente = 0.42, angle = 0.75, arrondi = 1.7, serre = false, vedette = -1, ordre = null, large = 0.98 }) {
+  const rapport = scene.L / scene.H, rangs = Math.ceil(v.n / colonnes), P = { colonnes, rangs, pas: serre ? 2.6 : 2.7, largeurRang: 2.2 * colonnes, rayon: 150 }, hauteurVue = { vue: serre ? 2.2 : 2.45, marcheMin: serre ? 1.0 : 1.2 };
+  const hasard = ordre ?? melangerListe([...Array(v.n).keys()], des(11)), tri = [...Array(v.n).keys()];
   // l'entreprise qu'on ira voir de près a sa vitrine sur le quai, un peu à droite du milieu
-  const place = Math.round(colonnes * 0.55), ou = hasard.indexOf(vedette); [hasard[place], hasard[ou]] = [hasard[ou], hasard[place]];
+  if (vedette >= 0) { const place = Math.round(colonnes * 0.55), ou = hasard.indexOf(vedette); [hasard[place], hasard[ou]] = [hasard[ou], hasard[place]]; }
   let cam = { oeil: [0, 46, 92] }, pose;
   for (let k = 0; k < 14; k++) {
     P.rayon = Math.max(60, cam.oeil[2] * arrondi);
-    pose = gradins(v.g, hasard, colonnes, { ...P, oeil: cam.oeil, vue: etroit ? 2.2 : 2.45, marcheMin: etroit ? 1.0 : 1.2 });
+    pose = gradins(v.g, hasard, colonnes, { ...P, ...hauteurVue, oeil: cam.oeil });
     const y = pose.hauteurs, bords = [];
     for (const r of [0, Math.floor(rangs / 2), rangs - 1]) for (const s of [-1, -0.5, 0, 0.5, 1]) { const a = (s * P.largeurRang) / 2 / P.rayon, R = P.rayon + r * P.pas; for (const dy of [0, 2.4]) bords.push([Math.sin(a) * R, y[r] + dy, P.rayon - Math.cos(a) * R + (dy ? 0 : 1.4)]); }
-    cam = cadrer({ bords, milieu: [0, y[Math.floor(rangs / 2)], (-(rangs - 1) * P.pas) / 2] }, rapport, { angle, pente, zone });
+    cam = cadrer({ bords, milieu: [0, y[Math.floor(rangs / 2)], (-(rangs - 1) * P.pas) / 2] }, rapport, { angle, pente, zone, large });
   }
-  const oeil = cam.oeil, large = { cible: cam.cible, distance: Math.hypot(oeil[1] - cam.cible[1], oeil[2] - cam.cible[2]), lacet: 0, pente, angle, glisse: cam.glisse };
-  const h = pose.hauteurs, options = { ...P, oeil, vue: etroit ? 2.2 : 2.45, marcheMin: etroit ? 1.0 : 1.2 };
-  scene.nuit.terrasse = 2.7; scene.nuit.colline = [0, h[4] / (4 * P.pas), 0, P.rayon]; scene.nuit.bassin = [420, 330, 1.3, -1.3];
-  scene.nuit.horizon = (h[rangs - 1] + 2 - oeil[1]) / Math.hypot(oeil[1], oeil[2] + rangs * P.pas);
-  scene.nuit.loin = [large.distance * 0.75, large.distance * 1.6];
-  return { ...P, hauteurs: h, large, hasard: pose, tri: gradins(v.g, tri, colonnes, options), options };
+  const oeil = cam.oeil, h = pose.hauteurs, vueLarge = { cible: cam.cible, distance: Math.hypot(oeil[1] - cam.cible[1], oeil[2] - cam.cible[2]), lacet: 0, pente, angle, glisse: cam.glisse };
+  return {
+    ...P, hauteurs: h, large: vueLarge, ordre: hasard, hasard: pose, tri: gradins(v.g, tri, colonnes, { ...P, ...hauteurVue, oeil }),
+    reglages: { colline: [0, h[Math.min(4, h.length - 1)] / (Math.min(4, h.length - 1) * P.pas), 0, P.rayon], bassin: [420, 330, 1.3, -1.3], horizon: (h[rangs - 1] + 2 - oeil[1]) / Math.hypot(oeil[1], oeil[2] + rangs * P.pas), loin: [vueLarge.distance * 0.75, vueLarge.distance * 1.6 + 20] },
+  };
 }
 
-export function entourer(scene, p) {
-  const n = 1500, g = scene.groupes.autour?.g ?? scene.nuit.groupe(n);
+/** Prolonge les rues d'un décor par des maisons éteintes. Chaque décor a les siennes. */
+export function entourer(scene, p, nom, bord) {
+  const n = 1500, g = scene.groupes[nom]?.g ?? scene.nuit.groupe(n); g.ombres = true;
   g.corps.fill(0); g.placeA.fill(0); for (let i = 0; i < n; i++) g.placeA[i * 4 + 1] = -500;
-  alentours(g, p, p.hauteurs, p.rangs, scene.etroit ? 9 : 20);
-  for (const nom of ["placeA", "placeB", "corps", "genre", "etat", "etat2"]) g.sale.add(nom);
-  scene.groupes.autour = { g, n: 0, maisons: [] };
+  alentours(g, p, p.hauteurs, p.rangs, bord);
+  for (const x of ["placeA", "placeB", "corps", "genre", "etat", "etat2"]) g.sale.add(x);
+  scene.groupes[nom] ??= { g, n: 0, maisons: [] }; g.visible = false;
 }
-export { multiplier, perspective, regarder };

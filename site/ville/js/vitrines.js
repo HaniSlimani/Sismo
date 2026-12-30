@@ -122,21 +122,22 @@ export function peindreVitrines() {
   return toile;
 }
 
-/** Peint une liste de noms, un par case, en les serrant ou en les élargissant pour remplir l'enseigne. */
+/** Peint un nom dans sa case, en le serrant ou en l'élargissant pour remplir l'enseigne. */
+export function repeindre(toile, nom, i, [l, h], colonnes) {
+  const c = toile.getContext("2d"), x = (i % colonnes) * l, y = Math.floor(i / colonnes) * h, texte = nom.toUpperCase();
+  c.fillStyle = "#000"; c.fillRect(x, y, l, h); c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "middle";
+  for (const [largeur, graisse] of [["expanded", 500], ["semi-expanded", 500], ["normal", 550], ["semi-condensed", 600], ["condensed", 600]]) {
+    c.font = `${graisse} ${h * 0.66}px "Mona Sans"`; c.fontStretch = largeur;
+    if (c.measureText(texte).width < l * 0.94) break;
+  }
+  const k = Math.min(1, (l * 0.95) / c.measureText(texte).width);
+  c.save(); c.translate(x + l / 2, y + h * 0.53); c.scale(k, Math.max(k, 0.82)); c.fillText(texte, 0, 0); c.restore();
+}
+
+/** Toutes les enseignes de la page, une par case. */
 export function peindreEnseignes(noms, [l, h], colonnes) {
-  const rangs = Math.max(1, Math.ceil(noms.length / colonnes));
-  const toile = Object.assign(document.createElement("canvas"), { width: l * colonnes, height: h * rangs });
-  const c = toile.getContext("2d");
-  c.fillStyle = "#000"; c.fillRect(0, 0, toile.width, toile.height);
-  c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "middle";
-  noms.forEach((nom, i) => {
-    const [x, y] = [((i % colonnes) + 0.5) * l, (Math.floor(i / colonnes) + 0.53) * h], texte = nom.toUpperCase();
-    for (const [largeur, graisse] of [["expanded", 500], ["semi-expanded", 500], ["normal", 550], ["semi-condensed", 600], ["condensed", 600]]) {
-      c.font = `${graisse} ${h * 0.66}px "Mona Sans"`; c.fontStretch = largeur;
-      if (c.measureText(texte).width < l * 0.94) break;
-    }
-    const m = c.measureText(texte).width, k = Math.min(1, (l * 0.95) / m);
-    c.save(); c.translate(x, y); c.scale(k, Math.max(k, 0.82)); c.fillText(texte, 0, 0); c.restore();
-  });
+  const toile = Object.assign(document.createElement("canvas"), { width: l * colonnes, height: h * Math.max(1, Math.ceil(noms.length / colonnes)) });
+  const c = toile.getContext("2d", { willReadFrequently: true }); c.fillStyle = "#000"; c.fillRect(0, 0, toile.width, toile.height);
+  noms.forEach((nom, i) => repeindre(toile, nom, i, [l, h], colonnes));
   return toile;
 }

@@ -10,7 +10,7 @@ export class Nuit {
   constructor(canevas, { reflets = true } = {}) {
     const gl = canevas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance", preserveDrawingBuffer: false });
     if (!gl) throw new Error("pas de carte graphique");
-    Object.assign(this, { gl, canevas, reflets, temps: 0, expose: 1.05, fondu: 1, eclat: 1, forceHalo: 0.17, hauteurPhare: 7, ombre: [1, 0.5, 0, 0], brume: [0.0075, 0.011, 0.026], loin: [60, 130], horizon: -0.12, terrasse: 1.5, bassin: null, colline: [0, 0.5, 0, 0] });
+    Object.assign(this, { gl, canevas, reflets, temps: 0, expose: 1.05, fondu: 1, eclat: 1, forceHalo: 0.17, hauteurPhare: 7, ombre: [1, 0.5, 0, 0], cote: [0.5, 0], brume: [0.0075, 0.011, 0.026], loin: [60, 130], horizon: -0.12, terrasse: 1.5, bassin: null, colline: [0, 0.5, 0, 0] });
     this.leger = !!gl.getExtension("EXT_color_buffer_float"); this.flottant = this.leger || !!gl.getExtension("EXT_color_buffer_half_float");
     gl.getExtension("OES_texture_float_linear");
     const p = (a, b) => this.programme(a, b);
@@ -113,7 +113,7 @@ export class Nuit {
     poser(p.bloc, { planche: this.planche, reflets: this.reflets ? 1 : 0, terrasse: this.terrasse });
     lire(p.bloc, "vitrines", this.textures.vitrines, 0); lire(p.bloc, "enseignes", this.textures.enseignes, 1);
     for (const g of this.groupes) if (g.visible && !g.ombres) {
-      const [debut, combien] = this.recul > 34 && g.n > 50 ? this.vusDeLoin : this.pres;
+      const [debut, combien] = this.recul > 34 && g.n > 200 ? this.vusDeLoin : this.pres;
       gl.uniform1f(p.bloc.u.lointain, debut ? 1 : 0); gl.uniform1f(p.bloc.u.marche, g.marche); gl.bindVertexArray(g.vao); gl.drawArraysInstanced(gl.TRIANGLES, debut, combien, g.n);
     }
     poser(p.ombre, {}); for (const g of this.groupes) if (g.visible && g.ombres) { gl.bindVertexArray(g.rayons); gl.drawArraysInstanced(gl.TRIANGLES, 0, 24, g.n); }
@@ -133,7 +133,7 @@ export class Nuit {
     for (let i = cibles.flous.length - 1; i > 1; i--) { const [de, vers] = [cibles.flous[i], cibles.flous[i - 1]]; gl.bindFramebuffer(gl.FRAMEBUFFER, vers.f); gl.viewport(0, 0, vers.l, vers.h); poser(p.agrandir, { pas: [0.5 / de.l, 0.5 / de.h], force: 0.92 }); lire(p.agrandir, "image", de.t, 0); plein(); }
     gl.disable(gl.BLEND);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.l, this.h);
-    poser(p.finir, { expose: this.expose, fondu: this.fondu, taille: [this.l, this.h], ombre: this.ombre, forceHalo: this.forceHalo }); lire(p.finir, "image", cibles.net.t, 0); lire(p.finir, "halo", cibles.flous[1].t, 1); plein();
+    poser(p.finir, { expose: this.expose, fondu: this.fondu, taille: [this.l, this.h], ombre: this.ombre, cote: this.cote, forceHalo: this.forceHalo }); lire(p.finir, "image", cibles.net.t, 0); lire(p.finir, "halo", cibles.flous[1].t, 1); plein();
     gl.bindVertexArray(null);
   }
 }

@@ -42,6 +42,8 @@ export function lire(adresse) {
 
 /** Typographie française : « ces signes ? » restent collés à leur mot en fin de ligne. */
 export const souder = (t) => t.replace(/'/g, "’").replace(/« /g, "«\u00a0").replace(/ (?=[»?!:;%])/g, "\u00a0").replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0");
+/** Écrit un texte dans un élément, avec la bonne typographie. */
+export const ecrire = (element, texte) => { element.textContent = souder(texte); };
 export function souderTout(element) {
   const textes = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   while (textes.nextNode()) {

@@ -120,12 +120,12 @@ vec3 facade(vec2 q, vec3 d, float f) {
   vec3 nuit = vec3(0.030, 0.043, 0.082);
 
   if (sorte > 2.5) {
-    // une tour qui compte : quatre fenêtres par étage, on allume le nombre demandé
-    vec2 cel = vec2((q.x / l + 0.5) * 4.0, q.y / 0.44), id = floor(cel), p = (fract(cel) - 0.5) * vec2(l / 4.0, 0.44);
-    float rangF = id.y * 4.0 + id.x, vitre = cadre(p, vec2(-l * 0.082, -0.135), vec2(l * 0.082, 0.135), f), lu = smoothstep(rangF, rangF + 1.0, v_genre.y * v_etat.y);
-    vec3 beton = vec3(0.21, 0.225, 0.26) * (vec3(0.030, 0.043, 0.082) * 0.95 + vec3(1.0, 0.05, 0.03) * 0.05 * v_etat.y);
-    vec3 lampeF = mix(vec3(0.012, 0.018, 0.036), vec3(1.0, 0.075, 0.045) * (0.85 + 0.35 * hasard2(id + g) + 0.7 * choisi), lu);
-    return mix(beton, lampeF, vitre * step(id.y * 0.44 + 0.44, h + 0.02));
+    // une tour qui compte : deux ou quatre fenêtres par étage, on allume le nombre demandé
+    float n = sorte > 3.5 ? 4.0 : 2.0; vec2 cel = vec2((q.x / l + 0.5) * n, q.y / v_genre.w), id = floor(cel), p = (fract(cel) - 0.5) * vec2(l / n, v_genre.w);
+    float rangF = id.y * n + id.x, vitre = cadre(p, vec2(-l * 0.36 / n, -0.34 * v_genre.w), vec2(l * 0.36 / n, 0.34 * v_genre.w), f), lu = smoothstep(rangF, rangF + 1.0, v_genre.y * v_etat.y);
+    vec3 beton = vec3(0.21, 0.225, 0.26) * (vec3(0.030, 0.043, 0.082) * 0.95 + mix(vec3(1.0, 0.05, 0.03), vec3(0.3, 0.5, 1.0), v_etat.z) * 0.05 * v_etat.y);
+    vec3 lampeF = mix(vec3(0.012, 0.018, 0.036), mix(vec3(1.0, 0.075, 0.045), vec3(0.17, 0.40, 1.0), v_etat.z) * (0.85 + 0.35 * hasard2(id + g) + 0.7 * choisi), lu);
+    return mix(beton, lampeF, vitre * step((id.y + 1.0) * v_genre.w, h + 0.02));
   }
   // le mur, éclairé par la nuit, par la vitrine d'en bas et, s'il y a lieu, par le rouge
   float ouvert = 1.0 - smoothstep(0.05, 0.95, rideau);
@@ -210,8 +210,9 @@ vec3 bandeau(vec2 u, float f) {
   t = clamp(t, vec2(0.004, 0.02), vec2(0.996, 0.98));
   float lettre = textureLod(enseignes, vec2((col + t.x) / planche.x, (rang + 1.0 - t.y) / planche.y), max(0.0, log2(max(f, 1e-4) / 0.21 * 64.0))).r * dans;
   float spots = 0.55 + 0.6 * smoothstep(0.0, 1.0, u.y);
-  vec3 fond = bois * (vec3(0.030, 0.043, 0.082) * 2.4 + mix(c, vec3(1.0, 0.86, 0.66), 0.5) * 0.62 * spots * allume + vec3(1.0, 0.05, 0.03) * rouge * 0.8);
-  vec3 lisible = mix(vec3(1.0, 0.90, 0.74), c, 0.25) * (0.05 + 1.35 * allume) + vec3(1.0, 0.10, 0.07) * rouge * 0.55;
+  vec3 fond = bois * (vec3(0.030, 0.043, 0.082) * 2.4 + mix(c, vec3(1.0, 0.86, 0.66), 0.5) * 0.62 * spots * allume );
+  fond = mix(fond, vec3(0.085, 0.006, 0.006), min(rouge, 1.0));   // une enseigne éteinte, qu'on lit encore dans la lumière rouge
+  vec3 lisible = mix(vec3(1.0, 0.90, 0.74), c, 0.25) * (0.05 + 1.35 * allume) + vec3(1.0, 0.36, 0.30) * min(rouge, 1.0) * 0.75;
   return mix(fond, lisible, lettre);
 }
 
@@ -237,7 +238,7 @@ void main() {
     vec3 sol = vec3(0.085, 0.09, 0.105) * mix(1.0, 0.72 + 0.4 * hasard2(id + g), net) * mix(1.0, 0.45 + 0.55 * joint, net * 0.8);
     float bord = smoothstep(RUE - 0.13, RUE - 0.10, p.y);
     float flaque = exp(-p.y * 1.15) * (1.0 - 0.45 * smoothstep(0.55, 1.0, abs(p.x) * 2.0 / l));
-    r = sol * (nuit * 1.8 + c * 1.9 * flaque * allume * (v_genre.z > 0.5 && v_genre.z < 1.5 ? 0.6 : 1.0) + vec3(1.0, 0.05, 0.03) * rouge * 2.6 * exp(-p.y * 0.95));
+    r = sol * (nuit * 1.8 + c * 1.9 * flaque * allume * (v_genre.z > 0.5 && v_genre.z < 1.5 ? 0.6 : 1.0) + (v_genre.z > 2.5 ? mix(vec3(1.0, 0.05, 0.03), vec3(0.3, 0.5, 1.0), v_etat.z) : vec3(1.0, 0.05, 0.03)) * rouge * 2.6 * exp(-p.y * 0.95));
     vec2 bosse = (vec2(hasard2(id), hasard2(id + 7.7)) - 0.5) * 0.17 * net + (dansP - 0.25) * 0.10 * net;
     vec3 rr = reflect(d, normalize(vec3(bosse.x, 1.0, bosse.y)));
     float t = p.y / max(-rr.z, 0.08); vec2 qf = vec2(p.x + rr.x * t, rr.y * t);
@@ -269,7 +270,7 @@ void main() {
   }
   float dist = distance(monde, oeil), k = 1.0 - exp(-pow(max(dist - loin.x, 0.0) / loin.y, 1.35));
   r = mix(r, brume, k * 0.80);
-  r *= 1.0 - 0.88 * v_etat.w;
+  r *= 1.0 - (q == 9 ? 0.35 : 0.88) * v_etat.w;
   sortie = vec4(max(r, 0.0), 1.0);
 }`;
 
@@ -359,7 +360,7 @@ void main() {
   float loinQuai = length(vec2(p.x, colline.w - p.y)) , dz = colline.w - 1.3 - loinQuai; float a = atan(p.x, colline.w - p.y);
   vec3 c = vec3(0.0); float poids = 0.0, grain = hasard2(gl_FragCoord.xy + fract(temps) * 61.0) - 0.5;
   for (int i = 0; i < 10; i++) {
-    float k = (float(i) + 0.5 + grain) / 10.0, rang = k * k * 5.0, R = colline.w + rang * 2.7, ax = a + (v.x * 0.55 + grain * 0.10) * (0.25 + dz * 0.05) / colline.w;
+    float k = (float(i) + 0.5 + grain) / 10.0, rang = k * k * 5.0, R = colline.w + rang * 2.7, ax = a + (v.x * 0.55 * smoothstep(0.0, 0.09, px) + v.x * 0.10 + grain * 0.10) * (0.25 + dz * 0.05) / colline.w;
     vec4 s = vue * vec4(sin(ax) * R, rang * colline.y * 2.7 + 0.55, colline.w - cos(ax) * R, 1.0); vec2 u = s.xy / s.w * 0.5 + 0.5; float w = exp(-k * 1.6);
     c += min(textureLod(image, clamp(u, 0.002, 0.998), 0.0).rgb, vec3(1.4)) * w; poids += w;
   }
@@ -379,13 +380,13 @@ void main() {
 export const AGRANDIR = `${TETE}in vec2 u; out vec4 sortie; uniform sampler2D image; uniform vec2 pas; uniform float force;
 vec3 l(float x, float y) { return textureLod(image, u + vec2(x, y) * pas, 0.0).rgb; }
 void main() { sortie = vec4((l(-2.0, 0.0) + l(2.0, 0.0) + l(0.0, -2.0) + l(0.0, 2.0) + 2.0 * (l(-1.0, 1.0) + l(1.0, 1.0) + l(-1.0, -1.0) + l(1.0, -1.0))) / 12.0 * force, 1.0); }`;
-export const FINIR = `${TETE}in vec2 u; out vec4 sortie; uniform sampler2D image, halo; uniform float temps, expose, fondu, forceHalo; uniform vec2 taille; uniform vec4 ombre;
+export const FINIR = `${TETE}in vec2 u; out vec4 sortie; uniform sampler2D image, halo; uniform float temps, expose, fondu, forceHalo; uniform vec2 taille, cote; uniform vec4 ombre;
 vec3 film(vec3 x) { x *= expose; vec3 a = x * (2.51 * x + 0.03), b = x * (2.43 * x + 0.59) + 0.14; return clamp(a / b, 0.0, 1.0); }
 void main() {
   vec3 c = textureLod(image, u, 0.0).rgb + textureLod(halo, u, 0.0).rgb * forceHalo;
   c = film(c); c = pow(c, vec3(1.0 / 2.2));
   // un peu d'ombre là où se pose le texte
-  float o = ombre.w * (1.0 - pow(1.0 - smoothstep(ombre.y, ombre.x, u.y), 2.4)); c *= 1.0 - o;
+  float o = ombre.w * (1.0 - pow(1.0 - smoothstep(ombre.y, ombre.x, u.y), 2.4)); c *= 1.0 - o; c *= 1.0 - cote.y * (1.0 - smoothstep(cote.x * 0.55, cote.x, u.x));
   float g = fract(sin(dot(gl_FragCoord.xy + mod(temps, 7.0) * 31.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
   sortie = vec4(c * fondu + g * 0.012, 1.0);
 }`;

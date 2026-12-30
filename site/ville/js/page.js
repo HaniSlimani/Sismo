@@ -2,10 +2,16 @@
 
 import { $, calme, lire, souderTout } from "./outils.js";
 import { Nuit } from "./nuit.js";
-import { Scene, entourer, plan } from "./scene.js";
+import { Scene, entourer, gradinsPour } from "./scene.js";
 import { Etiquettes } from "./etiquettes.js";
-import { Recit } from "./recit.js";
-import { peindreEnseignes, peindreVitrines } from "./vitrines.js";
+import { Conducteur } from "./conducteur.js";
+import { recit } from "./recit.js";
+import { duel } from "./duel.js";
+import { savoir } from "./savoir.js";
+import { ouvrir } from "./ouvrir.js";
+import { verifier } from "./verifier.js";
+import { pari } from "./pari.js";
+import { peindreEnseignes, peindreVitrines, repeindre } from "./vitrines.js";
 
 const canevas = $("#ville"), COLONNES = 8, CASE = [512, 64];
 
@@ -31,37 +37,51 @@ function chronometrer(nuit, scene) {
 
 async function demarrer() {
   souderTout(document.body);
-  const [donnees, modele] = await Promise.all([lire("donnees/ville.json"), lire("donnees/modele.json"), document.fonts.load('600 40px "Mona Sans"')]);
+  const [donnees, modele, duels, questions, survie, metiers, scelle] = await Promise.all(["ville", "modele", "duels", "questions", "survie", "metiers", "scelle"].map((f) => lire(`donnees/${f}.json`)).concat(document.fonts.load('600 40px "Mona Sans"')));
   const nuit = new Nuit(canevas), scene = new Scene(canevas, nuit);
-  const noms = [...new Set(donnees.maisons.map((m) => m.m))], enseigne = (m) => noms.indexOf(m.m);
-  nuit.texture("vitrines", peindreVitrines()); nuit.texture("enseignes", peindreEnseignes(noms, CASE, COLONNES)); nuit.planche = [COLONNES, Math.ceil(noms.length / COLONNES), 0, 0];
+  // une enseigne par métier rencontré dans la page, peinte une fois pour toutes
+  const noms = [...new Set([...donnees.maisons, ...duels.duels.flatMap((d) => [d.tombe, d.tient])].map((m) => m.m).concat(survie.metiers.map((m) => m.nom)))], enseigne = (m) => Math.max(0, noms.indexOf(m.m));
+  const libre = noms.length, planche = peindreEnseignes([...noms, "Sismo"], CASE, COLONNES); // la dernière case attend l'entreprise qu'on cherchera
+  nuit.texture("vitrines", peindreVitrines()); nuit.texture("enseignes", planche); nuit.planche = [COLONNES, Math.ceil((libre + 1) / COLONNES), 0, 0];
+  const peindreNom = (nom) => { repeindre(planche, nom, libre, CASE, COLONNES); nuit.texture("enseignes", planche); return libre; };
   mesurer(nuit);
-  const ville = scene.creer("ville", donnees.maisons, enseigne, { phares: true });
-  const mots = new Etiquettes($("#etiquettes"), scene), recit = new Recit({ scene, ville, plan: null, mots, donnees, modele });
-  let p = plan(scene, ville, recit.exemple); recit.plan = p; scene.placer(ville, p.hasard); entourer(scene, p);
+
+  const ville = scene.creer("ville", donnees.maisons, enseigne, { phares: true }), cent = scene.creer("cent", Array.from({ length: 100 }, () => ({ m: "Restaurant", f: "resto" })), enseigne, { graine: 7, bas: true });
+  const mots = new Etiquettes($("#etiquettes"), scene), conducteur = new Conducteur(), decors = {};
+  const histoire = recit({ scene, ville, decors, mots, donnees, modele, conducteur }); decors.recit = histoire;
+
+  /** Range chaque décor pour la taille de l'écran. */
+  function planter() {
+    const r = scene.L / scene.H, haute = r < 0.72;
+    decors.ville = gradinsPour(scene, ville, { colonnes: haute ? 25 : r < 1.25 ? 40 : 50, zone: haute ? [0.30, 0.945] : [0.29, 0.93], pente: haute ? 0.5 : 0.42, angle: haute ? 0.6 : 0.75, arrondi: haute ? 1.25 : 1.7, serre: haute, vedette: histoire.exemple });
+    decors.cent = gradinsPour(scene, cent, { colonnes: r < 0.8 ? 10 : 20, zone: haute ? [0.40, 0.90] : [0.40, 0.88], pente: 0.36, angle: 0.62, arrondi: 1.6 });
+    entourer(scene, decors.ville, "autourVille", haute ? 9 : 20); entourer(scene, decors.cent, "autourCent", 14);
+    entourer(scene, { pas: 2.7, rayon: 400, largeurRang: 0, rangs: 0, hauteurs: [-500, -500, 0.6, 2, 3.4, 4.9, 6.4, 8, 9.6] }, "autourTours", 60);
+  }
+  planter();
+  Object.assign(conducteur.pas, histoire.pas, duel({ scene, ville, decors, enseigne, duels }), savoir({ scene, questions, modele, mots }), ouvrir({ scene, decors, cent, enseigne, survie, conducteur }));
+  const recherche = verifier({ scene, ville, decors, metiers, peindreNom, conducteur }); Object.assign(conducteur.pas, recherche.pas, pari({ scene, ville, decors, scelle, modele }));
 
   // les lumières s'allument une à une, comme quand la nuit tombe
-  if (!calme()) for (let i = 0; i < ville.n; i++) { ville.g.etat2[i * 4] = 1 + Math.random() * 6; }
-  scene.fondu = 0;
+  if (!calme()) for (let i = 0; i < ville.n; i++) ville.g.etat2[i * 4] = 1 + Math.random() * 6;
+  scene.montrer(decors.ville, "ville", "autourVille"); scene.placer(ville, decors.ville.hasard); scene.aller(decors.ville.large, 0); chronometrer(nuit, scene); scene.decor = null; scene.fondu = 0;
 
-  scene.aller(p.large, 0); chronometrer(nuit, scene);
-
-  let large = scene.L, haut = scene.H;
+  let [large, haut] = [scene.L, scene.H];
   addEventListener("resize", () => {
     mesurer(nuit); if (scene.L === large && Math.abs(scene.H - haut) < 130) return; [large, haut] = [scene.L, scene.H];
-    p = plan(scene, ville, recit.exemple); recit.plan = p; scene.placer(ville, recit.trie ? p.tri : p.hasard); entourer(scene, p); const ou = recit.pas; recit.pas = -1; recit.entrer(ou);
+    const ou = conducteur.nom; conducteur.pas[ou]?.sortir?.(); planter(); scene.decor = null; conducteur.nom = ""; conducteur.aller(ou);
   });
   addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") scene.souris = [(e.clientX / scene.L) * 2 - 1, (e.clientY / scene.H) * 2 - 1]; });
 
-  const suivre = () => recit.entrer(recit.compter());
-  const sismo = { scene, recit, nuit, finesse, arret: false, un: (dt, voir = true) => { suivre(); recit.avancer(dt); scene.avancer(dt); if (voir) scene.dessiner(); } };
+  const sismo = { scene, conducteur, nuit, finesse, arret: false, un: (dt, voir = true) => { conducteur.avancer(dt); scene.avancer(dt); if (voir) scene.dessiner(); } };
   window.sismo = sismo; let avant = performance.now(), tour = false, reste = 0;
-  const image = (t) => { requestAnimationFrame(image); const dt = (t - avant) / 1000; avant = t; if (sismo.arret || document.hidden) return;
+  const image = (t) => {
+    requestAnimationFrame(image); const dt = (t - avant) / 1000; avant = t; if (sismo.arret || document.hidden) return;
     // quand rien ne bouge sauf l'eau, une image sur deux suffit
     if (!scene.bouge && (tour = !tour)) { reste += dt; return; }
     if (scene.bouge && dt < 0.2) ajuster(nuit, dt); sismo.un(Math.min(dt + reste, 0.07)); reste = 0;
   };
-  requestAnimationFrame((t) => { avant = t; image(t); });
+  recherche.suivreAdresse(); requestAnimationFrame((t) => { avant = t; image(t); });
   document.documentElement.dataset.pret = "oui";
 }
 
