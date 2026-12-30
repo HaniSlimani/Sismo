@@ -1,22 +1,37 @@
 # Sismo
 
-Un sismographe des faillites d'entreprises en France : 19 ans de jugements, 7 millions de sociétés, une prévision 2027 sous scellé.
+Qui va faire faillite dans un an ? 1 000 vraies entreprises françaises, une année qui passe, et un modèle qui essaie de deviner lesquelles vont tomber.
 
-**[Voir le site](https://hanislimani.github.io/Sismo/)**
+**[Voir la ville](https://hanislimani.github.io/Sismo/)**
 
-![Le tracé des faillites depuis 2008](docs/trace.png)
+![1 000 entreprises, 16 faillites, et les 100 que Sismo surveillait](docs/ville.jpg)
 
-Chaque ligne est une année, chaque secousse un jour d'audience. On voit les semaines des tribunaux, le creux d'août, le calme artificiel de 2020 et 2021, puis la remontée.
+Une lumière, une entreprise. Un rideau rouge, une faillite. Un faisceau, une entreprise que le modèle avait mise sous surveillance le 1er janvier. En 2026, il en a vu venir 7 sur 16 en ne surveillant qu'une entreprise sur dix. Sur toute la France : 22 752 faillites sur 52 307.
 
-## Ce qu'on peut faire avec
+## Ce qu'on y trouve
 
 | | |
 |---|---|
-| Chercher une société | Son histoire légale en une ligne, et combien de sociétés comparables sont tombées en un an |
-| Vérifier une liste de clients | On colle jusqu'à 60 SIREN, Sismo dit lesquels regarder en premier. La liste reste dans le navigateur |
-| Ouvrir le [rapport Power BI](powerbi) | Les défaillances par mois, secteur et département, à jour en un clic |
-| Poser ses questions en français | Un [connecteur MCP](connecteur) branche l'entrepôt sur un assistant |
-| Suivre la prévision 2027 | Une liste chiffrée avant le premier jugement de l'année, et un relevé chaque matin |
+| L'année 2026 rejouée | 1 000 sociétés anonymes, tirées une par millième du classement, avec autant de faillites qu'en vrai |
+| Un duel | Deux vraies entreprises, une seule est tombée. Le modèle désigne la bonne 82 fois sur 100 |
+| Dix ans dans un métier | 561 162 sociétés suivies depuis leur création, dans 107 métiers |
+| La suite des redressements | 23 234 redressements suivis cinq ans : 85 % finissent en liquidation |
+| Vérifier une entreprise | Son histoire légale, lue en direct, et combien d'entreprises comme elle sont tombées |
+| Vérifier ses clients | On colle jusqu'à 60 SIREN. La liste reste dans le navigateur |
+| La prévision 2027 | Chiffrée avant le premier jugement de l'année, et comptée chaque matin |
+
+Et pour travailler avec les données : un [rapport Power BI](powerbi) et un [connecteur MCP](connecteur) pour poser ses questions en français.
+
+## Ce que les données racontent
+
+| Question | Réponse |
+|---|---|
+| À quel âge tombe-t-on le plus ? | À 4 ans : 26 sur 1 000 dans l'année. À 20 ans, 7 |
+| Quel signe est le pire ? | Une voisine tombée à la même adresse depuis moins de trois ans : 31 sur 1 000, contre 16 en moyenne |
+| Lequel ne dit rien ? | Un changement de dirigeants : 16 sur 1 000, la moyenne |
+| Et quand les signes s'ajoutent ? | De 10 sur 1 000 sans aucun signe à 66 avec cinq ou plus |
+| Combien de restaurants tiennent dix ans ? | 40 sur 100. 29 ont fait faillite, 31 ont fermé autrement |
+| Jusqu'où peut-on voir venir ? | Quatre ans avant leur chute, 45 % de celles qui existaient déjà étaient dans les 20 % les plus fragiles |
 
 ## Ce que valent les prévisions
 
@@ -81,9 +96,9 @@ Bilans INPI      6,7 M bilans  ─┘   nettoyage    dbt, étoile   photos et   
 |---|---|
 | `collecte/` | Télécharge et nettoie. Une requête SQL par sorte d'annonce, aucun nom de personne gardé |
 | `entrepot/` | Le projet dbt sur DuckDB : tables préparées, schéma en étoile, tests |
-| `modele/` | Les photos de fin d'année, l'apprentissage, la note, le scellé et le relevé quotidien |
+| `modele/` | Les photos de fin d'année, l'apprentissage, la note, la ville, la survie par métier, le scellé et le relevé quotidien |
 | `publier/` | Les fichiers lus par le site et par Power BI |
-| `site/` | La page, sans bibliothèque : HTML, CSS, canevas |
+| `site/` | La page, sans bibliothèque : HTML, CSS et WebGL2. [`shaders.js`](site/js/shaders.js) dessine les façades, [`simple.js`](site/js/simple.js) la même ville sans carte graphique |
 | `connecteur/` | Le serveur MCP, en lecture seule |
 | `powerbi/` | Le rapport, au format texte PBIP |
 | `tests/` | Nettoyage, photos, scellé, connecteur, et les règles du site |

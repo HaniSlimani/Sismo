@@ -29,6 +29,8 @@ test("un jugement est compris, même rangé sous « autre »", () => {
   const cache = annonce({ famille: "Extrait de jugement", nature: "Autre jugement et ordonnance", date: "2026-06-09", complementJugement: "Ouvre la procédure de redressement - N° RG : 26/00027" });
   assert.deepEqual([cache.ouverture, cache.texte], [true, "Ouverture d'un redressement judiciaire, le 9 juin 2026"]);
   assert.equal(annonce({ famille: "Jugement de clôture", nature: "Jugement de clôture pour insuffisance d'actif", date: "2026-06-09" }).ouverture, false);
+  // une liste de créances cite « le jugement d'ouverture » sans en être un : sinon la liquidation changerait de date
+  assert.equal(annonce({ nature: "Liste des créances nées après le jugement d'ouverture d'une procédure de liquidation judiciaire", date: "2025-03-21" }).ouverture, false);
 });
 
 test("les numéros collés dans la liste", () => {

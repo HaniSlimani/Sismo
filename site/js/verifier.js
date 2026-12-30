@@ -13,7 +13,7 @@ export function verifier({ scene, ville, decors, metiers, peindreNom, conducteur
   // ---------- la vitrine
 
   function pose() {
-    const i = garde.places[0], [x, y, z] = scene.lieu(ville, i, 0), l = ville.g.corps[i * 4] * ville.g.etat2[i * 4 + 3], rapport = scene.L / scene.H, angle = 0.6, etroit = scene.etroit;
+    const i = garde.places[0], [x, y, z] = scene.arrivee(ville, i), l = ville.g.corps[i * 4] * decors.ville.hasard.jeux[i], rapport = scene.L / scene.H, angle = 0.6, etroit = scene.etroit;
     const distance = etroit ? Math.max(7, (l * 1.16) / 2 / (Math.tan(angle / 2) * rapport)) : 8.4;
     return { cible: [x, y + 0.85, z], distance, lacet: ville.g.placeB[i * 4 + 3] + (etroit ? 0 : 0.10), pente: 0.09, angle, glisse: etroit ? [0, -0.56] : [0.40, -0.16], libre: 2.4 };
   }
@@ -39,8 +39,8 @@ export function verifier({ scene, ville, decors, metiers, peindreNom, conducteur
     const montrer = groupe && !s.procedure && fiche.etat_administratif !== "C"; semblables.hidden = !montrer; $("#verifier").style.setProperty("--pas", montrer ? 2 : 1);
     if (montrer) {
       const n = Math.round(groupe.taux * 1000);
-      ecrire($("#titre-semblables"), `Sur 1 000 comme elle, ${n} ${n > 1 ? "tombent" : "tombe"} dans l'année.`);
-      ecrire($("#dit-semblables"), `${groupe.nom}. En moyenne, toutes entreprises confondues, c'est ${Math.round(groupe.moyenne * 1000)}. Ce chiffre parle du groupe, pas d'elle.`);
+      ecrire($("#titre-semblables"), `Sur 1 000 comme elle, ${n} ${n > 1 ? "tombent" : "tombe"}.`);
+      ecrire($("#dit-semblables"), `En un an, contre ${Math.round(groupe.moyenne * 1000)} en moyenne. Son groupe : ${groupe.nom.charAt(0).toLowerCase()}${groupe.nom.slice(1)}. Ce chiffre parle du groupe, pas d'elle.`);
     }
     journal(nom, lues);
   }

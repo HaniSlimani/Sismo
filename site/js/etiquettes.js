@@ -21,9 +21,11 @@ export class Etiquettes {
       if (scene.temps > m.fin || !m.v.g.visible) { this.enlever(m); continue; }
       const [x, y, w] = scene.ecran(scene.lieu(m.v, m.i, m.haut, m.avant)); 
       // le mot va du côté où il y a de la place
-      if (!m.large) { m.gauche = m.sorte !== "pied" && x > scene.L * (scene.etroit ? 0.5 : 0.72); m.e.style.maxWidth = `${Math.max(130, (m.gauche ? x : scene.L - x) - 8)}px`; m.large = m.e.offsetWidth; m.haute = m.e.offsetHeight; }
+      if (!m.large) { m.gauche = m.sorte !== "pied" && x > scene.L * (scene.etroit ? 0.5 : 0.72); m.e.style.maxWidth = `${Math.max(130, (m.gauche ? x : scene.L - x) - 8)}px`; m.large = m.e.offsetWidth; m.haute = m.e.offsetHeight;
+        // tout en haut de la ville, il passerait sur le titre : il descend sous le bâtiment
+        m.bas = !m.avant && y - m.haute < (scene.plafond ?? 0); m.e.classList.toggle("bas", m.bas); }
       const vu = w > 0 && x > -20 && x < scene.L + 20 && y > 40, pied = m.sorte === "pied", aGauche = m.gauche;   // près du bord droit, le mot passe de l'autre côté du trait
-      m.e.style.transform = `translate(${(aGauche ? x - m.large : pied ? x - m.large / 2 : x).toFixed(1)}px, ${(y - m.haute).toFixed(1)}px)`;
+      m.e.style.transform = `translate(${(aGauche ? x - m.large : pied ? x - m.large / 2 : x).toFixed(1)}px, ${(m.bas ? y + 18 : y - m.haute).toFixed(1)}px)`;
       m.e.style.textAlign = aGauche ? "right" : "left"; m.e.classList.toggle("droite", aGauche); m.e.style.opacity = vu ? 1 : 0;
     }
   }

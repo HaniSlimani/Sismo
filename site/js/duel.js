@@ -12,7 +12,7 @@ export function duel({ scene, ville, decors, enseigne, duels }) {
   let k = -1, paire = null, points = { vous: 0, sismo: 0, joues: 0 }, places = [], garde = null;
 
   function pose() {
-    const [a, b] = places.map((i) => scene.lieu(ville, i, 0)), l = places.reduce((s, i) => s + ville.g.corps[i * 4] * ville.g.etat2[i * 4 + 3], 0), rapport = scene.L / scene.H, angle = 0.6;
+    const [a, b] = places.map((i) => scene.arrivee(ville, i)), l = places.reduce((s, i) => s + ville.g.corps[i * 4] * decors.ville.hasard.jeux[i], 0), rapport = scene.L / scene.H, angle = 0.6;
     const distance = Math.max(7.9, (l + 0.3) / 2 / (Math.tan(angle / 2) * rapport));
     return { cible: [(a[0] + b[0]) / 2, a[1] + 0.8, (a[2] + b[2]) / 2], distance, lacet: 0, pente: 0.11, angle, glisse: [0, scene.etroit ? 0.02 : 0.05], libre: 2 };
   }
@@ -50,7 +50,7 @@ export function duel({ scene, ville, decors, enseigne, duels }) {
         recit.etat(); recit.poser(); garde = scene.emprunter(ville, [ordre[m - 1], ordre[m]]); places = garde.places; for (let i = 0; i < ville.n; i++) ville.voile[i] = 0.72;
         const p = pose(); scene.ombreVoulue = 0.95; scene.basVoulu = 0.52; scene.nuit.bassin = [420, 330, 1.3, -3.9]; scene.aller(p, premier ? 0 : 2.6);
         // le texte se cale sous les deux vitrines, là où elles seront à l'arrivée
-        const [x0, y0] = scene.viser(p, scene.lieu(ville, places[0], 0, 1.45)), [x1] = scene.viser(p, scene.lieu(ville, places[1], 0, 1.45)); zone.style.setProperty("--sol", `${Math.round(y0 + 14)}px`); zone.style.setProperty("--milieu", `${Math.round((x0 + x1) / 2)}px`); zone.style.setProperty("--ecart", `${Math.round(x1 - x0)}px`);
+        const [x0, y0] = scene.viser(p, scene.arrivee(ville, places[0], 0, 1.45)), [x1] = scene.viser(p, scene.arrivee(ville, places[1], 0, 1.45)); zone.style.setProperty("--sol", `${Math.round(y0 + 14)}px`); zone.style.setProperty("--milieu", `${Math.round((x0 + x1) / 2)}px`); zone.style.setProperty("--ecart", `${Math.round(x1 - x0)}px`);
         if (!paire || paire.fini) montrer(); else { k--; montrer(); }
       },
       sortir() { garde?.rendre(); garde = null; scene.nuit.bassin = decors.ville.reglages.bassin; },

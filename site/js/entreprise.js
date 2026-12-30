@@ -99,7 +99,7 @@ export function traduire(a) {
     const jugement = /^\d{4}-\d\d-\d\d$/.test(j.date ?? "") ? j.date : null;
     const etape = /^autre.*jugement/i.test(j.nature ?? "") ? etapeLue(j.complementJugement) : null;
     const nature = DIRE_ETAPE[etape] ?? j.nature ?? "Procédure collective";
-    const ouverture = /ouverture|conversion|résolution du plan.*(liquidation|redressement)/i.test(nature) && !/extension|réouverture/i.test(nature);
+    const ouverture = /ouverture|conversion|résolution du plan.*(liquidation|redressement)/i.test(nature) && !/extension|réouverture|créances/i.test(nature);
     const suite = /^plan arrêté|plan de (redressement|sauvegarde|continuation)/i.test(nature) && !/résolution|modifi|rejet/i.test(nature) ? "plan" : /clôture/i.test(nature) ? "cloture" : null;
     return { ...base, grave: true, ouverture, suite, jugement, texte: `${nature}${jugement ? `, le ${dateLongue(jugement)}` : ""}` };
   }

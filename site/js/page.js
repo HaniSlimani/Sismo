@@ -7,6 +7,7 @@ import { Scene, entourer, gradinsPour } from "./scene.js";
 import { Etiquettes } from "./etiquettes.js";
 import { Conducteur } from "./conducteur.js";
 import { recit } from "./recit.js";
+import { NOMS_CONNUS, connues } from "./connues.js";
 import { duel } from "./duel.js";
 import { savoir } from "./savoir.js";
 import { ouvrir } from "./ouvrir.js";
@@ -21,12 +22,13 @@ let canevas = $("#ville");
 const COLONNES = 8, CASE = [512, 64];
 
 /** Combien de vrais pixels par pixel d'écran : le plus net possible, sans faire souffrir l'appareil. */
-const finesse = { max: 2, k: 1, temps: [], attente: 0 };
+const finesse = { max: 2, k: 1, plafond: 1, temps: [], bonnes: 0 };
 function ajuster(nuit, dt) {
   const f = finesse; f.temps.push(dt); if (f.temps.length < 45) return;
-  const t = f.temps.sort((a, b) => a - b)[22]; f.temps = [];
-  if (t > 0.026 && f.k > 0.45) f.k *= 0.82; else if (t > 0.0185 && t < 0.026 && f.k > 0.75) f.k *= 0.92; else return;
-  mesurer(nuit);
+  const t = f.temps.sort((a, b) => a - b)[22], avant = f.k; f.temps = [];
+  if (t > 0.0185) { f.plafond = Math.max(0.45, f.k * 0.97); f.k = Math.max(0.45, f.k * (t > 0.026 ? 0.82 : 0.92)); f.bonnes = 0; }
+  else if (++f.bonnes >= 3 && f.k < f.plafond) { f.k = Math.min(f.plafond, f.k * 1.12); f.bonnes = 0; }   // tout va bien : on tente un peu plus net
+  if (f.k !== avant) mesurer(nuit);
 }
 function mesurer(nuit) {
   const l = canevas.clientWidth, h = canevas.clientHeight, d = Math.min(devicePixelRatio || 1, nuit.simple ? 1.5 : finesse.max, Math.sqrt(4.2e6 / (l * h)));
@@ -56,7 +58,7 @@ async function demarrer() {
   const [donnees, modele, duels, questions, survie, metiers, scelle, signes] = await Promise.all(["ville", "modele", "duels", "questions", "survie", "metiers", "scelle", "signes"].map((f) => lire(`donnees/${f}.json`)).concat(document.fonts.load('600 40px "Mona Sans"')));
   const nuit = allumer(), scene = new Scene(canevas, nuit);
   // une enseigne par métier rencontré dans la page, peinte une fois pour toutes
-  const noms = [...new Set([...donnees.maisons, ...duels.duels.flatMap((d) => [d.tombe, d.tient])].map((m) => m.m).concat(survie.metiers.map((m) => m.nom)))], enseigne = (m) => Math.max(0, noms.indexOf(m.m));
+  const noms = [...new Set([...donnees.maisons, ...duels.duels.flatMap((d) => [d.tombe, d.tient])].map((m) => m.m).concat(survie.metiers.map((m) => m.nom), NOMS_CONNUS))], enseigne = (m) => Math.max(0, noms.indexOf(m.m));
   // les dernières cases attendent l'entreprise qu'on cherchera, puis une liste de clients
   const LIBRES = 62, libre = noms.length, planche = peindreEnseignes([...noms, ...Array(LIBRES).fill("")], CASE, COLONNES);
   nuit.texture("vitrines", peindreVitrines()); nuit.texture("enseignes", planche); nuit.planche = [COLONNES, Math.ceil((libre + LIBRES) / COLONNES), 0, 0];
@@ -75,16 +77,19 @@ async function demarrer() {
     // autant de maisons par rue qu'il en faut pour remplir l'écran, de préférence un compte rond
     const libre = Math.sqrt(((haute ? 877 : 1013) * r) / (0.94 - haut)), colonnes = [25, 40, 50].find((c) => Math.abs(c / libre - 1) < 0.09) ?? Math.round(Math.min(64, Math.max(22, libre)));
     decors.ville = gradinsPour(scene, ville, { colonnes, zone: [haut, haute ? 0.945 : 0.93], pente: haute ? 0.5 : 0.42, angle: haute ? 0.6 : 0.75, arrondi: haute ? 1.25 : 1.7, serre: haute, vedette: histoire.exemple });
+    scene.plafond = sousTexte;
     decors.cent = gradinsPour(scene, cent, { colonnes: r < 0.8 ? 10 : 20, zone: haute ? [0.40, 0.90] : [0.40, 0.88], pente: 0.36, angle: 0.62, arrondi: 1.6 });
     entourer(scene, decors.ville, "autourVille", haute ? 9 : 20); entourer(scene, decors.cent, "autourCent", 14);
+    rideaux.planter();
     entourer(scene, { pas: 2.7, rayon: 400, largeurRang: 0, rangs: 0, hauteurs: [-500, -500, 0.6, 2, 3.4, 4.9, 6.4, 8, 9.6] }, "autourTours", 60);
   }
+  const rideaux = connues({ scene, enseigne, mots, conducteur });
   planter();
-  Object.assign(conducteur.pas, histoire.pas, duel({ scene, ville, decors, enseigne, duels }), savoir({ scene, questions, signes, modele, mots }), ouvrir({ scene, decors, cent, enseigne, survie, conducteur }));
-  const recherche = verifier({ scene, ville, decors, metiers, peindreNom, conducteur }); const liste = clients({ scene, decors, cent, metiers, peindreNom });
-  Object.assign(conducteur.pas, recherche.pas, { clients: liste.clients }, pari({ scene, ville, decors, scelle, modele }));
+  Object.assign(conducteur.pas, histoire.pas, rideaux.pas, duel({ scene, ville, decors, enseigne, duels }), savoir({ scene, questions, signes, modele, mots }), ouvrir({ scene, decors, cent, enseigne, survie, conducteur }));
+  const recherche = verifier({ scene, ville, decors, metiers, peindreNom, conducteur }); const liste = clients({ scene, metiers, peindreNom, conducteur });
+  Object.assign(conducteur.pas, recherche.pas, liste.pas, pari({ scene, ville, decors, scelle, modele }));
   const deLaVille = [ville, (i) => presenter(donnees.maisons[i])];
-  survol({ scene, mots, conducteur, dire: { seize: deLaVille, sept: deLaVille, qui: deLaVille, tri: deLaVille, clients: [cent, liste.dire] } });
+  survol({ scene, mots, conducteur, dire: { seize: deLaVille, sept: deLaVille, qui: deLaVille, tri: deLaVille, clients: [liste.groupe, liste.dire] } });
 
   // les lumières s'allument une à une, comme quand la nuit tombe
   if (!calme()) for (let i = 0; i < ville.n; i++) ville.g.etat2[i * 4] = 1 + Math.random() * 6;

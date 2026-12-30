@@ -1,4 +1,4 @@
-// Le récit : une année dans la ville, racontée en sept pas. Chaque pas dit ce qui est allumé et d'où l'on regarde.
+// Le récit : une année dans la ville, racontée en huit pas. Chaque pas dit ce qui est allumé et d'où l'on regarde.
 
 import { $, $$, calme, ecrire, nombre } from "./outils.js";
 import { DE_REGION, MOIS, ans, duree } from "./dire.js";
@@ -85,14 +85,17 @@ export function recit({ scene, ville, decors, mots, donnees, modele, conducteur 
   $("#combien").addEventListener("input", (e) => surveiller(Number(e.target.value)));
   zones.rejouer.addEventListener("click", () => conducteur.refaire());
 
-  // ---------- les sept pas
+  // les textes sont écrits dès le départ : la page mesure leur hauteur pour placer la ville juste dessous
+  choisir("sismo"); surveiller(combien); etat();
+
+  // ---------- les pas
 
   const pas = {
     depart: { entrer({ encore, premier }) { etat(); poser({ vole: premier ? 0 : 1.8 }); passer({ retard: premier ? 3.4 : encore ? 0.8 : 1.4 }); } },
     rideau: {
       entrer({ premier }) {
         etat(); poser(); scene.ombreVoulue = 0.97; scene.basVoulu = 0.5;
-        const [x, y, z] = scene.lieu(ville, exemple, 0), a = ville.g.placeB[exemple * 4 + 3];
+        const [x, y, z] = scene.arrivee(ville, exemple), a = ville.g.placeB[exemple * 4 + 3];
         scene.aller({ cible: [x, y + 0.75, z], distance: scene.etroit ? 7.6 : 7.2, lacet: a + 0.12, pente: 0.10, angle: 0.62, glisse: scene.etroit ? [0, -0.36] : [0.12, -0.42], libre: 3 }, premier ? 0 : 3);
         attente = scene.apres(calme() ? 0.6 : 4.4, () => scene.tomber(ville, exemple, "l"));
       },

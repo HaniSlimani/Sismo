@@ -28,14 +28,18 @@
 </header>
 
 <main>
-<section id="recit" class="recit" style="--pas: 7" aria-label="Une année dans une ville de 1 000 entreprises">
+<section id="recit" class="recit" style="--pas: 8" aria-label="Une année dans une ville de 1 000 entreprises">
   <div class="fixe">
     <div class="pas ici" data-pas="depart">
       <h1>Qui va faire faillite dans un an ?</h1>
       <p>Voici 1 000 vraies entreprises françaises, tirées au hasard. Une lumière, une entreprise.</p>
     </div>
-    <div class="pas" data-pas="rideau">
+    <div class="pas" data-pas="connues">
       <h2>Une faillite, c'est un rideau qui tombe.</h2>
+      <p>Habitat, San Marina, Go Sport, Kookaï, Naf Naf, Casa : six sociétés liquidées entre 2023 et 2025. Celles-là, tout le monde en a parlé.</p>
+    </div>
+    <div class="pas" data-pas="rideau">
+      <h2>Les autres, personne n'en parle.</h2>
       <p id="exemple"></p>
     </div>
     <div class="pas" data-pas="seize">
@@ -126,8 +130,8 @@
 <section id="clients" class="recit" style="--pas: 1" aria-label="Vérifier une liste de clients">
   <div class="fixe"><div class="pas" data-pas="clients">
     <h2>Et tous vos clients, d'un coup ?</h2>
-    <p>Collez jusqu'à 60 SIREN ou SIRET : chacun ouvre sa boutique dans la rue. La liste reste dans votre navigateur.</p>
-    <form id="liste"><label class="cache" for="numeros">Vos numéros SIREN ou SIRET</label><textarea id="numeros" rows="2" spellcheck="false" placeholder="389 389 545, 306 138 900…"></textarea><button type="submit">Vérifier</button></form>
+    <p>Voici douze enseignes connues. Collez vos SIREN à la place : chacun aura sa boutique. La liste reste dans votre navigateur.</p>
+    <form id="liste"><label class="cache" for="numeros">Vos numéros SIREN ou SIRET</label><textarea id="numeros" rows="2" spellcheck="false" placeholder="Vos SIREN ou SIRET, jusqu'à 60"></textarea><button type="submit">Vérifier</button></form>
     <p id="avancement" aria-live="polite"></p>
   </div></div>
 </section>

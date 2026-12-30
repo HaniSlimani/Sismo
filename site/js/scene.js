@@ -122,6 +122,8 @@ export class Scene {
     if (!marche) return [a[k] + Math.sin(a[k + 3]) * avant, a[k + 1] + haut, a[k + 2] + Math.cos(a[k + 3]) * avant];
     const s = adoucir(borner((marche - 0.22) / 0.55)); return [0, 1, 2].map((j) => melanger(a[k + j], b[k + j], s) + (j === 1 ? haut : 0));
   }
+  /** Où sera un bâtiment une fois posé, même s'il est encore en l'air. C'est là que la caméra doit aller. */
+  arrivee(v, i, haut = 0, avant = 0) { const b = v.g.placeB, k = i * 4; return [b[k] + Math.sin(b[k + 3]) * avant, b[k + 1] + haut, b[k + 2] + Math.cos(b[k + 3]) * avant]; }
   ecran(p) { const [x, y, w] = projeter(this.nuit.vue, p); return [x * this.L, y * this.H, w]; }
 
   /** Quel bâtiment est sous le doigt ? Le plus proche à l'écran, s'il est assez près. */
@@ -144,9 +146,9 @@ export class Scene {
  * Un décor : des bâtiments rangés en gradins au bord de l'eau, et l'endroit d'où on les voit tous.
  * `zone` dit entre quelles hauteurs de l'écran la ville doit tenir, pour laisser la place au texte.
  */
-export function gradinsPour(scene, v, { colonnes, zone, pente = 0.42, angle = 0.75, arrondi = 1.7, serre = false, vedette = -1, ordre = null, large = 0.98 }) {
-  const rapport = scene.L / scene.H, rangs = Math.ceil(v.n / colonnes), P = { colonnes, rangs, pas: serre ? 2.6 : 2.7, largeurRang: 2.2 * colonnes, rayon: 150 }, hauteurVue = { vue: serre ? 2.2 : 2.45, marcheMin: serre ? 1.0 : 1.2 };
-  const hasard = ordre ?? melangerListe([...Array(v.n).keys()], des(11)), tri = [...Array(v.n).keys()];
+export function gradinsPour(scene, v, { colonnes, zone, nombre = v.n, pente = 0.42, angle = 0.75, arrondi = 1.7, serre = false, vedette = -1, ordre = null, large = 0.98 }) {
+  const rapport = scene.L / scene.H, rangs = Math.ceil(nombre / colonnes), P = { colonnes, rangs, pas: serre ? 2.6 : 2.7, largeurRang: 2.2 * colonnes, rayon: 150 }, hauteurVue = { vue: serre ? 2.2 : 2.45, marcheMin: serre ? 1.0 : 1.2 };
+  const tri = [...Array(nombre).keys()], hasard = ordre ?? melangerListe([...tri], des(11));
   // l'entreprise qu'on ira voir de près a sa vitrine sur le quai, un peu à droite du milieu
   if (vedette >= 0) { const place = Math.round(colonnes * 0.55), ou = hasard.indexOf(vedette); [hasard[place], hasard[ou]] = [hasard[ou], hasard[place]]; }
   let cam = { oeil: [0, 46, 92] }, pose;
