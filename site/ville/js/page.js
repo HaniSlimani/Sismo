@@ -21,6 +21,13 @@ function mesurer(nuit) {
   const l = canevas.clientWidth, h = canevas.clientHeight, d = Math.min(devicePixelRatio || 1, finesse.max, Math.sqrt(4.2e6 / (l * h)));
   nuit.tailler(l * d * finesse.k, h * d * finesse.k);
 }
+/** Avant de commencer, on chronomètre quelques images : une petite carte graphique reçoit une image un peu moins fine, et reste fluide. */
+function chronometrer(nuit, scene) {
+  const { gl } = nuit, un = new Uint8Array(4), temps = [];
+  for (let i = 0; i < 5; i++) { const a = performance.now(); scene.dessiner(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, un); temps.push(performance.now() - a); }
+  const t = temps.slice(2).sort((a, b) => a - b)[1]; finesse.mesure = t;
+  if (t > 10) { finesse.k = Math.max(0.55, Math.sqrt(10 / t)); mesurer(nuit); }
+}
 
 async function demarrer() {
   souderTout(document.body);
@@ -37,6 +44,8 @@ async function demarrer() {
   if (!calme()) for (let i = 0; i < ville.n; i++) { ville.g.etat2[i * 4] = 1 + Math.random() * 6; }
   scene.fondu = 0;
 
+  scene.aller(p.large, 0); chronometrer(nuit, scene);
+
   let large = scene.L, haut = scene.H;
   addEventListener("resize", () => {
     mesurer(nuit); if (scene.L === large && Math.abs(scene.H - haut) < 130) return; [large, haut] = [scene.L, scene.H];
@@ -45,9 +54,13 @@ async function demarrer() {
   addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") scene.souris = [(e.clientX / scene.L) * 2 - 1, (e.clientY / scene.H) * 2 - 1]; });
 
   const suivre = () => recit.entrer(recit.compter());
-  const sismo = { scene, recit, nuit, arret: false, un: (dt, voir = true) => { suivre(); recit.avancer(dt); scene.avancer(dt); if (voir) scene.dessiner(); } };
-  window.sismo = sismo; let avant = performance.now();
-  const image = (t) => { requestAnimationFrame(image); const dt = (t - avant) / 1000; avant = t; if (sismo.arret || document.hidden) return; if (dt < 0.2) ajuster(nuit, dt); sismo.un(Math.min(dt, 0.06)); };
+  const sismo = { scene, recit, nuit, finesse, arret: false, un: (dt, voir = true) => { suivre(); recit.avancer(dt); scene.avancer(dt); if (voir) scene.dessiner(); } };
+  window.sismo = sismo; let avant = performance.now(), tour = false, reste = 0;
+  const image = (t) => { requestAnimationFrame(image); const dt = (t - avant) / 1000; avant = t; if (sismo.arret || document.hidden) return;
+    // quand rien ne bouge sauf l'eau, une image sur deux suffit
+    if (!scene.bouge && (tour = !tour)) { reste += dt; return; }
+    if (scene.bouge && dt < 0.2) ajuster(nuit, dt); sismo.un(Math.min(dt + reste, 0.07)); reste = 0;
+  };
   requestAnimationFrame((t) => { avant = t; image(t); });
   document.documentElement.dataset.pret = "oui";
 }

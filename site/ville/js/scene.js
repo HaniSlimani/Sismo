@@ -70,6 +70,7 @@ export class Scene {
     this.penche[0] = rejoindre(this.penche[0], this.souris[0] * lent, 2.5, dt); this.penche[1] = rejoindre(this.penche[1], this.souris[1] * lent, 2.5, dt);
     if (!this.tenu) { this.tire[0] = rejoindre(this.tire[0], 0, 1.4, dt); this.tire[1] = rejoindre(this.tire[1], 0, 1.4, dt); }
     this.ombre[3] = rejoindre(this.ombre[3], this.ombreVoulue, 4, dt); this.ombre[1] = rejoindre(this.ombre[1], this.basVoulu, 4, dt); this.fondu = rejoindre(this.fondu, this.fonduVoulu, 3.2, dt);
+    this.bouge = !!this.voyage || !!this.tenu || Math.abs(this.penche[0] - this.souris[0]) + Math.abs(this.penche[1] - this.souris[1]) > 0.02 || Math.abs(this.fondu - this.fonduVoulu) > 0.01;
     for (const v of Object.values(this.groupes)) if (v.g.visible) this.vivre(v, dt);
   }
 
@@ -80,7 +81,9 @@ export class Scene {
       if (v.vol.jeux) for (let i = 0; i < v.n; i++) g.etat2[i * 4 + 3] = melanger(v.vol.avant[i], v.vol.jeux[i], adoucir(v.vol.t));
       if (v.vol.t >= 1) { g.placeA.set(g.placeB); g.marche = 0; g.sale.add("placeA"); v.vol = null; }
     }
+    if (v.vol) this.bouge = true;
     for (let i = 0, k = 0; i < v.n; i++, k += 4) {
+      if (v.eclair[i] > 0.01 || Math.abs(v.phare[i] - g.etat[k + 2]) > 0.01 || Math.abs(v.voile[i] - g.etat[k + 3]) > 0.01 || Math.abs(v.chute[i] - g.etat[k]) > 0.01 || Math.abs(v.eteint[i] - g.etat2[k]) > 0.02) this.bouge = true;
       const but = v.chute[i]; let r = g.etat[k];
       if (v.retard[i] > 0) { v.retard[i] -= dt; } else if (r < but) {
         v.vit[i] += 7.5 * dt; r += v.vit[i] * dt; if (r >= but) { r = but; v.vit[i] = v.vit[i] > 0.9 ? -v.vit[i] * 0.22 : 0; } else if (v.vit[i] === 0) r = but;
@@ -114,7 +117,7 @@ export class Scene {
   dessiner() {
     const { nuit, pose } = this, p = { ...pose, lacet: pose.lacet + (this.penche[0] * 0.030 + this.tire[0]) * (pose.libre ?? 1), pente: borner(pose.pente + (this.penche[1] * 0.018 + this.tire[1]) * (pose.libre ?? 1), 0.03, 1.2) };
     nuit.temps = this.temps; nuit.ombre = this.ombre; nuit.fondu = this.fondu;
-    nuit.poser({ oeil: versOeil(p), cible: p.cible, angle: p.angle, glisse: p.glisse });
+    nuit.poser({ oeil: versOeil(p), cible: p.cible, angle: p.angle, glisse: p.glisse, recul: p.distance });
     nuit.dessiner();
     for (const f of this.ecoute) f(this);
   }
@@ -122,7 +125,8 @@ export class Scene {
 
 /** Le plan de la ville pour cet écran : combien de colonnes, quelle pente, et d'où l'on voit tout. */
 export function plan(scene, v, vedette = 0) {
-  const etroit = scene.etroit, rapport = scene.L / scene.H, colonnes = etroit ? 25 : rapport > 2.1 ? 50 : rapport < 1.25 ? 40 : 50, rangs = 1000 / colonnes;
+  const rapport = scene.L / scene.H, colonnes = rapport < 0.72 ? 25 : rapport < 1.25 ? 40 : 50, rangs = 1000 / colonnes;
+  const etroit = colonnes === 25; // en hauteur, la ville se serre un peu
   const P = { colonnes, rangs, pas: etroit ? 2.6 : 2.7, largeurRang: 2.2 * colonnes, rayon: 150 };
   const pente = etroit ? 0.5 : 0.42, angle = etroit ? 0.6 : 0.75, arrondi = etroit ? 1.25 : 1.7, zone = etroit ? [0.30, 0.945] : [0.29, 0.93];
   const hasard = melangerListe([...Array(v.n).keys()], des(11)), tri = [...Array(v.n).keys()];
@@ -145,7 +149,7 @@ export function plan(scene, v, vedette = 0) {
 }
 
 export function entourer(scene, p) {
-  const n = scene.etroit ? 1300 : 1500, g = scene.groupes.autour?.g ?? scene.nuit.groupe(n);
+  const n = 1500, g = scene.groupes.autour?.g ?? scene.nuit.groupe(n);
   g.corps.fill(0); g.placeA.fill(0); for (let i = 0; i < n; i++) g.placeA[i * 4 + 1] = -500;
   alentours(g, p, p.hauteurs, p.rangs, scene.etroit ? 9 : 20);
   for (const nom of ["placeA", "placeB", "corps", "genre", "etat", "etat2"]) g.sale.add(nom);

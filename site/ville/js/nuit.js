@@ -11,11 +11,13 @@ export class Nuit {
     const gl = canevas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance", preserveDrawingBuffer: false });
     if (!gl) throw new Error("pas de carte graphique");
     Object.assign(this, { gl, canevas, reflets, temps: 0, expose: 1.05, fondu: 1, eclat: 1, forceHalo: 0.17, hauteurPhare: 7, ombre: [1, 0.5, 0, 0], brume: [0.0075, 0.011, 0.026], loin: [60, 130], horizon: -0.12, terrasse: 1.5, bassin: null, colline: [0, 0.5, 0, 0] });
-    this.flottant = !!gl.getExtension("EXT_color_buffer_float") || !!gl.getExtension("EXT_color_buffer_half_float");
+    this.leger = !!gl.getExtension("EXT_color_buffer_float"); this.flottant = this.leger || !!gl.getExtension("EXT_color_buffer_half_float");
     gl.getExtension("OES_texture_float_linear");
     const p = (a, b) => this.programme(a, b);
-    this.p = { bloc: p(S.BLOC_SOMMET, S.BLOC_FRAGMENT), phare: p(S.PHARE_SOMMET, S.PHARE_FRAGMENT), ciel: p(S.PLEIN_SOMMET, S.CIEL_FRAGMENT), eau: p(S.EAU_SOMMET, S.EAU_FRAGMENT), reduire: p(S.PLEIN_SOMMET, S.REDUIRE), agrandir: p(S.PLEIN_SOMMET, S.AGRANDIR), finir: p(S.PLEIN_SOMMET, S.FINIR) };
-    const m = maillage(); this.sommets = m.length / 7;
+    this.p = { bloc: p(S.BLOC_SOMMET, S.BLOC_FRAGMENT), ombre: p(S.OMBRE_SOMMET, S.OMBRE_FRAGMENT), phare: p(S.PHARE_SOMMET, S.PHARE_FRAGMENT), ciel: p(S.PLEIN_SOMMET, S.CIEL_FRAGMENT), eau: p(S.EAU_SOMMET, S.EAU_FRAGMENT), reduire: p(S.PLEIN_SOMMET, S.REDUIRE), agrandir: p(S.PLEIN_SOMMET, S.AGRANDIR), finir: p(S.PLEIN_SOMMET, S.FINIR) };
+    // deux maillages dans le même tampon : le bâtiment complet, puis sa version vue de loin
+    const [pres, loin] = [maillage(), maillage({ loin: true })], m = new Float32Array(pres.length + loin.length); m.set(pres); m.set(loin, pres.length);
+    this.pres = [0, pres.length / 7]; this.vusDeLoin = [pres.length / 7, loin.length / 7];
     this.mailles = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.mailles); gl.bufferData(gl.ARRAY_BUFFER, m, gl.STATIC_DRAW);
     this.vide = gl.createVertexArray(); this.groupes = []; this.cibles = null; this.textures = {};
   }
@@ -66,7 +68,7 @@ export class Nuit {
     if (this.cibles) for (const c of [this.cibles.net, ...this.cibles.flous]) { gl.deleteTexture(c.t); gl.deleteFramebuffer(c.f); }
     const cible = (a, b) => {
       const t = gl.createTexture(), f = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t);
-      if (this.flottant) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, a, b, 0, gl.RGBA, gl.HALF_FLOAT, null); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, a, b, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      if (this.leger) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R11F_G11F_B10F, a, b, 0, gl.RGB, gl.HALF_FLOAT, null); else if (this.flottant) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, a, b, 0, gl.RGBA, gl.HALF_FLOAT, null); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, a, b, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
       gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
       return { t, f, l: a, h: b };
@@ -75,7 +77,7 @@ export class Nuit {
     this.cibles = { net: cible(l, h), flous };
     // la scène se dessine avec quatre points par pixel, pour des bords propres
     this.lisse ??= { f: gl.createFramebuffer(), c: gl.createRenderbuffer(), d: gl.createRenderbuffer() };
-    const format = this.flottant ? gl.RGBA16F : gl.RGBA8, points = this.points ?? Math.min(4, Math.max(0, ...(gl.getInternalformatParameter(gl.RENDERBUFFER, format, gl.SAMPLES) ?? [0])));
+    const format = this.leger ? gl.R11F_G11F_B10F : this.flottant ? gl.RGBA16F : gl.RGBA8, points = this.points ?? Math.min(4, Math.max(0, ...(gl.getInternalformatParameter(gl.RENDERBUFFER, format, gl.SAMPLES) ?? [0])));
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.lisse.f);
     for (const [r, quoi, ou] of [[this.lisse.c, format, gl.COLOR_ATTACHMENT0], [this.lisse.d, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]]) {
       gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, points, quoi, l, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, ou, gl.RENDERBUFFER, r);
@@ -84,7 +86,8 @@ export class Nuit {
   }
 
   /** Pose l'œil : d'où il regarde, vers quoi, avec quel angle, et de combien l'image glisse dans l'écran. */
-  poser({ oeil, cible, angle, glisse = [0, 0] }) {
+  poser({ oeil, cible, angle, glisse = [0, 0], recul = 99 }) {
+    this.recul = recul;
     this.oeil = oeil; const v = regarder(oeil, cible);
     this.vue = multiplier(perspective(angle, this.l / this.h, 0.15, 900, glisse), v); this.droite = [v[0], v[4], v[8]];
   }
@@ -106,12 +109,16 @@ export class Nuit {
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.lisse.f); gl.viewport(0, 0, this.l, this.h);
     gl.disable(gl.BLEND); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.depthMask(false); gl.disable(gl.DEPTH_TEST); poser(p.ciel, { inverse: inverser(vue), horizon: this.horizon }); plein();
-    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
+    gl.depthFunc(gl.LEQUAL);
     poser(p.bloc, { planche: this.planche, reflets: this.reflets ? 1 : 0, terrasse: this.terrasse });
     lire(p.bloc, "vitrines", this.textures.vitrines, 0); lire(p.bloc, "enseignes", this.textures.enseignes, 1);
-    for (const g of this.groupes) if (g.visible) { gl.uniform1f(p.bloc.u.marche, g.marche); gl.bindVertexArray(g.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, this.sommets, g.n); }
+    for (const g of this.groupes) if (g.visible && !g.ombres) {
+      const [debut, combien] = this.recul > 34 && g.n > 50 ? this.vusDeLoin : this.pres;
+      gl.uniform1f(p.bloc.u.lointain, debut ? 1 : 0); gl.uniform1f(p.bloc.u.marche, g.marche); gl.bindVertexArray(g.vao); gl.drawArraysInstanced(gl.TRIANGLES, debut, combien, g.n);
+    }
+    poser(p.ombre, {}); for (const g of this.groupes) if (g.visible && g.ombres) { gl.bindVertexArray(g.rayons); gl.drawArraysInstanced(gl.TRIANGLES, 0, 24, g.n); }
     if (this.bassin) { poser(p.eau, { bassin: this.bassin, colline: this.colline }); lire(p.eau, "image", cibles.flous[0].t, 0); gl.bindVertexArray(this.vide); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    gl.depthMask(false); poser(p.ciel, { inverse: inverser(vue), horizon: this.horizon }); plein();
     gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
     poser(p.phare, { hauteur: this.hauteurPhare, droite: this.droite, eclat: this.eclat });
     for (const g of this.groupes) if (g.visible && g.phares) { gl.uniform1f(p.phare.u.marche, g.marche); gl.bindVertexArray(g.rayons); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, g.n); }

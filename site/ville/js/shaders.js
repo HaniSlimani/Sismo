@@ -56,7 +56,7 @@ void main() {
 
 export const BLOC_FRAGMENT = `${TETE}${COMMUN}
 uniform sampler2D vitrines, enseignes; uniform vec4 planche; // colonnes et rangs des enseignes, libre
-uniform float reflets;
+uniform float reflets, lointain;
 in vec3 local; in vec3 monde; in vec3 normale; flat in float v_piece; flat in vec4 v_corps; flat in vec4 v_genre; flat in vec4 v_etat; flat in vec4 v_etat2; flat in float v_tour;
 out vec4 sortie;
 
@@ -164,6 +164,10 @@ vec3 facade(vec2 q, vec3 d, float f) {
     float vit = cadre(q, vec2(-l * 0.5 + 0.05, 0.0), vec2(l * 0.5 - 0.05, REZ - 0.03), f);
     vec3 panneau = bois * (nuit * 2.4 + c * 0.34 * allume * mix(0.15, 1.0, ouvert) + alerte * 0.8);
     r = mix(r, panneau, vit);
+  }
+  if (lointain > 0.5) {
+    float bandeau = cadre(q, vec2(-l * 0.5 + (hangar ? 0.24 * l : 0.10), REZ - 0.22), vec2(l * 0.5 - (hangar ? 0.24 * l : 0.10), REZ - 0.07), f);
+    r = mix(r, bois * (nuit * 2.4 + alerte * 0.8) + (c * 0.5 + 0.35) * 0.30 * allume * ouvert, bandeau);
   }
   float baie = cadre(q, a, b, f);
   if (baie > 0.001) {
@@ -302,6 +306,7 @@ float nuages(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s +
 void main() {
   vec4 p = inverse * vec4(u * 2.0 - 1.0, 1.0, 1.0); vec3 d = normalize(p.xyz / p.w - oeil);
   float e = d.y - horizon;
+  if (e < -0.06) { sortie = vec4(0.0016, 0.0026, 0.0062, 1.0); return; }
   vec3 haut = vec3(0.0022, 0.0042, 0.0125), bas = brume;
   vec3 c = mix(bas, haut, 1.0 - exp(-max(e, 0.0) * 9.0));
   c += vec3(0.026, 0.013, 0.008) * exp(-max(e, 0.0) * 26.0);
@@ -313,6 +318,31 @@ void main() {
 }`;
 
 /** L'eau, au pied de la ville : elle renvoie l'image d'avant, étirée par les rides. */
+/** Les maisons éteintes autour de la ville : quatre faces et presque pas de calcul. */
+export const OMBRE_SOMMET = `${TETE}${COMMUN}
+layout(location=3) in vec4 placeA; layout(location=5) in vec4 corps; layout(location=7) in vec4 etat;
+out vec2 u; flat out vec4 v; flat out float face; out float dist;
+void main() {
+  int k = gl_VertexID / 6, s = gl_VertexID % 6; vec2 c = vec2(s == 1 || s == 2 || s == 4 ? 1.0 : 0.0, s == 2 || s == 4 || s == 5 ? 1.0 : 0.0);
+  float l = corps.x, h = corps.y, t = corps.z; vec3 p = vec3((c.x - 0.5) * l, 0.0, 0.0);
+  if (k == 0) p.yz = vec2(c.y * h, 0.0); else if (k == 1) p.yz = mix(vec2(h, 0.07), vec2(h + t, -0.45), c.y); else if (k == 2) p.yz = mix(vec2(h + t, -0.45), vec2(h + t * 0.8, -FOND), c.y); else p.yz = mix(vec2(-3.4, RUE), vec2(0.0, RUE * 0.2), c.y);
+  float co = cos(placeA.w), si = sin(placeA.w); vec3 m = placeA.xyz + mat3(co, 0.0, -si, 0.0, 1.0, 0.0, si, 0.0, co) * p;
+  u = vec2(c.x * l, k == 0 ? c.y * h : c.y); v = vec4(l, h, corps.w, etat.w); face = float(k); dist = distance(m, oeil); gl_Position = vue * vec4(m, 1.0);
+}`;
+export const OMBRE_FRAGMENT = `${TETE}${COMMUN}
+in vec2 u; flat in vec4 v; flat in float face; in float dist; out vec4 sortie;
+void main() {
+  vec3 nuit = vec3(0.030, 0.043, 0.082), r;
+  if (face < 0.5) {
+    r = mix(vec3(0.30, 0.29, 0.28), vec3(0.42, 0.36, 0.28), hasard(v.z)) * nuit * 0.42;
+    vec2 g = vec2(u.x / v.x * 3.0, (u.y - 0.25) / 0.72), id = floor(g), p = abs(fract(g) - 0.5); float s = hasard2(id + v.z * 3.7), f = max(fwidth(g.x), fwidth(g.y));
+    float vitre = (1.0 - smoothstep(0.20 - f, 0.20 + f, p.x)) * (1.0 - smoothstep(0.32 - f, 0.32 + f, p.y));
+    r = mix(r, vec3(0.006, 0.010, 0.022) + vec3(1.0, 0.60, 0.28) * step(0.955, s) * 0.10, vitre);
+  } else r = (face < 2.5 ? vec3(0.21, 0.23, 0.27) * (face < 1.5 ? 1.1 : 1.3) : vec3(0.10)) * nuit * 0.62;
+  r = mix(r, brume, (1.0 - exp(-pow(max(dist - loin.x, 0.0) / loin.y, 1.35))) * 0.8);
+  sortie = vec4(r * (1.0 - 0.85 * v.w), 1.0);
+}`;
+
 export const EAU_SOMMET = `${TETE}${COMMUN}
 uniform vec4 bassin; out vec3 monde; // demi-largeur, proche, loin, hauteur
 void main() { vec2 s = vec2(gl_VertexID & 1, (gl_VertexID >> 1) & 1); monde = vec3((s.x * 2.0 - 1.0) * bassin.x, bassin.w, mix(bassin.y, bassin.z, s.y)); gl_Position = vue * vec4(monde, 1.0); }`;
