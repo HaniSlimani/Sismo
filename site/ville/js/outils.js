@@ -29,7 +29,7 @@ export const mois = (a, b) => annees(a, b) * 12;
 
 /** Lit un fichier JSON, une seule fois même si plusieurs outils le demandent. */
 const lus = new Map();
-const AVANT = location.pathname.includes("/essai/") ? "../" : ""; // la page d'essai lit les données du site
+const AVANT = /\/(essai|ville)\//.test(location.pathname) ? "../" : ""; // la page d'essai lit les données du site
 export function lire(adresse) {
   if (!lus.has(adresse)) {
     lus.set(adresse, fetch(AVANT + adresse).then((r) => {
