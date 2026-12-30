@@ -7,7 +7,7 @@ const NOMBRE = new Intl.NumberFormat("fr-FR");
 const DATE_LONGUE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const DATE_COURTE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-export const nombre = (n) => NOMBRE.format(n);
+export const nombre = (n) => NOMBRE.format(n).replace(/\u202f/g, "\u00a0");
 export const decimal = (n, chiffres = 1) => n.toLocaleString("fr-FR", { minimumFractionDigits: chiffres, maximumFractionDigits: chiffres });
 export const pourcent = (part, chiffres = 1) => `${decimal(part * 100, chiffres)} %`;
 export const dateLongue = (d) => DATE_LONGUE.format(versDate(d)).replace(/^1 /, "1er ");
@@ -29,9 +29,10 @@ export const mois = (a, b) => annees(a, b) * 12;
 
 /** Lit un fichier JSON, une seule fois même si plusieurs outils le demandent. */
 const lus = new Map();
+const AVANT = location.pathname.includes("/essai/") ? "../" : ""; // la page d'essai lit les données du site
 export function lire(adresse) {
   if (!lus.has(adresse)) {
-    lus.set(adresse, fetch(adresse).then((r) => {
+    lus.set(adresse, fetch(AVANT + adresse).then((r) => {
       if (!r.ok) throw new Error(`${adresse} : ${r.status}`);
       return r.json();
     }));
@@ -40,7 +41,7 @@ export function lire(adresse) {
 }
 
 /** Typographie française : « ces signes ? » restent collés à leur mot en fin de ligne. */
-export const souder = (t) => t.replace(/« /g, "«\u00a0").replace(/ (?=[»?!:;%])/g, "\u00a0").replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u202f");
+export const souder = (t) => t.replace(/'/g, "’").replace(/« /g, "«\u00a0").replace(/ (?=[»?!:;%])/g, "\u00a0").replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0");
 export function souderTout(element) {
   const textes = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   while (textes.nextNode()) {

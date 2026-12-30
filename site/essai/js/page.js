@@ -1,24 +1,55 @@
-// Assemble la page.
+// La page : elle réunit la scène, le récit et les outils, puis fait tourner le tout.
 
-import { $, lire, souderTout } from "./outils.js";
-import { brancherRecherche, prendreScene } from "./entreprise.js";
-import { lireSol } from "./sol.js";
-import { Monde } from "./monde.js";
-import { Pays } from "./pays.js";
-import { Vie } from "./vie.js";
+import { $, calme, lire, souderTout } from "./outils.js";
+import { Nuit } from "./nuit.js";
+import { Scene, entourer, plan } from "./scene.js";
+import { Etiquettes } from "./etiquettes.js";
+import { Recit } from "./recit.js";
+import { peindreEnseignes, peindreVitrines } from "./vitrines.js";
 
-const racine = document.documentElement;
+const canevas = $("#ville"), COLONNES = 8, CASE = [512, 64];
 
-async function ouvrirNappe() {
-  const [donnees, villes] = await Promise.all([lireSol("donnees/sol.gz"), lire("donnees/villes.json"), document.fonts.ready]);
-  const monde = new Monde($("#nappe"), donnees);
-  const pays = monde.ajouter(new Pays(donnees, villes)), vie = monde.ajouter(new Vie());
-  monde.tourner($("#toucher"), (e, geste) => pays.viser(e, geste));
-  prendreScene(vie);
-  window.sismo = { monde, pays, vie };
-  racine.dataset.pret = "1";
+/** Combien de vrais pixels par pixel d'écran : le plus net possible, sans faire souffrir l'appareil. */
+const finesse = { max: 2, k: 1, temps: [], attente: 0 };
+function ajuster(nuit, dt) {
+  const f = finesse; f.temps.push(dt); if (f.temps.length < 45) return;
+  const t = f.temps.sort((a, b) => a - b)[22]; f.temps = [];
+  if (t > 0.026 && f.k > 0.45) f.k *= 0.82; else if (t > 0.0185 && t < 0.026 && f.k > 0.75) f.k *= 0.92; else return;
+  mesurer(nuit);
+}
+function mesurer(nuit) {
+  const l = canevas.clientWidth, h = canevas.clientHeight, d = Math.min(devicePixelRatio || 1, finesse.max, Math.sqrt(4.2e6 / (l * h)));
+  nuit.tailler(l * d * finesse.k, h * d * finesse.k);
 }
 
-souderTout(document.body);
-lire("donnees/france.json").then((f) => { $("#titre").textContent = `Toutes les ${Math.floor((365.25 * 24 * 60) / f.total)} minutes, une entreprise tombe.`; });
-ouvrirNappe().catch((e) => { console.error(e); racine.classList.add("sans-nappe"); }).finally(brancherRecherche);
+async function demarrer() {
+  souderTout(document.body);
+  const [donnees, modele] = await Promise.all([lire("donnees/ville.json"), lire("donnees/modele.json"), document.fonts.load('600 40px "Mona Sans"')]);
+  const nuit = new Nuit(canevas), scene = new Scene(canevas, nuit);
+  const noms = [...new Set(donnees.maisons.map((m) => m.m))], enseigne = (m) => noms.indexOf(m.m);
+  nuit.texture("vitrines", peindreVitrines()); nuit.texture("enseignes", peindreEnseignes(noms, CASE, COLONNES)); nuit.planche = [COLONNES, Math.ceil(noms.length / COLONNES), 0, 0];
+  mesurer(nuit);
+  const ville = scene.creer("ville", donnees.maisons, enseigne, { phares: true });
+  const mots = new Etiquettes($("#etiquettes"), scene), recit = new Recit({ scene, ville, plan: null, mots, donnees, modele });
+  let p = plan(scene, ville, recit.exemple); recit.plan = p; scene.placer(ville, p.hasard); entourer(scene, p);
+
+  // les lumières s'allument une à une, comme quand la nuit tombe
+  if (!calme()) for (let i = 0; i < ville.n; i++) { ville.g.etat2[i * 4] = 1 + Math.random() * 6; }
+  scene.fondu = 0;
+
+  let large = scene.L, haut = scene.H;
+  addEventListener("resize", () => {
+    mesurer(nuit); if (scene.L === large && Math.abs(scene.H - haut) < 130) return; [large, haut] = [scene.L, scene.H];
+    p = plan(scene, ville, recit.exemple); recit.plan = p; scene.placer(ville, recit.trie ? p.tri : p.hasard); entourer(scene, p); const ou = recit.pas; recit.pas = -1; recit.entrer(ou);
+  });
+  addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") scene.souris = [(e.clientX / scene.L) * 2 - 1, (e.clientY / scene.H) * 2 - 1]; });
+
+  const suivre = () => recit.entrer(recit.compter());
+  const sismo = { scene, recit, nuit, arret: false, un: (dt, voir = true) => { suivre(); recit.avancer(dt); scene.avancer(dt); if (voir) scene.dessiner(); } };
+  window.sismo = sismo; let avant = performance.now();
+  const image = (t) => { requestAnimationFrame(image); const dt = (t - avant) / 1000; avant = t; if (sismo.arret || document.hidden) return; if (dt < 0.2) ajuster(nuit, dt); sismo.un(Math.min(dt, 0.06)); };
+  requestAnimationFrame((t) => { avant = t; image(t); });
+  document.documentElement.dataset.pret = "oui";
+}
+
+demarrer().catch((e) => { console.error(e); document.documentElement.classList.add("sans-ville"); });

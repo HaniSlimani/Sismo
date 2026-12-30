@@ -3,64 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0908">
-<meta name="robots" content="noindex">
-<title>Sismo, le sismographe des faillites d'entreprises en France</title>
+<title>Sismo : qui va faire faillite dans un an ?</title>
+<meta name="description" content="1 000 vraies entreprises françaises, une année qui passe, et un modèle qui essaie de deviner lesquelles vont tomber. Données publiques, code ouvert.">
+<meta name="theme-color" content="#04060d">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 <link rel="preload" href="polices/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="donnees/sol.gz" as="fetch" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script type="module" src="js/page.js"></script>
 </head>
 <body>
-<a class="sauter" href="#champ">Aller à la recherche</a>
-<div class="feuille" aria-hidden="true"><canvas id="nappe"></canvas></div>
+<canvas id="ville" aria-hidden="true"></canvas>
+<div id="etiquettes" aria-hidden="true"></div>
+
+<header>
+  <a class="marque" href="#recit">Sismo</a>
+</header>
+
 <main>
-  <section class="ouverture" id="haut">
-    <div id="toucher"></div>
-    <div id="noms" aria-hidden="true"></div>
-
-    <header class="tete"><a class="marque" href="#haut">Sismo</a></header>
-
-    <div class="dire">
-      <h1 id="titre">Toutes les 7 minutes, une entreprise tombe.</h1>
-      <p class="chapeau">Un million de faillites depuis 2008, chacune à sa place et à sa date. <span>Voilà comment la France a tremblé.</span></p>
+<section id="recit" class="recit" style="--pas: 7" aria-label="Une année dans une ville de 1 000 entreprises">
+  <div class="fixe">
+    <div class="pas ici" data-pas="0">
+      <h1>Qui va faire faillite dans un an ?</h1>
+      <p>Voici 1 000 vraies entreprises françaises, tirées au hasard. Une lumière, une entreprise.</p>
     </div>
-
-    <form id="recherche" role="search">
-      <label for="champ">Vérifier une société</label>
-      <div class="champ">
-        <input id="champ" name="q" type="search" placeholder="Camaïeu, Habitat, SIREN…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-controls="propositions">
-        <button type="submit">Chercher</button>
-      </div>
-      <ul id="propositions" class="propositions" aria-label="Sociétés trouvées"></ul>
-    </form>
-
-    <div id="cadre" aria-hidden="true"></div>
-
-    <div class="temps">
-      <div class="quand">
-        <p class="date"><span id="mois"></span><span id="an"></span></p>
-        <div class="compte">
-          <p><b id="douze"></b> faillites en un an</p>
-          <p id="repere" class="repere"></p>
-        </div>
-        <p class="legende"><span>moins</span><i></i><span>plus qu'un an avant</span></p>
-      </div>
-      <div class="ruban">
-        <canvas id="trace" aria-hidden="true"></canvas>
-        <input id="regle" type="range" aria-label="Voyager dans le temps, de 2009 à aujourd'hui">
-      </div>
-      <div class="pied">
-        <button id="lecture" type="button">Pause</button>
-        <button id="son" type="button" aria-pressed="false">Écouter</button>
-        <span class="aide"><b>Faites glisser le tracé. </b>Touchez la France.</span>
-      </div>
+    <div class="pas" data-pas="1">
+      <h2>Une faillite, c'est un rideau qui tombe.</h2>
+      <p id="exemple"></p>
     </div>
-    <p id="bulle" role="status"></p>
-  </section>
-
-  <section id="entreprise"><div id="fiche" aria-live="polite"></div></section>
+    <div class="pas" data-pas="2">
+      <h2>16 sur 1 000, en un an.</h2>
+      <p>À l'échelle du pays, ça fait <span data-chiffre="chutes">52 307</span> sociétés en 2026. Le tribunal a ouvert leur liquidation (rideau fermé) ou leur redressement (rideau à moitié).</p>
+    </div>
+    <div class="pas" data-pas="3">
+      <h2>On revient au 1<sup>er</sup> janvier.</h2>
+      <p>Sismo lit ce qui est déjà public ce jour-là, les annonces légales et les comptes. Puis il en met 100 sous surveillance.</p>
+    </div>
+    <div class="pas" data-pas="4">
+      <h2>Il en avait vu venir 7 sur 16.</h2>
+      <p>En ne surveillant qu'une entreprise sur dix. Il a appris sur les faillites de 2017 à 2025, jamais sur celles de 2026.</p>
+    </div>
+    <div class="pas" data-pas="5">
+      <h2>Qui choisit les 100 ?</h2>
+      <div class="choix" role="group" aria-label="Qui choisit les 100 entreprises à surveiller">
+        <button type="button" data-qui="hasard">Le hasard</button><button type="button" data-qui="banque">Les banques</button><button type="button" data-qui="sismo" aria-pressed="true">Sismo</button>
+      </div>
+      <p id="dit-qui" aria-live="polite"></p>
+    </div>
+    <div class="pas" data-pas="6">
+      <h2>Les mêmes, rangées par fragilité.</h2>
+      <p id="dit-tri" aria-live="polite"></p>
+      <label class="curseur"><span>Combien en surveiller ?</span><input type="range" id="combien" min="10" max="500" step="10" value="100"></label>
+    </div>
+    <div class="annee" aria-live="off"><span class="mois"></span><span class="tombees"></span><span class="total"></span></div>
+    <button class="rejouer" type="button" hidden>Rejouer<span> l'année</span></button>
+  </div>
+</section>
 </main>
-<script type="module" src="js/page.js"></script>
 </body>
 </html>
