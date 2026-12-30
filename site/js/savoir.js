@@ -73,6 +73,7 @@ export function savoir({ scene, questions, signes: observes, modele, mots }) {
   // les signes un par un, du pire au plus anodin, avec la moyenne en bleu pour comparer
   const NOMS = { voisines: ["voisine tombée", "voisine"], sans_comptes: ["plus de comptes", "comptes"], fonds_propres_negatifs: ["dettes > biens", "dettes"], en_retard: ["comptes en retard", "retard"], fermeture: ["site fermé", "fermeture"], siege: ["siège déménagé", "siège"], direction: ["nouveau patron", "patron"] };
   const unParUn = [...observes.signes.filter((s) => NOMS[s.cle]).map((s) => ({ cle: s.cle, taux: s.taux })), { cle: "moyenne", taux: observes.moyenne, bleu: 1 }].sort((a, b) => b.taux - a.taux).map((x) => ({ ...x, v: sur1000(x.taux) }));
+  ecrire($("#titre-lesquels"), { voisines: "Le pire signe : une voisine tombée.", sans_comptes: "Le pire signe : plus de comptes." }[unParUn[0].cle] ?? "Du pire signe au plus anodin.");
   const leSigne = (cle) => unParUn.find((x) => x.cle === cle).v;
   ecrire($("#dit-lesquels"), `Quand une entreprise de la même adresse est tombée il y a moins de trois ans, ${leSigne("voisines")} sur 1 000 suivent dans l'année. Changer de patron, lui, n'annonce rien : ${leSigne("direction")} contre ${leSigne("moyenne")}.`);
 

@@ -15,7 +15,11 @@ export function recit({ scene, ville, decors, mots, donnees, modele, conducteur 
 
   { const m = maisons[exemple];
     ecrire($("#exemple"), `Ici, une entreprise de ${m.m.toLowerCase()} ${DE_REGION[m.r] ?? ""}, ouverte depuis ${ans(m.a)}. ${m.cm >= 24 ? `Elle ne publie plus ses comptes depuis ${duree(m.cm)}. ` : ""}En ${MOIS[m.t - 1]} ${annee}, le tribunal ouvre sa liquidation.`);
-    $("[data-chiffre=chutes]").textContent = nombre(donnees.chutes); }
+    $("[data-chiffre=chutes]").textContent = nombre(donnees.chutes); $("[data-chiffre=annee]").textContent = annee;
+    // les titres suivent les données : l'étude est refaite chaque année
+    ecrire($("#titre-seize"), `${tombees.length} sur ${nombre(maisons.length)}, en un an.`);
+    ecrire($("#titre-sept"), `Il en avait vu venir ${tombees.filter(({ i }) => i < 100).length} sur ${tombees.length}.`);
+    ecrire($("#dit-sept"), `En ne surveillant qu'une entreprise sur dix. Il a appris sur les faillites de 2017 à ${annee - 1}, jamais sur celles de ${annee}.`); }
 
   // ---------- ce que la ville sait faire
 
