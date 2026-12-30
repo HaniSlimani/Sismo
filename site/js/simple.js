@@ -53,7 +53,7 @@ export class NuitSimple {
     forme(melange([12, 16, 28], lueur, 1 - eteint), [a, 0.08], [b, 0.08], [b, h1], [a, h1]);
     if (rideau > 0.01) forme(melange([90, 92, 100], feu, Math.min(1, rouge)), [a, bas], [b, bas], [b, h1], [a, h1]);
     const pres = this.point([p[0], p[1], p[2]])[2] < 40, planche = this.toiles.enseignes;
-    if (pres && planche) {
+    if (pres && planche && !g.ombres) {
       // l'enseigne vient de la même planche que la version en relief : lettres claires sur fond noir
       const [col, rang] = [g.genre[k + 1] % this.planche[0], Math.floor(g.genre[k + 1] / this.planche[0])], [x0, y0] = ici(a, REZ - 0.03, 0.06), [x1, y1] = ici(b, REZ - 0.24, 0.06), lx = Math.min(x1 - x0, (y1 - y0) * 8);
       c.save(); c.globalCompositeOperation = "screen"; c.globalAlpha = jour * (rouge > 0.5 || eteint > 0.5 ? 0.45 : 1); c.drawImage(planche, col * 512 + 2, rang * 64, 508, 64, (x0 + x1 - lx) / 2, y0, lx, y1 - y0); c.restore();
