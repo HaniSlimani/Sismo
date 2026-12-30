@@ -27,6 +27,7 @@ Et pour travailler avec les données : un [rapport Power BI](powerbi) et un [con
 | Question | Réponse |
 |---|---|
 | À quel âge tombe-t-on le plus ? | À 4 ans : 26 sur 1 000 dans l'année. À 20 ans, 7 |
+| Faut-il regarder ses comptes ? | Publiés : 8 faillites sur 1 000 dans l'année. Déposés mais cachés : 13. Plus rien depuis deux ans : 31 |
 | Quel signe est le pire ? | Une voisine tombée à la même adresse depuis moins de trois ans : 31 sur 1 000, contre 16 en moyenne |
 | Lequel ne dit rien ? | Un changement de dirigeants : 16 sur 1 000, la moyenne |
 | Et quand les signes s'ajoutent ? | De 10 sur 1 000 sans aucun signe à 66 avec cinq ou plus |
