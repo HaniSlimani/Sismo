@@ -72,18 +72,21 @@ export function clients({ scene, metiers, peindreNom, conducteur }) {
   /** Lit les annonces de chacun, l'un après l'autre. */
   async function lire(apres = "") {
     const moi = ++demande; lue = true; bouton.disabled = true; papier.hidden = true;
-    for (const [n, { siren, nom, connue }] of rue.entries()) {
-      ecrire(suivi, `${n + 1} sur ${rue.length}`); let c;
+    // une demande part toutes les 160 ms, sans attendre la réponse d'avant : les boutiques s'éclairent dès qu'on sait
+    let lus = 0; ecrire(suivi, `Lecture des annonces de ${rue.length} entreprises…`);
+    await Promise.all(rue.map(async ({ siren, nom, connue }, n) => {
+      await attendre(n * PAUSE); if (moi !== demande) return; let c;
       try {
         const [[fiche], liste] = await Promise.all([chercher(siren, 1), annonces(siren)]);
         c = fiche ? { ...(await resumer(fiche, liste)), neuf: true } : { siren, nom: "Introuvable", ordre: -1, texte: "Ce numéro n'est pas dans l'annuaire public." };
       } catch { c = { siren, nom: "Pas de réponse", ordre: -1, texte: "Le service public n'a pas répondu, réessayez plus tard." }; }
-      if (moi !== demande) return; rue[n] = connue ? { ...c, nom, connue } : c; habiller(n); await attendre(PAUSE); if (moi !== demande) return;
-    }
+      if (moi !== demande) return; rue[n] = connue ? { ...c, nom, connue } : c; habiller(n); ecrire(suivi, `${++lus} sur ${rue.length}`);
+    }));
+    if (moi !== demande) return;
     // parmi ceux qui sont debout, les trois que les chiffres invitent à regarder d'abord ; jamais pour les enseignes de l'exemple
     [...rue].filter((c) => c.taux > 0.0162 && !c.connue).sort((a, b) => b.taux - a.taux).slice(0, 3).forEach((c) => { c.regarder = true; }); rue.forEach((_, i) => habiller(i));
     const tombes = rue.filter((c) => c.grave).length, quoi = rue[0].connue ? "enseignes connues" : rue.length > 1 ? "clients vérifiés" : "client vérifié";
-    ecrire(suivi, `${nombre(rue.length)} ${quoi}, ${tombes ? `${tombes} au tribunal` : "aucun au tribunal"}.${rue.some((c) => c.regarder) ? " Sous un faisceau, ceux à regarder en premier." : ""}${apres}`);
+    ecrire(suivi, `${nombre(rue.length)} ${quoi}, ${tombes ? `${tombes} passé${rue[0].connue ? "e" : ""}${tombes > 1 ? "s" : ""} au tribunal` : "rien au tribunal"}.${rue.some((c) => c.regarder) ? " Sous un faisceau, ceux à regarder en premier." : ""}${apres}`);
     afficher([...rue].sort((a, b) => b.ordre - a.ordre)); bouton.disabled = false;
   }
 
